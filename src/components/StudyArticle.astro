@@ -26,6 +26,7 @@ const parts = study.parts.map((part, p) => ({
   byVerses: part.questions.length > 0 && part.questions.every((q) => q.verses),
 }));
 const hasOutline = parts.some((p) => p.questions.length);
+const questionTotal = parts.reduce((sum, p) => sum + p.questions.length, 0);
 ---
 
 <article class="study">
@@ -63,6 +64,11 @@ const hasOutline = parts.some((p) => p.questions.length);
     {
       hasOutline && (
         <aside class="outline" aria-label="In this study">
+          <details class="outline-toggle" open>
+          <summary>
+            In this study
+            <span>{questionTotal} {parts.every((p) => p.byVerses) ? 'key verses' : questionTotal === 1 ? 'question' : 'questions'}</span>
+          </summary>
           {parts.map((part) =>
             part.questions.length > 0 ? (
               <div class="questions" id={`${part.key}-questions`}>
@@ -88,6 +94,7 @@ const hasOutline = parts.some((p) => p.questions.length);
               </div>
             ) : null,
           )}
+          </details>
         </aside>
       )
     }
@@ -172,6 +179,14 @@ const hasOutline = parts.some((p) => p.questions.length);
 </article>
 
 <script>
+  // On tablets and phones the outline starts folded so the reading comes first.
+  const outline = document.querySelector<HTMLDetailsElement>('.outline-toggle');
+  if (outline && matchMedia('(max-width: 68rem)').matches) outline.open = false;
+  // A question link opens the answer, so fold the outline away again on small screens.
+  outline?.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('a') && matchMedia('(max-width: 68rem)').matches) outline.open = false;
+  });
+
   // Highlights the question in the outline whose answer is being read.
   const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('.outline a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
   if (links.size && 'IntersectionObserver' in window) {
@@ -194,7 +209,7 @@ const hasOutline = parts.some((p) => p.questions.length);
 
 <style>
   .study {
-    max-width: 76rem;
+    max-width: 66rem;
     margin-inline: auto;
   }
 
@@ -227,11 +242,20 @@ const hasOutline = parts.some((p) => p.questions.length);
     margin-top: 1rem;
   }
 
+  .study-body {
+    max-width: 46rem;
+  }
+
   .study-body.has-outline {
     display: grid;
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-    gap: 1.5rem;
+    grid-template-columns: 18rem minmax(0, 46rem);
+    gap: 1.75rem;
     align-items: start;
+    max-width: none;
+  }
+
+  .outline-toggle summary {
+    display: none;
   }
 
   .outline {
@@ -461,6 +485,10 @@ const hasOutline = parts.some((p) => p.questions.length);
   }
 
   @media (max-width: 68rem) {
+    .study {
+      max-width: 46rem;
+    }
+
     .study-body.has-outline {
       display: block;
     }
@@ -469,7 +497,63 @@ const hasOutline = parts.some((p) => p.questions.length);
       position: static;
       max-height: none;
       overflow: visible;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
+      padding: 0;
+    }
+
+    .outline-toggle {
+      border-radius: var(--radius-lg);
+      background: var(--panel);
+      box-shadow: var(--shadow-card);
+    }
+
+    .outline-toggle summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .outline-toggle summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .outline-toggle summary span {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .outline-toggle summary::after {
+      content: '';
+      width: 0.55rem;
+      height: 0.55rem;
+      margin-left: auto;
+      border-right: 2px solid var(--ink-soft);
+      border-bottom: 2px solid var(--ink-soft);
+      transform: rotate(45deg) translateY(-2px);
+    }
+
+    .outline-toggle[open] summary::after {
+      transform: rotate(-135deg);
+    }
+
+    .outline-toggle[open] {
+      padding-bottom: 0.75rem;
+    }
+
+    .outline-toggle .questions {
+      padding: 0 0.75rem;
+    }
+
+    .questions a,
+    .unanswered {
+      box-shadow: none;
+      background: var(--panel-soft);
     }
   }
 

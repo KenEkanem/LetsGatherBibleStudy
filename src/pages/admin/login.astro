@@ -1,4 +1,5 @@
 ---
+import Icon from '../../components/Icon.astro';
 import { badRequest, readForm } from '../../lib/forms.ts';
 import Admin from '../../layouts/Admin.astro';
 import { authenticate, createSession, loginLimiter, SESSION_COOKIE } from '../../lib/auth.ts';
@@ -41,12 +42,7 @@ if (Astro.request.method === 'POST') {
 
 <Admin title="Sign in">
   <div class="login panel">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5"></circle>
-      <circle cx="21" cy="11" r="6.5"></circle>
-      <circle cx="11" cy="21" r="6.5"></circle>
-      <circle cx="21" cy="21" r="6.5"></circle>
-    </svg>
+    <span class="mark"><Icon name="mark" size={32} /></span>
     <h1>Welcome back</h1>
     <p class="hint">Sign in to manage Let’s Gather Bible Study.</p>
     <form method="post">
@@ -78,13 +74,8 @@ if (Astro.request.method === 'POST') {
   }
 
   .mark {
-    width: 2.5rem;
-    height: 2.5rem;
-    fill: var(--ink);
-  }
-
-  .mark circle:nth-child(4) {
-    fill: var(--gold);
+    display: inline-flex;
+    color: var(--ink);
   }
 
   h1 {

@@ -51,3 +51,15 @@
   - A profile card in the sidebar.
   - Editor panels and a floating save bar.
 - The end-to-end test server now uses port 4399.
+
+### Changed (layout refinements, 26 November 2026)
+
+- Fluent design pieces:
+  - The Segoe UI Variable font stack.
+  - Fluent System Icons through astro-icon. Only the icons in use are bundled.
+  - The Let's Gather warm and gold palette is kept.
+- The night-sky page background and the floating frame are removed.
+- The sidebar collapses to an icon rail. It remembers the choice, starts as a rail on tablets, and opens as a drawer on phones.
+- About, Contact and a shorter search box now sit in the middle of the top bar. The sidebar keeps Home, Let's Gather and Devotionals.
+- Study pages are centred, with a closer outline. On tablets and phones the outline folds into an "In this study" panel, so the reading comes first.
+- The logo is a shared icon (`src/icons/mark.svg`) instead of three inline copies.

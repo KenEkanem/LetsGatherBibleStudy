@@ -1,0 +1,17 @@
+---
+import { createHash } from 'node:crypto';
+
+// Runs before the page paints so the sidebar does not jump: the visitor's saved choice,
+// otherwise an icon rail on tablets and the full sidebar on larger screens.
+const code = `(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('lg-sidebar'); } catch {}
+  const tablet = matchMedia('(min-width: 48.01rem) and (max-width: 75rem)').matches;
+  document.documentElement.dataset.sidebar = saved || (tablet ? 'collapsed' : 'expanded');
+})();`;
+
+// Inline scripts are only allowed by the content security policy when their hash is listed.
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(code).digest('base64')}`);
+---
+
+<script is:inline set:html={code} />

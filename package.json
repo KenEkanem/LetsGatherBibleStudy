@@ -20,7 +20,9 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",
+    "@iconify-json/fluent": "^1.2.62",
     "astro": "^7.4.13",
+    "astro-icon": "^1.2.0",
     "mammoth": "^1.13.0",
     "marked": "^18.3.0",
     "nodemailer": "^10.6.1",

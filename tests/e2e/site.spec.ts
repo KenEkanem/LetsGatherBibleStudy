@@ -264,15 +264,35 @@ test('the owner edits, unpublishes and deletes a study', async ({ page }) => {
 test('mobile navigation opens and closes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu' });
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link', { name: 'About' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await nav.getByRole('link', { name: 'About' }).click();
+  await page.getByRole('button', { name: 'Close menu' }).click();
+  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
+  await menu.click();
+  await nav.getByRole('link', { name: 'Devotionals' }).click();
+  await expect(page).toHaveURL('/devotionals');
+  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
   await expect(page).toHaveURL('/about');
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
+});
+
+test('the sidebar collapses to icons and remembers the choice', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const sidebar = page.locator('#sidebar');
+  await expect(sidebar).toHaveCSS('width', '264px');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  // Labels are hidden visually but still name the links.
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devotionals' })).toBeVisible();
+  await page.reload();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect(sidebar).toHaveCSS('width', '264px');
 });
 
 test('unknown pages return a helpful 404', async ({ page }) => {

@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig, fontProviders, passthroughImageService } from 'astro/config';
 import node from '@astrojs/node';
+import icon from 'astro-icon';
+import { ICONS } from './src/components/icons.ts';
 
 // The public address, e.g. https://letsgatherbiblestudy.com. Behind a reverse proxy this lets Astro trust
 // X-Forwarded-Proto/Host/For from that domain, so form origin checks and per-visitor rate limits work.
@@ -9,6 +11,10 @@ const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
 export default defineConfig({
   site: site?.origin ?? 'http://localhost:4321',
   output: 'server',
+  integrations: [
+    // Bundle only the Fluent icons the site uses, not the whole set.
+    icon({ include: { fluent: Object.values(ICONS).filter((name) => name.startsWith('fluent:')).map((name) => name.slice('fluent:'.length)) } }),
+  ],
   adapter: node({ mode: 'standalone', bodySizeLimit: 20 * 1024 * 1024 }),
   trailingSlash: 'never',
   markdown: { syntaxHighlight: false },
@@ -37,15 +43,6 @@ export default defineConfig({
       styles: ['normal', 'italic'],
       subsets: ['latin'],
       fallbacks: ['Georgia', 'serif'],
-    },
-    {
-      provider: fontProviders.google(),
-      name: 'Inter',
-      cssVariable: '--font-sans',
-      weights: ['400 600'],
-      styles: ['normal'],
-      subsets: ['latin'],
-      fallbacks: ['system-ui', 'sans-serif'],
     },
   ],
 });
