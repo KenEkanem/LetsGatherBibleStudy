@@ -1,7 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
 import StudyCard from '../components/StudyCard.astro';
-import Icon from '../components/Icon.astro';
 import { getBook } from '../lib/bible.ts';
 import { chapterLabel, devotionsByBook, gatheringsByTopic } from '../lib/studies.ts';
 import { getSettings } from '../lib/site.ts';
@@ -14,37 +13,32 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 <Site>
   <div class="wrap home">
-    <section class="hero-grid">
-      <div class="hero">
-        <div class="chips">
-          <span class="chip chip--dark"><Icon name="book" size={16} /> Bible study</span>
-          <span class="chip">Commentaries · Devotionals</span>
-        </div>
+    <section class="hero">
+      <img
+        class="hero-image"
+        src="/images/cover-1536.webp"
+        srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w, /images/cover-1536.webp 1536w"
+        sizes="(max-width: 48rem) 100vw, 75vw"
+        width="1536"
+        height="1024"
+        alt="An open Bible above the Earth at night, with the Milky Way behind it."
+        fetchpriority="high"
+      />
+      <div class="hero-text">
+        <p class="kicker">Let’s Gather Bible Study</p>
         <h1>Gather around <em>the Word</em></h1>
         <p class="intro">
           {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
         </p>
         <div class="actions">
-          <a class="button" href="/lets-gather">Browse topics</a>
-          <a class="button button--quiet" href="/devotionals">Open the devotionals</a>
+          <a class="button button--light" href="/lets-gather">Browse topics</a>
+          <a class="button button--glass" href="/devotionals">Open the devotionals</a>
         </div>
-      </div>
-
-      <figure class="cover">
-        <img
-          src="/images/cover-1024.webp"
-          srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w"
-          sizes="(max-width: 60rem) 100vw, 24rem"
-          width="1024"
-          height="683"
-          alt="An open Bible above the Earth at night, with the Milky Way behind it."
-          fetchpriority="high"
-        />
-        <figcaption>
+        <p class="counts">
           <span><strong>{topics.length}</strong> {topics.length === 1 ? 'topic' : 'topics'}</span>
-          <span><strong>{books.length}</strong> {books.length === 1 ? 'book' : 'books'}</span>
-        </figcaption>
-      </figure>
+          <span><strong>{books.length}</strong> {books.length === 1 ? 'book' : 'books'} of devotionals</span>
+        </p>
+      </div>
     </section>
 
     <div class="section-title">
@@ -91,48 +85,70 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 <style>
   .home {
-    padding-top: 1rem;
+    padding-top: 0.25rem;
   }
 
-  .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-    gap: 1rem;
-  }
-
+  /* The cover image is the hero: full width of the page, text laid over it. */
   .hero {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 26rem;
-    padding: clamp(1.5rem, 4vw, 2.75rem);
-    border-radius: var(--radius-lg);
-    background:
-      radial-gradient(120% 90% at 90% 0%, #f3cf6e 0%, rgb(243 207 110 / 0) 55%),
-      radial-gradient(80% 70% at 10% 100%, #fff6dc 0%, rgb(255 246 220 / 0) 70%),
-      linear-gradient(160deg, #fbecc0, #fffaf0);
-    box-shadow: var(--shadow-card);
+    align-items: flex-end;
+    min-height: min(78vh, 44rem);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--backdrop);
+    color: #fff;
+    isolation: isolate;
   }
 
-  .hero .chips {
-    margin-bottom: auto;
+  .hero-image {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+  }
+
+  /* Darkens the lower left of the picture so the text always reads clearly. */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to top, rgb(8 11 20 / 0.92) 0%, rgb(8 11 20 / 0.6) 40%, rgb(8 11 20 / 0) 75%),
+      linear-gradient(to right, rgb(8 11 20 / 0.55), rgb(8 11 20 / 0) 70%);
+  }
+
+  .hero-text {
+    max-width: 40rem;
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+  }
+
+  .kicker {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--gold);
   }
 
   .hero h1 {
-    font-size: clamp(3rem, 7vw, 5.4rem);
+    margin-top: 0.75rem;
+    font-size: clamp(2.9rem, 8vw, 5.75rem);
     line-height: 0.95;
-    margin-top: 2.5rem;
   }
 
   .hero h1 em {
     display: block;
+    color: var(--gold);
   }
 
   .intro {
-    max-width: 34rem;
     margin-top: 1.1rem;
-    font-size: 1.05rem;
-    color: var(--ink-soft);
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    color: rgb(255 255 255 / 0.88);
   }
 
   .actions {
@@ -142,47 +158,53 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     margin-top: 1.6rem;
   }
 
-  .cover {
-    position: relative;
-    margin: 0;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-    background: var(--backdrop);
+  .button--light {
+    background: #fff;
+    border-color: #fff;
+    color: var(--ink);
   }
 
-  .cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .button--light:hover {
+    background: var(--gold-soft);
   }
 
-  .cover figcaption {
-    position: absolute;
-    left: 0.9rem;
-    right: 0.9rem;
-    bottom: 0.9rem;
+  .button--glass {
+    background: rgb(255 255 255 / 0.12);
+    border-color: rgb(255 255 255 / 0.45);
+    color: #fff;
+    backdrop-filter: blur(8px);
+  }
+
+  .button--glass:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+
+  .counts {
     display: flex;
-    gap: 0.5rem;
-  }
-
-  .cover figcaption span {
-    flex: 1;
-    padding: 0.75rem 0.9rem;
-    border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.88);
-    backdrop-filter: blur(10px);
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1.75rem;
     font-size: 0.875rem;
-    color: var(--ink-soft);
+    color: rgb(255 255 255 / 0.8);
   }
 
-  .cover strong {
-    display: block;
+  .counts strong {
     font-family: var(--display);
     font-weight: 400;
-    font-size: 1.9rem;
-    line-height: 1;
-    color: var(--ink);
+    font-size: 1.6rem;
+    color: #fff;
+    margin-right: 0.3rem;
+  }
+
+  @media (max-width: 48rem) {
+    .hero {
+      min-height: 32rem;
+      border-radius: var(--radius-lg);
+    }
+
+    .hero-image {
+      object-position: 60% 30%;
+    }
   }
 
   .book-card {
@@ -207,23 +229,20 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     text-decoration: none;
   }
 
+  @media (max-width: 48rem) {
+    .book-card {
+      min-height: 0;
+    }
+
+    .book-card h3 {
+      font-size: 1.7rem;
+    }
+  }
+
   .book-card .meta {
     margin-top: auto;
     font-size: 0.8125rem;
     color: var(--muted);
   }
 
-  @media (max-width: 60rem) {
-    .hero-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .hero {
-      min-height: 0;
-    }
-
-    .cover {
-      aspect-ratio: 16 / 9;
-    }
-  }
 </style>
