@@ -63,3 +63,5 @@
 - About, Contact and a shorter search box now sit in the middle of the top bar. The sidebar keeps Home, Let's Gather and Devotionals.
 - Study pages are centred, with a closer outline. On tablets and phones the outline folds into an "In this study" panel, so the reading comes first.
 - The logo is a shared icon (`src/icons/mark.svg`) instead of three inline copies.
+- The home page opens with the cover image as a full-width hero, with the heading, introduction and buttons laid over it.
+- Cards on phones are compact, with no fixed height, tighter spacing and slightly wider page margins.
