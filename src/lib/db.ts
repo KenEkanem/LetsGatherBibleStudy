@@ -76,9 +76,14 @@ const MIGRATIONS: Migration[] = [
     database.exec(`ALTER TABLE studies ADD COLUMN search_text TEXT NOT NULL DEFAULT ''`);
     const update = database.prepare('UPDATE studies SET search_text = ? WHERE id = ?');
     for (const row of database.prepare('SELECT id, title, summary, intro, parts, conclusion FROM studies').all() as Record<string, string>[]) {
-      update.run(searchText({ title: row.title, summary: row.summary, intro: row.intro, parts: JSON.parse(row.parts), conclusion: row.conclusion }), row.id);
+      update.run(searchText({ topic: '', title: row.title, summary: row.summary, intro: row.intro, parts: JSON.parse(row.parts), conclusion: row.conclusion }), row.id);
     }
   },
+  // Let’s Gather studies are listed by topic. Existing studies start with their title as the topic.
+  `
+  ALTER TABLE studies ADD COLUMN topic TEXT NOT NULL DEFAULT '';
+  UPDATE studies SET topic = title WHERE section = 'gathering';
+  `,
 ];
 
 export function dataDir(): string {

@@ -19,6 +19,7 @@ export function useTestDatabase(): void {
 export function studyInput(overrides: Partial<StudyInput> = {}): StudyInput {
   return {
     section: 'gathering',
+    topic: '',
     title: 'The Name of Jesus Held High',
     summary: 'What the name of Jesus represents.',
     sessionDate: '2026-02-11',
@@ -31,8 +32,8 @@ export function studyInput(overrides: Partial<StudyInput> = {}): StudyInput {
         intro: '',
         context: '',
         questions: [
-          { question: 'Why were the people afraid?', answer: 'Because the demon named Jesus.' },
-          { question: 'How was the name of Jesus held high?', answer: 'They turned from witchcraft.' },
+          { verses: '', question: 'Why were the people afraid?', answer: 'Because the demon named Jesus.' },
+          { verses: '', question: 'How was the name of Jesus held high?', answer: 'They turned from witchcraft.' },
         ],
       },
     ],

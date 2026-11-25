@@ -8,10 +8,12 @@ export type Status = 'draft' | 'published';
 
 export const SECTIONS: Record<Section, { name: string; path: string }> = {
   gathering: { name: 'Let’s Gather', path: '/lets-gather' },
-  devotion: { name: 'Personal Devotion', path: '/devotion' },
+  devotion: { name: 'Devotionals', path: '/devotionals' },
 };
 
 export interface Question {
+  /** The verses this question explains, e.g. "Verses 11–12". Devotionals are led by these. */
+  verses: string;
   question: string;
   answer: string;
 }
@@ -26,6 +28,8 @@ export interface Part {
 
 export interface StudyInput {
   section: Section;
+  /** Let’s Gather studies are listed under a short topic, e.g. "Anxiety". */
+  topic: string;
   title: string;
   summary: string;
   sessionDate: string | null;
@@ -47,10 +51,10 @@ export interface Study extends Omit<StudyInput, 'references'> {
 
 export type FieldErrors = Record<string, string>;
 
-const LIMITS = { title: 200, summary: 600, scripture: 300, question: 2000, text: 200_000 };
+const LIMITS = { title: 200, topic: 80, verses: 100, summary: 600, scripture: 300, question: 2000, text: 200_000 };
 
 export function emptyPart(): Part {
-  return { title: '', scripture: '', intro: '', questions: [{ question: '', answer: '' }], context: '' };
+  return { title: '', scripture: '', intro: '', questions: [{ verses: '', question: '', answer: '' }], context: '' };
 }
 
 /** Checks a study for saving as a draft, or for publishing when `forPublish` is set. */
@@ -61,6 +65,7 @@ export function validateStudy(input: StudyInput, forPublish: boolean): { refs: S
   if (!Object.hasOwn(SECTIONS, input.section)) errors.section = 'Choose a section.';
   if (!input.title.trim()) errors.title = 'Give the study a title.';
   else if (input.title.length > LIMITS.title) errors.title = `Keep the title under ${LIMITS.title} characters.`;
+  if (input.topic.length > LIMITS.topic) errors.topic = `Keep the topic under ${LIMITS.topic} characters.`;
   if (input.summary.length > LIMITS.summary) errors.summary = `Keep the summary under ${LIMITS.summary} characters.`;
   if (input.sessionDate && !isValidDate(input.sessionDate)) errors.sessionDate = 'Enter a real date, for example 11/02/2026.';
 
@@ -81,6 +86,7 @@ export function validateStudy(input: StudyInput, forPublish: boolean): { refs: S
     if (part.scripture.length > LIMITS.scripture) errors[`parts.${p}.scripture`] = 'This is too long.';
     part.questions.forEach((q, i) => {
       if (q.question.length > LIMITS.question) errors[`parts.${p}.questions.${i}.question`] = 'This question is too long.';
+      if (q.verses.length > LIMITS.verses) errors[`parts.${p}.questions.${i}.verses`] = 'Keep the key verses short, for example Verses 11–12.';
       if (forPublish && !q.question.trim()) errors[`parts.${p}.questions.${i}.question`] = 'Write the question or remove it.';
     });
   });
@@ -102,6 +108,9 @@ function uniqueSlug(title: string, excludeId?: number): string {
   return slug;
 }
 
+/** Let’s Gather studies without a topic are listed under their title. Devotionals are listed by book instead. */
+const topicFor = (input: StudyInput) => (input.section === 'gathering' ? input.topic.trim() || input.title.trim() : '');
+
 function cleanParts(parts: Part[]): Part[] {
   return parts
     .map((part) => ({
@@ -110,8 +119,8 @@ function cleanParts(parts: Part[]): Part[] {
       intro: part.intro.trim(),
       context: part.context.trim(),
       questions: part.questions
-        .map((q) => ({ question: q.question.trim(), answer: q.answer.trim() }))
-        .filter((q) => q.question || q.answer),
+        .map((q) => ({ verses: q.verses.trim(), question: q.question.trim(), answer: q.answer.trim() }))
+        .filter((q) => q.verses || q.question || q.answer),
     }))
     .filter((part) => part.title || part.scripture || part.intro || part.context || part.questions.length);
 }
@@ -136,10 +145,10 @@ export function createStudy(input: StudyInput): { id?: number; errors: FieldErro
     const time = now();
     const result = db()
       .prepare(
-        `INSERT INTO studies (section, slug, title, summary, session_date, intro, parts, conclusion, search_text, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO studies (section, topic, slug, title, summary, session_date, intro, parts, conclusion, search_text, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.section, uniqueSlug(input.title), input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), time, time);
+      .run(input.section, topicFor(input), uniqueSlug(input.title), input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), time, time);
     const studyId = Number(result.lastInsertRowid);
     saveRefs(studyId, refs);
     return studyId;
@@ -164,11 +173,11 @@ export function saveStudy(id: number, input: StudyInput, status: Status): { erro
     const time = now();
     db()
       .prepare(
-        `UPDATE studies SET section = ?, slug = ?, title = ?, summary = ?, session_date = ?, intro = ?, parts = ?, conclusion = ?,
+        `UPDATE studies SET section = ?, topic = ?, slug = ?, title = ?, summary = ?, session_date = ?, intro = ?, parts = ?, conclusion = ?,
          search_text = ?, status = ?, published_at = CASE WHEN ? = 'published' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ?
          WHERE id = ?`,
       )
-      .run(input.section, slug, input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), status, status, time, time, id);
+      .run(input.section, topicFor(input), slug, input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), status, status, time, time, id);
     saveRefs(id, refs);
   });
   return { errors: {} };
@@ -204,6 +213,7 @@ export function deleteStudy(id: number): string[] {
 interface StudyRow {
   id: number;
   section: Section;
+  topic: string;
   slug: string;
   title: string;
   summary: string;
@@ -235,12 +245,14 @@ function hydrate(rows: StudyRow[]): Study[] {
   return rows.map((row) => ({
     id: row.id,
     section: row.section,
+    topic: row.topic,
     slug: row.slug,
     title: row.title,
     summary: row.summary,
     sessionDate: row.session_date,
     intro: row.intro,
-    parts: JSON.parse(row.parts) as Part[],
+    // Questions saved before key verses existed have no `verses` field.
+    parts: (JSON.parse(row.parts) as Part[]).map((part) => ({ ...part, questions: part.questions.map((q) => ({ ...q, verses: q.verses ?? '' })) })),
     conclusion: row.conclusion,
     status: row.status,
     publishedAt: row.published_at,
@@ -276,6 +288,20 @@ export function listGatherings(): Study[] {
   return all(`SELECT * FROM studies WHERE section = 'gathering' AND status = 'published' ORDER BY COALESCE(session_date, published_at) DESC, id DESC`);
 }
 
+/** Published Let’s Gather studies grouped by topic, A to Z, each topic's studies newest first. */
+export function gatheringsByTopic(): { topic: string; studies: Study[] }[] {
+  const groups = new Map<string, { topic: string; studies: Study[] }>();
+  for (const study of listGatherings()) {
+    const key = study.topic.toLocaleLowerCase('en-GB');
+    const group = groups.get(key) ?? { topic: study.topic, studies: [] };
+    // When the same topic was typed with different capitals, show the capitalised spelling.
+    if (/^\p{Lu}/u.test(study.topic) && !/^\p{Lu}/u.test(group.topic)) group.topic = study.topic;
+    group.studies.push(study);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => a.topic.localeCompare(b.topic, 'en-GB', { sensitivity: 'base' }));
+}
+
 export function latestStudies(limit: number): Study[] {
   return all(`SELECT * FROM studies WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT ?`, limit);
 }
@@ -294,6 +320,18 @@ export function devotionsByBook(): { book: string; studies: Study[] }[] {
   return [...groups.entries()]
     .sort(([a], [b]) => bookOrder(a) - bookOrder(b))
     .map(([book, list]) => ({ book, studies: list.sort((a, b) => rangeKeys(a.references[0]).start - rangeKeys(b.references[0]).start) }));
+}
+
+/** "Chapter 1" or "Chapters 3–4" for a devotional, from its first reference. */
+export function chapterLabel(study: Pick<Study, 'references'>): string {
+  const ref = study.references[0];
+  if (!ref) return '';
+  return ref.startChapter === ref.endChapter ? `Chapter ${ref.startChapter}` : `Chapters ${ref.startChapter}–${ref.endChapter}`;
+}
+
+/** The key verses a study explains, in order, e.g. ["Verses 1–2", "Verses 11–12"]. */
+export function keyVerses(study: Pick<Study, 'parts'>): string[] {
+  return study.parts.flatMap((part) => part.questions.map((q) => q.verses)).filter(Boolean);
 }
 
 export function questionCount(study: Pick<Study, 'parts'>): number {

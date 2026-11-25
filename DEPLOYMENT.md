@@ -93,7 +93,7 @@ To restore, stop the app, replace `/data/site.db` and `/data/uploads` with the b
 Run these after every deployment, against the real address:
 
 1. `https://<domain>/` loads over HTTPS, and `http://` redirects to `https://`.
-2. `/lets-gather`, `/devotion` and a published study load. A question link jumps to its answer, and the document downloads.
+2. `/lets-gather`, `/devotionals` and a published study load. A question link jumps to its answer, and the document downloads.
 3. `/search?q=Genesis 1` returns the Genesis study once it is published.
 4. Signing in at `/admin` works, and signing out returns to the sign-in page.
 5. A test message sent from `/contact` appears under **Messages**, and by email if SMTP is set. Delete it afterwards.

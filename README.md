@@ -2,8 +2,8 @@
 
 The website for Let's Gather Bible Study. It has two sections:
 
-- **Let's Gather:** studies from the group's gatherings, one topic each.
-- **Personal Devotion:** personal studies, arranged by book of the Bible.
+- **Let's Gather:** in-depth Bible commentaries, listed A to Z by topic (for example Anxiety or Divine Direction).
+- **Devotionals:** Bible studies book by book and chapter by chapter, explaining the key verses of each chapter.
 
 Every study opens with its leading questions. Each answered question links to its answer, and the full study document can be downloaded at the end. Visitors can search by Scripture reference (for example `Genesis 3:1-15`) or by word, and can send a message or prayer request.
 
@@ -60,9 +60,9 @@ Testing is described in `TESTING.md`, and going live in `DEPLOYMENT.md`.
 ## Owner's guide
 
 1. Sign in at `/admin`.
-2. Choose **Add a study**. Upload the Word document, and pick **Let's Gather** or **Personal Devotion**.
+2. Choose **Add a study**. Upload the Word document, and pick **Let's Gather** or **Devotionals**.
 3. The study opens as a draft with its title, date, main Scripture, questions and answers filled in, and the document attached for download. Read each question and answer, because some documents do not restate the question above its answer. Anything the import could not place is in the introduction or in **Notes before the answers**.
-4. For Personal Devotion, check **Scripture references**. The first reference decides which book the study is listed under.
+4. For Let's Gather, set a short **Topic** such as Anxiety. Studies are listed A to Z by topic, and the title is used if it is left empty. For Devotionals, check **Scripture references**: the first reference sets the book and chapter. Fill in **Key verses** for each question (for example Verses 11–12). The import does this when the document uses verse headings.
 5. Choose **Save and preview** to see the study as visitors will. Then choose **Publish**.
 6. **Unpublish** hides a study without losing it. **Delete study** removes it permanently, after asking you to confirm.
 7. **Site details** holds the Let's Gather email, the prayer request email, social media links, the home page introduction and the About page.

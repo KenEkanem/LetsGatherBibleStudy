@@ -14,7 +14,7 @@ if (Astro.request.method === 'POST') {
   section = form.get('section') === 'devotion' ? 'devotion' : 'gathering';
 
   if (form.get('intent') === 'blank') {
-    const { id } = createStudy({ section, title: 'Untitled study', summary: '', sessionDate: null, references: [], intro: '', parts: [emptyPart()], conclusion: '' });
+    const { id } = createStudy({ section, topic: '', title: 'Untitled study', summary: '', sessionDate: null, references: [], intro: '', parts: [emptyPart()], conclusion: '' });
     return Astro.redirect(`/admin/studies/${id}?notice=created`, 303);
   }
 

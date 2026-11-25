@@ -71,11 +71,11 @@ describe('parseStudyHtml', () => {
     expect(study.parts.map((p) => p.title)).toEqual(['Who Is Not a Wife', 'Part 2']);
     expect(study.parts[0].scripture).toBe('Proverbs 18:1-4\nOther relevant Scripture: 2 Samuel 6:16-23');
     expect(study.parts[0].questions.map((q) => q.answer)).toEqual(['Answer.', '']);
-    expect(study.parts[1].questions).toEqual([{ question: 'Why did Rebekah address him as my lord?', answer: 'Because of humility.' }]);
+    expect(study.parts[1].questions).toEqual([{ verses: '', question: 'Why did Rebekah address him as my lord?', answer: 'Because of humility.' }]);
     expect(study.references).toEqual(['Proverbs 18:1-4', '2 Samuel 6:16-23', 'Genesis 24:12-27']);
   });
 
-  it('matches verse headings to questions about those verses, as in the Genesis commentary', () => {
+  it('takes the key verses of each question from verse headings, as in the Genesis devotional', () => {
     const { study } = parseStudyHtml(
       `<h1>GENESIS CHAPTER 1</h1>
       <h3>Leading questions</h3>
@@ -85,7 +85,10 @@ describe('parseStudyHtml', () => {
       'devotion',
     );
     expect(study.references).toEqual(['Genesis 1']);
-    expect(study.parts[0].questions.map((q) => q.answer)).toEqual(['### Verses 1–2\n\nFirst answer.', '### Verses 11–12\n\nSecond answer.']);
+    expect(study.parts[0].questions.map((q) => [q.verses, q.answer])).toEqual([
+      ['Verses 1–2', 'First answer.'],
+      ['Verses 11–12', 'Second answer.'],
+    ]);
   });
 
   it('reuses parts listed in a question overview when their headings appear again above the answers', () => {

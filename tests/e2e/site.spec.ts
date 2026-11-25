@@ -23,7 +23,7 @@ async function signIn(page: Page) {
   await expect(page.getByRole('heading', { name: 'Studies', level: 1 })).toBeVisible();
 }
 
-async function createBlankStudy(page: Page, section: 'Let’s Gather' | 'Personal Devotion') {
+async function createBlankStudy(page: Page, section: 'Let’s Gather' | 'Devotionals') {
   await page.goto('/admin/studies/new');
   const blank = page.locator('form', { has: page.getByRole('button', { name: 'Start a blank study' }) });
   await blank.getByLabel(section).check();
@@ -62,6 +62,8 @@ test('the owner writes, previews and publishes a Let’s Gather study', async ({
   await signIn(page);
   await createBlankStudy(page, 'Let’s Gather');
 
+  await expect(page.getByLabel('Topic')).toBeVisible();
+  await page.getByLabel('Topic').fill('Authority');
   await page.getByLabel('Title', { exact: true }).fill('The Name of Jesus Held High');
   await page.getByLabel('Date of the study').fill('2026-02-11');
   await page.getByLabel('Summary').fill('What the name of Jesus represents.');
@@ -109,6 +111,7 @@ test('visitors read the study: questions first, each linking to its answer, then
   await page.goto('/');
   await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
   await expect(page).toHaveURL('/lets-gather');
+  await expect(page.getByRole('heading', { name: 'Authority', level: 2 })).toBeVisible();
   await page.getByRole('link', { name: 'The Name of Jesus Held High' }).click();
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
@@ -129,10 +132,11 @@ test('visitors read the study: questions first, each linking to its answer, then
   expect(file.headers()['content-type']).toBe('application/pdf');
 });
 
-test('Personal Devotion studies are filed under their book', async ({ page }) => {
+test('Devotionals are filed by book and chapter and led by their key verses', async ({ page }) => {
   await signIn(page);
-  await createBlankStudy(page, 'Personal Devotion');
+  await createBlankStudy(page, 'Devotionals');
   await page.getByLabel('Title', { exact: true }).fill('Genesis Chapter 1');
+  await page.getByLabel('Key verses').fill('Verses 26–28');
   await page.getByLabel('Question', { exact: true }).fill('What is the first identity given to mankind in verse 26?');
   await page.getByLabel('Answer', { exact: true }).fill('Rulers made in His image.');
   await page.getByRole('button', { name: 'Publish' }).click();
@@ -146,14 +150,17 @@ test('Personal Devotion studies are filed under their book', async ({ page }) =>
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByText('The study is now published')).toBeVisible();
 
-  await page.goto('/devotion');
+  await page.goto('/devotionals');
   await page.getByRole('link', { name: 'Genesis', exact: true }).click();
-  await expect(page).toHaveURL('/devotion/genesis');
+  await expect(page).toHaveURL('/devotionals/genesis');
   await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
-  await expect(page).toHaveURL('/devotion/genesis/genesis-chapter-1');
-  const moved = await page.request.get('/devotion/exodus/genesis-chapter-1', { maxRedirects: 0 });
+  await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
+  await expect(page.locator('.questions h3')).toHaveText('Key verses');
+  await page.getByRole('link', { name: /Verses 26–28/ }).click();
+  await expect(page.locator('.answer-verses')).toHaveText('Verses 26–28');
+  const moved = await page.request.get('/devotionals/exodus/genesis-chapter-1', { maxRedirects: 0 });
   expect(moved.status()).toBe(301);
-  expect(moved.headers()['location']).toBe('/devotion/genesis/genesis-chapter-1');
+  expect(moved.headers()['location']).toBe('/devotionals/genesis/genesis-chapter-1');
   expect((await page.request.get('/lets-gather/genesis-chapter-1', { maxRedirects: 0 })).status()).toBe(301);
 });
 
@@ -270,12 +277,12 @@ test('unknown pages return a helpful 404', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'This page could not be found.' })).toBeVisible();
-  expect((await page.request.get('/devotion/not-a-book')).status()).toBe(404);
+  expect((await page.request.get('/devotionals/not-a-book')).status()).toBe(404);
   expect((await page.request.get('/files/999/missing.pdf')).status()).toBe(404);
 });
 
 test('public pages pass accessibility checks, link only to working pages and send security headers', async ({ page }) => {
-  const pages = ['/', '/lets-gather', '/devotion', '/devotion/genesis', '/devotion/genesis/genesis-chapter-1', '/search?q=Genesis%201', '/about', '/contact', '/no-such-page'];
+  const pages = ['/', '/lets-gather', '/devotionals', '/devotionals/genesis', '/devotionals/genesis/genesis-chapter-1', '/search?q=Genesis%201', '/about', '/contact', '/no-such-page'];
   const links = new Set<string>();
   for (const path of pages) {
     const response = await page.goto(path);

@@ -12,6 +12,7 @@ interface Props {
 const { p, q, question, errors } = Astro.props;
 const name = (field: string) => `parts[${p}][questions][${q}][${field}]`;
 const id = (field: string) => `p${p}-q${q}-${field}`;
+const verseError = errors[`parts.${p}.questions.${q}.verses`];
 ---
 
 <li class="question" data-question>
@@ -22,6 +23,20 @@ const id = (field: string) => `p${p}-q${q}-${field}`;
       <button type="button" data-move="down">Move down</button>
       <button type="button" data-remove="question">Remove</button>
     </div>
+  </div>
+  <div class="field">
+    <label for={id('verses')}>Key verses</label>
+    <p class="hint" id={`${id('verses')}-hint`}>Optional. The verses this question explains, for example Verses 11–12. Devotionals list these first.</p>
+    <input
+      type="text"
+      id={id('verses')}
+      name={name('verses')}
+      value={question.verses}
+      maxlength="100"
+      aria-describedby={`${id('verses')}-hint${verseError ? ` ${id('verses')}-error` : ''}`}
+      aria-invalid={verseError ? 'true' : undefined}
+    />
+    {verseError && <p class="field-error" id={`${id('verses')}-error`}>{verseError}</p>}
   </div>
   <TextField label="Question" name={name('question')} id={id('question')} value={question.question} rows={2} error={errors[`parts.${p}.questions.${q}.question`]} />
   <TextField

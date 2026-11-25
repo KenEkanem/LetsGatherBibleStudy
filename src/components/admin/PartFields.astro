@@ -14,7 +14,7 @@ const name = (field: string) => `parts[${p}][${field}]`;
 const id = (field: string) => `p${p}-${field}`;
 const titleError = errors[`parts.${p}.title`];
 // Always offer one question to fill in. Questions left empty are dropped when saving.
-const questions = part.questions.length ? part.questions : [{ question: '', answer: '' }];
+const questions = part.questions.length ? part.questions : [{ verses: '', question: '', answer: '' }];
 ---
 
 <fieldset class="part" data-part>

@@ -157,7 +157,7 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
   const intro: Block[] = [];
   const conclusion: Block[] = [];
   const references = new Set<string>();
-  type DraftPart = { title: string; scripture: string; intro: Block[]; context: Block[]; questions: { question: string; answer: Block[] }[] };
+  type DraftPart = { title: string; scripture: string; intro: Block[]; context: Block[]; questions: { verses: string; question: string; answer: Block[] }[] };
   const parts: DraftPart[] = [];
   let mode: 'intro' | 'questions' | 'answers' | 'conclusion' = 'intro';
   let partIndex = -1;
@@ -170,7 +170,7 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
   };
   const part = () => parts[partIndex] ?? newPart('');
   const addQuestions = (questions: string[]) =>
-    part().questions.push(...questions.map((q) => ({ question: q.replace(/^\d+[.)]\s+/, ''), answer: [] })));
+    part().questions.push(...questions.map((q) => ({ verses: '', question: q.replace(/^\d+[.)]\s+/, ''), answer: [] })));
   const addScripture = (text: string, label = '') => {
     if (!text) return;
     const target = part();
@@ -252,9 +252,10 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
 
       if (match >= 0) {
         current = match;
-        if (!repeatsQuestion(block, questions[match].question)) questions[match].answer.push(block);
+        // A heading such as "Verses 11–12" names the key verses the answer explains.
+        if (!repeatsQuestion(block, questions[match].question)) questions[match].verses = block.text;
       } else if (block.items.length === 1 && text.endsWith('?')) {
-        questions.push({ question: block.items[0], answer: [] });
+        questions.push({ verses: '', question: block.items[0], answer: [] });
         current = questions.length - 1;
       } else if (current >= 0) {
         questions[current].answer.push(block);
@@ -284,13 +285,14 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
     scripture: p.scripture,
     intro: toMarkdown(p.intro),
     context: toMarkdown(p.context),
-    questions: p.questions.map((q) => ({ question: q.question, answer: toMarkdown(q.answer) })),
+    questions: p.questions.map((q) => ({ verses: q.verses, question: q.question, answer: toMarkdown(q.answer) })),
   }));
   const questions = studyParts.flatMap((p) => p.questions);
 
   return {
     study: {
       section,
+      topic: '',
       title,
       summary: '',
       sessionDate,

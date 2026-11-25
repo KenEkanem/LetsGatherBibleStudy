@@ -66,6 +66,7 @@ describe('parseStudyForm', () => {
   it('reads nested parts and questions in order', () => {
     const form = new FormData();
     form.set('section', 'gathering');
+    form.set('topic', 'Authority');
     form.set('title', 'Title');
     form.set('summary', '');
     form.set('sessionDate', '2026-02-11');
@@ -84,12 +85,13 @@ describe('parseStudyForm', () => {
     form.set('parts[1][questions][1][answer]', '');
 
     const study = parseStudyForm(form);
+    expect(study.topic).toBe('Authority');
     expect(study.references).toEqual(['Acts 19:13-20', 'Genesis 1', 'John 3']);
     expect(study.intro).toBe('Intro\nline');
     expect(study.parts.map((p) => p.title)).toEqual(['One', 'Two']);
     expect(study.parts[1].questions).toEqual([
-      { question: 'Two Q1', answer: 'Two A1' },
-      { question: 'Two Q2', answer: '' },
+      { verses: '', question: 'Two Q1', answer: 'Two A1' },
+      { verses: '', question: 'Two Q2', answer: '' },
     ]);
   });
 });

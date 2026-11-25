@@ -12,8 +12,10 @@
 
 Ermelinda has identified two distinct sections:
 
-1. **Personal Devotion:** her personal Bible studies, organised by Bible book (Genesis, Exodus, Matthew and so on).
-2. **Let's Gather Bible Studies:** studies for the Let's Gather ministry, organised by topic. Each topic contains questions, and each question links to its answer. A link to download or open the complete study document appears at the bottom.
+1. **Let's Gather Devotionals:** Bible studies uploaded book by book (Genesis, Exodus, Matthew and so on). Each study covers a chapter and explains its key verses.
+2. **Let's Gather:** extensive Bible commentaries organised by topic, such as Anxiety or Divine Direction. Each topic contains questions, and each question links to its answer. A link to download or open the complete study document appears at the bottom.
+
+(Clarified by Ermelinda on 20 November 2026: "Where it says Let's Gather you will find extensive Bible commentaries" and "the devotional section is where Bible studies will be uploaded book by book with explanation of key verses".)
 
 The site also needs:
 - the Let's Gather email address
@@ -56,18 +58,19 @@ Four studies are split into parts, and each part has its own main Scripture and 
 Ermelinda's own words: "Within each topic, publish the questions related to it first. With each question, post a link or access to the answer of the question. Link access to the full document at the bottom." Each Let's Gather document is therefore one topic page. The model below follows that.
 
 A **study** has:
-- section: Let's Gather (`gathering`) or Personal Devotion (`devotion`)
+- section: Let's Gather (`gathering`) or Devotionals (`devotion`)
+- topic (Let's Gather): a short name such as Anxiety. The Let's Gather page lists topics A to Z, and the title is used when no topic is given.
 - title, web address (slug), session date, summary
-- Scripture references (structured, as in section 4). For Personal Devotion, the first reference sets the Bible book.
+- Scripture references (structured, as in section 4). For Devotionals, the first reference sets the book and chapter.
 - introduction (formatted text)
-- one or more **parts**. Each part has an optional title, its own main Scripture, an introduction, notes shown before the answers, and an ordered list of **questions**. Each question has its own answer (formatted text). A question with no answer is shown as a reflection question, without a link.
+- one or more **parts**. Each part has an optional title, its own main Scripture, an introduction, notes shown before the answers, and an ordered list of **questions**. Each question has optional key verses (for example "Verses 11–12") and its own answer (formatted text). A devotional whose questions all have key verses is presented as a list of key verses, each linking to its explanation. A question with no answer is shown as a reflection question, without a link.
 - conclusion (formatted text, optional)
 - documents for download
 - status: draft or published
 
 Each Let's Gather study is its own topic, so there is no separate topics table. If Ermelinda later wants to group studies under broader themes, a topics table can be added without changing the studies.
 
-Public study page: introduction, then the numbered questions as links. Each link jumps to its answer, and each answer has a "Back to questions" link. The download link sits at the bottom. Personal Devotion and Let's Gather share this layout, because Genesis already uses the same question and answer pattern.
+Public study page: introduction, then the numbered questions as links. Each link jumps to its answer, and each answer has a "Back to questions" link. The download link sits at the bottom. Devotionals use the same layout, led by their key verses.
 
 Word import: the admin uploads a .docx and the importer fills the form. It detects the title, date, main Scripture and leading questions, then matches answers where the document makes this clear (a repeated question, a verse heading, or a number). Ermelinda checks each question's answer box before publishing. Text the importer cannot place goes into the introduction or into "Notes before the answers" for her to move, so nothing is lost. Tested against her 13 documents, about 90% of answers were matched automatically.
 
@@ -119,7 +122,7 @@ Parts and questions are stored as JSON in the study row because they are always 
 
 ## 5. Pages
 
-Public: `/` home, `/lets-gather` and `/lets-gather/[slug]`, `/devotion`, `/devotion/[book]` and `/devotion/[book]/[slug]`, `/search`, `/about`, `/contact`, `/files/[id]/[name]` downloads, and custom 404 and 500 pages.
+Public: `/` home, `/lets-gather` and `/lets-gather/[slug]`, `/devotionals`, `/devotionals/[book]` (chapters in order) and `/devotionals/[book]/[slug]`, `/search`, `/about`, `/contact`, `/files/[id]/[name]` downloads, and custom 404 and 500 pages.
 
 Admin: `/admin/login`, `/admin` (studies by section and status), `/admin/studies/new` (Word import or blank study), `/admin/studies/[id]` (editor, publish, unpublish, documents), `/admin/studies/[id]/preview`, `/admin/studies/[id]/delete` (confirmation), `/admin/messages`, `/admin/settings` (site details) and `/admin/account` (password).
 
@@ -176,7 +179,6 @@ No service will be purchased or deployed without the owner's approval.
 
 - **Hosting choice and cost:** needs owner approval. Everything up to that point is prepared.
 - **Questions for Ermelinda** (none of them change the structure):
-  - Is Genesis Chapter 1 Personal Devotion? It sits in the by-book folder but is headed "Let's Gather Bible Study".
   - Which Ruach Hakodesh version should be published?
   - Can she send a corrected version of The True Disciple?
   - Should session dates be shown publicly?

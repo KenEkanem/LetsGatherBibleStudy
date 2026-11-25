@@ -53,6 +53,13 @@ const field = (name: string) => ({
     </div>
   </fieldset>
 
+  <div class="field" data-for-section="gathering" hidden={values.section !== 'gathering'}>
+    <label for="topic">Topic</label>
+    <p class="hint" id="topic-hint">The topic this study is listed under, for example Anxiety or Divine Direction. Leave empty to use the title.</p>
+    <input type="text" id="topic" name="topic" value={values.topic} maxlength="80" {...field('topic')} />
+    {errors.topic && <p class="field-error" id="topic-error">{errors.topic}</p>}
+  </div>
+
   <div class="field">
     <label for="title">Title</label>
     <p class="hint" id="title-hint">The title also sets the web address while the study is a draft.</p>
@@ -75,7 +82,7 @@ const field = (name: string) => ({
     id="references"
     value={values.references.join('\n')}
     rows={3}
-    hint="One per line, for example Genesis 1 or Acts 19:13-20. These are used by Scripture search. Personal Devotion studies are filed under the book of the first reference."
+    hint="One per line, for example Genesis 1 or Acts 19:13-20. These are used by Scripture search. Devotionals are filed under the book and chapter of the first reference."
     error={referenceError || errors.references}
   />
 
@@ -123,7 +130,7 @@ const field = (name: string) => ({
 </form>
 
 <template id="part-template"><PartFields p={0} part={emptyPart()} errors={{}} /></template>
-<template id="question-template"><QuestionFields p={0} q={0} question={{ question: '', answer: '' }} errors={{}} /></template>
+<template id="question-template"><QuestionFields p={0} q={0} question={{ verses: '', question: '', answer: '' }} errors={{}} /></template>
 
 <script>
   import '../../scripts/formatting.ts';
@@ -193,6 +200,13 @@ const field = (name: string) => ({
       button.focus();
       dirty = true;
     }
+  });
+
+  // The topic only applies to Let’s Gather studies.
+  form.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.name !== 'section') return;
+    form.querySelectorAll<HTMLElement>('[data-for-section]').forEach((el) => (el.hidden = el.dataset.forSection !== input.value));
   });
 
   form.addEventListener('input', () => (dirty = true));

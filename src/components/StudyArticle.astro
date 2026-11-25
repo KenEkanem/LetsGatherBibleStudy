@@ -17,6 +17,8 @@ const parts = study.parts.map((part, p) => ({
   key: `part-${p + 1}`,
   heading: part.title || (study.parts.length > 1 ? `Part ${p + 1}` : ''),
   questions: part.questions.map((q, i) => ({ ...q, id: `p${p + 1}-q${i + 1}`, number: i + 1 })),
+  // Devotionals are led by the verses each question explains.
+  byVerses: part.questions.length > 0 && part.questions.every((q) => q.verses),
 }));
 const compact = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
 // The main Scripture of a single-part study often repeats the reference shown under the title.
@@ -65,11 +67,17 @@ const answered = parts.some((p) => p.questions.some((q) => q.answer) || p.contex
 
           {part.questions.length > 0 && (
             <div class="questions" id={`${part.key}-questions`}>
-              <h3 class="eyebrow">Leading questions</h3>
+              <h3 class="eyebrow">{part.byVerses ? 'Key verses' : 'Leading questions'}</h3>
               <ol>
-                {part.questions.map((q) => (
-                  <li>{q.answer ? <a href={`#${q.id}`}>{q.question}</a> : <span>{q.question}</span>}</li>
-                ))}
+                {part.questions.map((q) => {
+                  const text = (
+                    <>
+                      {q.verses && <span class="verses">{q.verses}</span>}
+                      {q.question}
+                    </>
+                  );
+                  return <li>{q.answer ? <a href={`#${q.id}`}>{text}</a> : <span>{text}</span>}</li>;
+                })}
               </ol>
               {part.questions.some((q) => !q.answer) && <p class="hint">Questions without a link are for your own reflection.</p>}
             </div>
@@ -82,13 +90,14 @@ const answered = parts.some((p) => p.questions.some((q) => q.answer) || p.contex
                 .filter((q) => q.answer)
                 .map((q) => (
                   <section class="answer" id={q.id} aria-labelledby={`${q.id}-title`}>
+                    {q.verses && <p class="answer-verses">{q.verses}</p>}
                     <h3 id={`${q.id}-title`}>
                       <span class="number">{q.number}</span>
                       {q.question}
                     </h3>
                     <div class="prose" set:html={renderMarkdown(q.answer)} />
                     <a class="back" href={`#${part.key}-questions`}>
-                      Back to the questions
+                      {part.byVerses ? 'Back to the key verses' : 'Back to the questions'}
                     </a>
                   </section>
                 ))}
@@ -217,6 +226,27 @@ const answered = parts.some((p) => p.questions.some((q) => q.answer) || p.contex
   .questions a:hover {
     color: var(--link);
     text-decoration-color: currentColor;
+  }
+
+  /* Inline-block so the link underline stays on the question, not the label. */
+  .questions .verses {
+    display: inline-block;
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .answer-verses {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.3rem;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
   }
 
   .questions .hint {
