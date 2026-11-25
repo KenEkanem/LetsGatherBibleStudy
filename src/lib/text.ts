@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
+import type { StudyInput } from './studies.ts';
 
 export function slugify(text: string): string {
   return (
@@ -68,6 +69,20 @@ export function excerpt(text: string, length = 220): string {
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+/** True for a real calendar date written as YYYY-MM-DD, so 2024-02-31 and 2024-13-01 are rejected. */
+export function isValidDate(isoDate: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(isoDate);
+}
+
 export function formatDate(isoDate: string | null): string {
-  return isoDate ? DATE_FORMAT.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)) : '';
+  const day = isoDate?.slice(0, 10) ?? '';
+  return isValidDate(day) ? DATE_FORMAT.format(new Date(`${day}T00:00:00Z`)) : '';
+}
+
+/** Lower-case plain text of everything a visitor can read in a study, stored for word search. */
+export function searchText(study: Pick<StudyInput, 'title' | 'summary' | 'intro' | 'parts' | 'conclusion'>): string {
+  const parts = study.parts.flatMap((p) => [p.title, p.scripture, p.intro, p.context, ...p.questions.flatMap((q) => [q.question, q.answer])]);
+  return plainText([study.title, study.summary, study.intro, ...parts, study.conclusion].join('\n\n')).toLowerCase();
 }

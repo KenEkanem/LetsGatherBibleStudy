@@ -151,7 +151,10 @@ test('Personal Devotion studies are filed under their book', async ({ page }) =>
   await expect(page).toHaveURL('/devotion/genesis');
   await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
   await expect(page).toHaveURL('/devotion/genesis/genesis-chapter-1');
-  expect((await page.request.get('/devotion/exodus/genesis-chapter-1')).status()).toBe(404);
+  const moved = await page.request.get('/devotion/exodus/genesis-chapter-1', { maxRedirects: 0 });
+  expect(moved.status()).toBe(301);
+  expect(moved.headers()['location']).toBe('/devotion/genesis/genesis-chapter-1');
+  expect((await page.request.get('/lets-gather/genesis-chapter-1', { maxRedirects: 0 })).status()).toBe(301);
 });
 
 test('Scripture search finds matching studies and explains invalid references', async ({ page }) => {
@@ -227,6 +230,11 @@ test('the owner edits, unpublishes and deletes a study', async ({ page }) => {
   await page.goBack();
   await page.goto('/admin');
   await page.getByRole('link', { name: 'The Name of Jesus', exact: true }).click();
+  await page.getByLabel('Title', { exact: true }).fill('');
+  await page.getByRole('button', { name: 'Unpublish' }).click();
+  await expect(page.getByRole('alert')).toContainText('Nothing has been saved yet.');
+  expect((await page.request.get('/lets-gather/the-name-of-jesus-held-high')).status()).toBe(200);
+  await page.getByLabel('Title', { exact: true }).fill('The Name of Jesus');
   await page.getByRole('button', { name: 'Unpublish' }).click();
   await expect(page.getByText('The study has been unpublished.')).toBeVisible();
   expect((await page.request.get('/lets-gather/the-name-of-jesus-held-high')).status()).toBe(404);

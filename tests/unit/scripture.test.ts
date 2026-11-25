@@ -67,6 +67,7 @@ describe('parseReference', () => {
     ['Jude 5', { book: 'jude', startChapter: 1, startVerse: 5, endChapter: 1, endVerse: 5 }],
     ['Jude 3-7', { book: 'jude', startChapter: 1, startVerse: 3, endChapter: 1, endVerse: 7 }],
     ['Jude 1:3', { book: 'jude', startChapter: 1, startVerse: 3, endChapter: 1, endVerse: 3 }],
+    ['Jude 1', { book: 'jude', startChapter: 1, startVerse: null, endChapter: 1, endVerse: null }],
   ])('parses %s', (input, expected) => {
     expect(parse(input)).toEqual(expected);
   });

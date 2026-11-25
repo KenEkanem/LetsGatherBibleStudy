@@ -36,3 +36,14 @@ export function parseStudyForm(form: FormData): StudyInput {
     conclusion: text(form, 'conclusion'),
   };
 }
+
+/** Reads a submitted form, or returns null when the body is not a valid form (e.g. sent by a bot). */
+export async function readForm(request: Request): Promise<FormData | null> {
+  try {
+    return await request.formData();
+  } catch {
+    return null;
+  }
+}
+
+export const badRequest = () => new Response('Bad request', { status: 400, headers: { 'Content-Type': 'text/plain' } });

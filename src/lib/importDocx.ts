@@ -3,7 +3,7 @@ import TurndownService from 'turndown';
 import { findBook } from './bible.ts';
 import { formatReference, parseReference } from './scripture.ts';
 import type { Part, Section, StudyInput } from './studies.ts';
-import { titleCase } from './text.ts';
+import { isValidDate, titleCase } from './text.ts';
 
 interface Block {
   tag: string;
@@ -122,8 +122,8 @@ function parseDate(text: string): string | null {
   if (!match) return null;
   const [day, month] = [Number(match[1]), Number(match[2])];
   const year = match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return isValidDate(date) ? date : null;
 }
 
 /** Picks out every valid Scripture reference mentioned in a line such as "1st Kings 19: 1-5 & 1st Samuel 17". */
@@ -143,7 +143,8 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
     .map(toBlock)
     .filter((b) => b.text);
 
-  const title = titleCase(blocks.shift()?.text ?? 'Untitled study');
+  // The first line is the title, unless the document opens straight into a paragraph.
+  const title = blocks[0] && blocks[0].text.length <= 150 ? titleCase(blocks.shift()!.text) : 'Untitled study';
   let sessionDate: string | null = null;
   for (let i = 0; i < Math.min(3, blocks.length); i++) {
     const date = parseDate(blocks[i].text);

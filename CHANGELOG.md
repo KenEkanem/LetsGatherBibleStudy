@@ -18,3 +18,16 @@
 - Security: server-side sessions, scrypt password hashes, origin checks on forms, a content security policy, security headers, file checks by content, and rate limits on sign-in and contact.
 - Deployment: Dockerfile, Docker Compose with Caddy for HTTPS, `.env.example`, a command to create admin accounts, and backups.
 - Unit, integration and end-to-end tests, including accessibility checks.
+
+### Fixed (independent review, 25 November 2026)
+
+- A date that does not exist (such as 31 February) could break public pages. Dates are now checked properly, and an unreadable date is never shown.
+- Choosing Unpublish or Publish with an error in the form could change the study's status without saving. Saving and the status change now happen together, or not at all.
+- Visitors could make the server resize images on demand. The cover image is now prepared ahead of time.
+- Word search matched words used only in how studies are stored (such as "answer"). It now searches only the text visitors can read.
+- A Word document starting with a long paragraph failed to import, with a misleading message. It now imports, and any other problem is shown in plain words.
+- Unreadable form submissions now get a "bad request" reply instead of a server error.
+- Contact emails are sent in the background with short timeouts, and always over an encrypted connection.
+- Published study addresses no longer change after renaming. Old links to a study that moved book or section now redirect.
+- "Jude 1" and similar references to single-chapter books now mean the whole book.
+- Empty parts are no longer shown, and renamed ZIP files are no longer accepted as Word documents.

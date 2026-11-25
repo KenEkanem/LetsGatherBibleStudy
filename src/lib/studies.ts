@@ -1,7 +1,7 @@
 import { db, now, transaction } from './db.ts';
 import { bookOrder, getBook } from './bible.ts';
 import { formatReference, parseReference, rangeKeys, type ScriptureRef } from './scripture.ts';
-import { slugify } from './text.ts';
+import { isValidDate, searchText, slugify } from './text.ts';
 
 export type Section = 'gathering' | 'devotion';
 export type Status = 'draft' | 'published';
@@ -58,11 +58,11 @@ export function validateStudy(input: StudyInput, forPublish: boolean): { refs: S
   const errors: FieldErrors = {};
   const refs: ScriptureRef[] = [];
 
-  if (!(input.section in SECTIONS)) errors.section = 'Choose a section.';
+  if (!Object.hasOwn(SECTIONS, input.section)) errors.section = 'Choose a section.';
   if (!input.title.trim()) errors.title = 'Give the study a title.';
   else if (input.title.length > LIMITS.title) errors.title = `Keep the title under ${LIMITS.title} characters.`;
   if (input.summary.length > LIMITS.summary) errors.summary = `Keep the summary under ${LIMITS.summary} characters.`;
-  if (input.sessionDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.sessionDate)) errors.sessionDate = 'Enter a valid date.';
+  if (input.sessionDate && !isValidDate(input.sessionDate)) errors.sessionDate = 'Enter a real date, for example 11/02/2026.';
 
   input.references.forEach((line, i) => {
     const result = parseReference(line);
@@ -103,15 +103,17 @@ function uniqueSlug(title: string, excludeId?: number): string {
 }
 
 function cleanParts(parts: Part[]): Part[] {
-  return parts.map((part) => ({
-    title: part.title.trim(),
-    scripture: part.scripture.trim(),
-    intro: part.intro.trim(),
-    context: part.context.trim(),
-    questions: part.questions
-      .map((q) => ({ question: q.question.trim(), answer: q.answer.trim() }))
-      .filter((q) => q.question || q.answer),
-  }));
+  return parts
+    .map((part) => ({
+      title: part.title.trim(),
+      scripture: part.scripture.trim(),
+      intro: part.intro.trim(),
+      context: part.context.trim(),
+      questions: part.questions
+        .map((q) => ({ question: q.question.trim(), answer: q.answer.trim() }))
+        .filter((q) => q.question || q.answer),
+    }))
+    .filter((part) => part.title || part.scripture || part.intro || part.context || part.questions.length);
 }
 
 function saveRefs(studyId: number, refs: ScriptureRef[]): void {
@@ -129,14 +131,15 @@ function saveRefs(studyId: number, refs: ScriptureRef[]): void {
 export function createStudy(input: StudyInput): { id?: number; errors: FieldErrors } {
   const { refs, errors } = validateStudy(input, false);
   if (Object.keys(errors).length) return { errors };
+  const parts = cleanParts(input.parts);
   const id = transaction(() => {
     const time = now();
     const result = db()
       .prepare(
-        `INSERT INTO studies (section, slug, title, summary, session_date, intro, parts, conclusion, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO studies (section, slug, title, summary, session_date, intro, parts, conclusion, search_text, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.section, uniqueSlug(input.title), input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(cleanParts(input.parts)), input.conclusion.trim(), time, time);
+      .run(input.section, uniqueSlug(input.title), input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), time, time);
     const studyId = Number(result.lastInsertRowid);
     saveRefs(studyId, refs);
     return studyId;
@@ -144,32 +147,45 @@ export function createStudy(input: StudyInput): { id?: number; errors: FieldErro
   return { id, errors: {} };
 }
 
-/** Saves changes. A published study must still meet the publishing rules, so it never goes live half finished. */
-export function updateStudy(id: number, input: StudyInput): { errors: FieldErrors } {
+/**
+ * Saves the study and sets its status in one step. Nothing is saved unless the content meets the rules
+ * for the status it ends up with, so a published study never goes live half finished and a failed
+ * save never changes whether the study is public.
+ */
+export function saveStudy(id: number, input: StudyInput, status: Status): { errors: FieldErrors } {
   const existing = getStudy(id);
   if (!existing) return { errors: { study: 'This study no longer exists.' } };
-  const { refs, errors } = validateStudy(input, existing.status === 'published');
+  const { refs, errors } = validateStudy(input, status === 'published');
   if (Object.keys(errors).length) return { errors };
+  const parts = cleanParts(input.parts);
   transaction(() => {
-    const slug = existing.status === 'draft' && existing.title !== input.title.trim() ? uniqueSlug(input.title, id) : existing.slug;
+    // Once a study has been published its address stays the same, so shared links keep working.
+    const slug = !existing.publishedAt && existing.title !== input.title.trim() ? uniqueSlug(input.title, id) : existing.slug;
+    const time = now();
     db()
       .prepare(
-        `UPDATE studies SET section = ?, slug = ?, title = ?, summary = ?, session_date = ?, intro = ?, parts = ?, conclusion = ?, updated_at = ?
+        `UPDATE studies SET section = ?, slug = ?, title = ?, summary = ?, session_date = ?, intro = ?, parts = ?, conclusion = ?,
+         search_text = ?, status = ?, published_at = CASE WHEN ? = 'published' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ?
          WHERE id = ?`,
       )
-      .run(input.section, slug, input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(cleanParts(input.parts)), input.conclusion.trim(), now(), id);
+      .run(input.section, slug, input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), status, status, time, time, id);
     saveRefs(id, refs);
   });
   return { errors: {} };
 }
 
+/** Saves changes and keeps the current status. */
+export function updateStudy(id: number, input: StudyInput): { errors: FieldErrors } {
+  const existing = getStudy(id);
+  if (!existing) return { errors: { study: 'This study no longer exists.' } };
+  return saveStudy(id, input, existing.status);
+}
+
+/** Publishes the study as it is currently saved. */
 export function publishStudy(id: number): { errors: FieldErrors } {
   const study = getStudy(id);
   if (!study) return { errors: { study: 'This study no longer exists.' } };
-  const { errors } = validateStudy({ ...study, references: study.references.map(formatReference) }, true);
-  if (Object.keys(errors).length) return { errors };
-  db().prepare(`UPDATE studies SET status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE id = ?`).run(now(), now(), id);
-  return { errors: {} };
+  return saveStudy(id, { ...study, references: study.references.map(formatReference) }, 'published');
 }
 
 export function unpublishStudy(id: number): void {
@@ -242,8 +258,9 @@ export function getStudy(id: number): Study | undefined {
   return all('SELECT * FROM studies WHERE id = ?', id)[0];
 }
 
-export function getPublishedStudy(section: Section, slug: string): Study | undefined {
-  return all(`SELECT * FROM studies WHERE section = ? AND slug = ? AND status = 'published'`, section, slug)[0];
+/** A published study by its address. Pages redirect when the section or book in the link is out of date. */
+export function getPublishedStudy(slug: string): Study | undefined {
+  return all(`SELECT * FROM studies WHERE slug = ? AND status = 'published'`, slug)[0];
 }
 
 export function listStudies(filter: { section?: Section; status?: Status } = {}): Study[] {
@@ -310,7 +327,7 @@ export function searchByText(query: string): Study[] {
   const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1).slice(0, 8);
   if (!words.length) return [];
   const candidates = all(
-    `SELECT * FROM studies WHERE status = 'published' AND ${words.map(() => `(lower(title || ' ' || summary || ' ' || intro || ' ' || parts || ' ' || conclusion) LIKE ? ESCAPE '\\')`).join(' AND ')}`,
+    `SELECT * FROM studies WHERE status = 'published' AND ${words.map(() => `search_text LIKE ? ESCAPE '\\'`).join(' AND ')}`,
     ...words.map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`),
   );
   const inTitle = (s: Study) => words.filter((w) => s.title.toLowerCase().includes(w)).length;

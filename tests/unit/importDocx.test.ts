@@ -109,3 +109,16 @@ describe('parseStudyHtml', () => {
     expect(study.parts.flatMap((p) => p.questions.map((q) => q.answer))).toEqual(['A1', 'A2']);
   });
 });
+
+describe('import edge cases', () => {
+  it('ignores dates that do not exist', () => {
+    expect(parseStudyHtml('<p>TITLE</p><p>31.02.2024</p>', 'gathering').study.sessionDate).toBeNull();
+  });
+
+  it('does not use a long opening paragraph as the title', () => {
+    const paragraph = 'Hello everyone. '.repeat(20);
+    const { study } = parseStudyHtml(`<p>${paragraph}</p>`, 'gathering');
+    expect(study.title).toBe('Untitled study');
+    expect(study.intro).toContain('Hello everyone.');
+  });
+});

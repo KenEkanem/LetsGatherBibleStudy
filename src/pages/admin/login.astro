@@ -1,4 +1,5 @@
 ---
+import { badRequest, readForm } from '../../lib/forms.ts';
 import Admin from '../../layouts/Admin.astro';
 import { authenticate, createSession, loginLimiter, SESSION_COOKIE } from '../../lib/auth.ts';
 
@@ -11,7 +12,8 @@ let error = '';
 let email = '';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
   email = String(form.get('email') ?? '').slice(0, 200);
   const password = String(form.get('password') ?? '').slice(0, 200);
   const key = Astro.clientAddress;

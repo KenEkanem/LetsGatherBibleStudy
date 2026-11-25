@@ -1,4 +1,5 @@
 ---
+import { badRequest, readForm } from '../lib/forms.ts';
 import Site from '../layouts/Site.astro';
 import { contactLimiter, notify, saveMessage, validateMessage, type MessageInput } from '../lib/messages.ts';
 import { getSettings } from '../lib/site.ts';
@@ -10,7 +11,8 @@ let errors: Record<string, string> = {};
 let failure = '';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
   const field = (name: string) => String(form.get(name) ?? '');
   values = { kind: field('kind') as MessageInput['kind'], name: field('name'), email: field('email'), body: field('body') };
 
@@ -25,7 +27,7 @@ if (Astro.request.method === 'POST') {
     } else {
       contactLimiter.hit(Astro.clientAddress);
       saveMessage(values);
-      await notify(values);
+      void notify(values);
       return Astro.redirect(`/contact?sent=${values.kind}`, 303);
     }
   }

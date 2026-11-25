@@ -1,9 +1,7 @@
 ---
-import { Image } from 'astro:assets';
 import Site from '../layouts/Site.astro';
 import StudyList from '../components/StudyList.astro';
 import SearchForm from '../components/SearchForm.astro';
-import cover from '../assets/cover.png';
 import { devotionsByBook, latestStudies, listGatherings } from '../lib/studies.ts';
 import { getSettings } from '../lib/site.ts';
 
@@ -24,7 +22,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
   </section>
 
   <figure class="cover wrap">
-    <Image src={cover} alt="An open Bible above the Earth at night, with the Milky Way behind it." widths={[640, 1024, 1536]} sizes="(max-width: 72rem) 100vw, 68rem" loading="eager" />
+    <img
+      src="/images/cover-1024.webp"
+      srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w, /images/cover-1536.webp 1536w"
+      sizes="(max-width: 72rem) 100vw, 68rem"
+      width="1536"
+      height="1024"
+      alt="An open Bible above the Earth at night, with the Milky Way behind it."
+      fetchpriority="high"
+    />
   </figure>
 
   <div class="wrap">

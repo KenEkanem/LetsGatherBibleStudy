@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig, fontProviders } from 'astro/config';
+import { defineConfig, fontProviders, passthroughImageService } from 'astro/config';
 import node from '@astrojs/node';
 
 // The public address, e.g. https://letsgatherbiblestudy.com. Behind a reverse proxy this lets Astro trust
@@ -12,9 +12,11 @@ export default defineConfig({
   adapter: node({ mode: 'standalone', bodySizeLimit: 20 * 1024 * 1024 }),
   trailingSlash: 'never',
   markdown: { syntaxHighlight: false },
+  // Images are resized ahead of time (public/images), so visitors can never trigger image processing.
+  image: { service: passthroughImageService() },
   security: {
     checkOrigin: true,
-    allowedDomains: site ? [{ hostname: site.hostname, protocol: site.protocol.slice(0, -1) }] : [],
+    ...(site && { allowedDomains: [{ hostname: site.hostname, protocol: site.protocol.slice(0, -1) }] }),
     csp: {
       directives: [
         "default-src 'self'",

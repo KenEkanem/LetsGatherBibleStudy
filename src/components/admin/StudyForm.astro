@@ -16,6 +16,8 @@ const referenceError = Object.entries(errors)
   .map(([, message]) => message)
   .join(' ');
 const errorCount = Object.keys(errors).length;
+// Always offer one part to fill in. Empty parts are dropped when saving.
+const parts = values.parts.length ? values.parts : [emptyPart()];
 const field = (name: string) => ({
   'aria-invalid': errors[name] ? ('true' as const) : undefined,
   'aria-describedby': [`${name}-hint`, errors[name] && `${name}-error`].filter(Boolean).join(' '),
@@ -27,8 +29,7 @@ const field = (name: string) => ({
     errorCount > 0 && (
       <div class="notice notice--error" role="alert" tabindex="-1" id="form-errors">
         <p>
-          {errorCount === 1 ? 'One thing needs' : `${errorCount} things need`} your attention before this can be saved
-          {status === 'published' || errors.parts ? ' or published' : ''}:
+          Nothing has been saved yet. {errorCount === 1 ? 'One thing needs' : `${errorCount} things need`} your attention:
         </p>
         <ul>
           {Object.values(errors).map((message) => (
@@ -88,7 +89,7 @@ const field = (name: string) => ({
     </p>
     {errors.parts && <p class="field-error">{errors.parts}</p>}
     <div data-parts>
-      {values.parts.map((part, p) => <PartFields p={p} part={part} errors={errors} />)}
+      {parts.map((part, p) => <PartFields p={p} part={part} errors={errors} />)}
     </div>
     <button type="button" class="button button--quiet add-part" data-add="part">Add a part</button>
   </section>

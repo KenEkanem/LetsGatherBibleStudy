@@ -2,13 +2,15 @@
 import Site from '../../../layouts/Site.astro';
 import StudyArticle from '../../../components/StudyArticle.astro';
 import { getBook } from '../../../lib/bible.ts';
-import { getPublishedStudy, SECTIONS, studyBook } from '../../../lib/studies.ts';
+import { getPublishedStudy, SECTIONS, studyBook, studyPath } from '../../../lib/studies.ts';
 import { listDocuments } from '../../../lib/documents.ts';
 import { excerpt, plainText } from '../../../lib/text.ts';
 
-const study = getPublishedStudy('devotion', Astro.params.slug ?? '');
-const book = study && getBook(studyBook(study) ?? '');
-if (!study || !book || book.id !== Astro.params.book) return Astro.rewrite('/404');
+const study = getPublishedStudy(Astro.params.slug ?? '');
+if (!study) return Astro.rewrite('/404');
+// The study moved to another book or section since the link was shared.
+if (studyPath(study) !== Astro.url.pathname) return Astro.redirect(studyPath(study), 301);
+const book = getBook(studyBook(study)!)!;
 ---
 
 <Site title={study.title} description={study.summary || excerpt(plainText(study.intro), 160) || undefined}>
