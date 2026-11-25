@@ -1,0 +1,107 @@
+---
+import Site from '../../layouts/Site.astro';
+import { BOOKS } from '../../lib/bible.ts';
+import { devotionsByBook, studyPath } from '../../lib/studies.ts';
+import { formatReference } from '../../lib/scripture.ts';
+
+const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
+const testaments = [
+  { name: 'Old Testament', books: BOOKS.filter((b) => b.testament === 'old' && groups.has(b.id)) },
+  { name: 'New Testament', books: BOOKS.filter((b) => b.testament === 'new' && groups.has(b.id)) },
+].filter((t) => t.books.length);
+---
+
+<Site title="Personal Devotion" description="Personal Bible studies arranged by book of the Bible.">
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">Studies by book</p>
+    <h1>Personal <em>Devotion</em></h1>
+    <p class="lede">Studies from personal time in the Word, working through Scripture chapter by chapter.</p>
+  </header>
+
+  <div class="wrap wrap--narrow">
+    {groups.size === 0 && <p class="empty">The first studies are being prepared. Please check back soon.</p>}
+    {
+      testaments.map((testament) => (
+        <section class="testament" aria-labelledby={`t-${testament.name}`}>
+          <h2 id={`t-${testament.name}`} class="eyebrow">
+            {testament.name}
+          </h2>
+          <ul class="with-studies">
+            {testament.books.map((book) => (
+                <li>
+                  <h3>
+                    <a href={`/devotion/${book.id}`}>{book.name}</a>
+                  </h3>
+                  <ul>
+                    {groups.get(book.id)!.map((study) => (
+                      <li>
+                        <a href={studyPath(study)}>{study.title}</a>
+                        <span class="ref">{formatReference(study.references[0])}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Site>
+
+<style>
+  .testament {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ink);
+  }
+
+  .with-studies,
+  .with-studies ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .with-studies > li {
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  h3 {
+    font-size: 1.9rem;
+  }
+
+  h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  h3 a:hover {
+    color: var(--link);
+  }
+
+  .with-studies ul {
+    margin-top: 0.75rem;
+  }
+
+  .with-studies ul li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+
+  .with-studies ul li + li {
+    margin-top: 0.4rem;
+  }
+
+  .ref {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+</style>

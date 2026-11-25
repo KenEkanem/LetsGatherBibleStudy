@@ -1,0 +1,162 @@
+---
+import Site from '../layouts/Site.astro';
+import { contactLimiter, notify, saveMessage, validateMessage, type MessageInput } from '../lib/messages.ts';
+import { getSettings } from '../lib/site.ts';
+
+const settings = getSettings();
+const sent = Astro.url.searchParams.get('sent');
+let values: MessageInput = { kind: Astro.url.searchParams.get('type') === 'prayer' ? 'prayer' : 'general', name: '', email: '', body: '' };
+let errors: Record<string, string> = {};
+let failure = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const field = (name: string) => String(form.get(name) ?? '');
+  values = { kind: field('kind') as MessageInput['kind'], name: field('name'), email: field('email'), body: field('body') };
+
+  if (field('website')) {
+    // Filled in only by spam bots, since the field is hidden from people.
+    return Astro.redirect(`/contact?sent=${values.kind}`, 303);
+  }
+  errors = validateMessage(values);
+  if (!Object.keys(errors).length) {
+    if (contactLimiter.blocked(Astro.clientAddress)) {
+      failure = 'We have received several messages from you in the last hour. Please wait a little before sending another.';
+    } else {
+      contactLimiter.hit(Astro.clientAddress);
+      saveMessage(values);
+      await notify(values);
+      return Astro.redirect(`/contact?sent=${values.kind}`, 303);
+    }
+  }
+}
+
+const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefined);
+---
+
+<Site title="Contact" description="Write to Let’s Gather Bible Study or send a prayer request.">
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">Contact</p>
+    <h1>Write to <em>us</em></h1>
+    <p class="lede">Send a message about the studies, or share a prayer request. Everything you send here is private.</p>
+  </header>
+
+  <div class="wrap wrap--narrow">
+    {
+      (settings.gatherEmail || settings.prayerEmail) && (
+        <dl class="emails">
+          {settings.gatherEmail && (
+            <div>
+              <dt class="eyebrow">Let’s Gather</dt>
+              <dd>
+                <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
+              </dd>
+            </div>
+          )}
+          {settings.prayerEmail && (
+            <div>
+              <dt class="eyebrow">Prayer requests</dt>
+              <dd>
+                <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )
+    }
+
+    {
+      sent ? (
+        <div class="notice" role="status">
+          <p>
+            {sent === 'prayer' ? 'Thank you. Your prayer request has been received.' : 'Thank you. Your message has been received.'}
+          </p>
+          <p>
+            <a href="/contact">Send another message</a>
+          </p>
+        </div>
+      ) : (
+        <form method="post" novalidate class="contact-form">
+          {failure && (
+            <p class="notice notice--error" role="alert">
+              {failure}
+            </p>
+          )}
+          {Object.keys(errors).length > 0 && (
+            <p class="notice notice--error" role="alert">
+              Please check the highlighted fields.
+            </p>
+          )}
+
+          <fieldset class="field">
+            <legend>What is this about?</legend>
+            <div class="choices">
+              <label>
+                <input type="radio" name="kind" value="general" checked={values.kind !== 'prayer'} /> A message
+              </label>
+              <label>
+                <input type="radio" name="kind" value="prayer" checked={values.kind === 'prayer'} /> A prayer request
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" name="name" type="text" autocomplete="name" maxlength="100" required value={values.name} aria-invalid={errors.name ? 'true' : undefined} aria-describedby={describedBy('name')} />
+            {errors.name && <p class="field-error" id="name-error">{errors.name}</p>}
+          </div>
+
+          <div class="field">
+            <label for="email">Your email</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value={values.email} aria-invalid={errors.email ? 'true' : undefined} aria-describedby={describedBy('email')} />
+            {errors.email && <p class="field-error" id="email-error">{errors.email}</p>}
+          </div>
+
+          <div class="field">
+            <label for="body">Your message</label>
+            <textarea id="body" name="body" rows="7" maxlength="5000" required aria-invalid={errors.body ? 'true' : undefined} aria-describedby={describedBy('body')}>{values.body}</textarea>
+            {errors.body && <p class="field-error" id="body-error">{errors.body}</p>}
+          </div>
+
+          <div class="trap" aria-hidden="true">
+            <label for="website">Leave this field empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <button class="button" type="submit">Send</button>
+        </form>
+      )
+    }
+  </div>
+</Site>
+
+<style>
+  .emails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
+    margin: 0 0 3rem;
+    padding-block: 1.5rem;
+    border-block: 1px solid var(--rule);
+  }
+
+  dd {
+    margin: 0.25rem 0 0;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .notice p + p {
+    margin-top: 0.5rem;
+  }
+
+  .contact-form .button {
+    margin-top: 2rem;
+  }
+
+  .trap {
+    position: absolute;
+    left: -9999px;
+  }
+</style>

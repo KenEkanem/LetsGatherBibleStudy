@@ -1,0 +1,101 @@
+---
+import { getSettings, socialLinks } from '../lib/site.ts';
+
+const settings = getSettings();
+const socials = socialLinks(settings.socials).filter((link) => link.valid);
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap columns">
+    <div>
+      <p class="name">Let’s Gather <em>Bible Study</em></p>
+      <p class="small">Studies to read, discuss and pray through together.</p>
+    </div>
+    {
+      (settings.gatherEmail || settings.prayerEmail) && (
+        <div>
+          <h2 class="eyebrow">Write to us</h2>
+          <ul>
+            {settings.gatherEmail && (
+              <li>
+                <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
+              </li>
+            )}
+            {settings.prayerEmail && (
+              <li>
+                Prayer requests: <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
+              </li>
+            )}
+          </ul>
+        </div>
+      )
+    }
+    {
+      socials.length > 0 && (
+        <div>
+          <h2 class="eyebrow">Follow</h2>
+          <ul>
+            {socials.map((link) => (
+              <li>
+                <a href={link.url} rel="me noopener noreferrer" target="_blank">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+  <div class="wrap legal small">© {year} Let’s Gather Bible Study</div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--space);
+    border-top: 1px solid var(--rule);
+    background: var(--paper-deep);
+    padding-block: 3rem 2rem;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 2rem;
+  }
+
+  .name {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+  }
+
+  .name em {
+    color: var(--link);
+  }
+
+  .small {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    font-size: 0.95rem;
+  }
+
+  li + li {
+    margin-top: 0.4rem;
+  }
+
+  a {
+    overflow-wrap: anywhere;
+  }
+
+  .legal {
+    margin-top: 2.5rem;
+  }
+</style>

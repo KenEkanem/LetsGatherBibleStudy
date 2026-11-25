@@ -1,16 +1,176 @@
 ---
+import { Image } from 'astro:assets';
+import Site from '../layouts/Site.astro';
+import StudyList from '../components/StudyList.astro';
+import SearchForm from '../components/SearchForm.astro';
+import cover from '../assets/cover.png';
+import { devotionsByBook, latestStudies, listGatherings } from '../lib/studies.ts';
+import { getSettings } from '../lib/site.ts';
+
+const settings = getSettings();
+const gatherings = listGatherings();
+const books = devotionsByBook();
+const latest = latestStudies(4);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Site>
+  <section class="wrap hero">
+    <p class="eyebrow">Let’s Gather Bible Study</p>
+    <h1>Gather around the Word, <em>one question at a time.</em></h1>
+    <p class="lede">
+      {settings.homeIntro || 'Bible studies built around leading questions, each with a full answer to read, discuss and pray through. Studies for the Let’s Gather group are organised by topic, and personal devotions by book of the Bible.'}
+    </p>
+  </section>
+
+  <figure class="cover wrap">
+    <Image src={cover} alt="An open Bible above the Earth at night, with the Milky Way behind it." widths={[640, 1024, 1536]} sizes="(max-width: 72rem) 100vw, 68rem" loading="eager" />
+  </figure>
+
+  <div class="wrap">
+  <section class="sections" aria-label="Sections">
+    <a class="section" href="/lets-gather">
+      <span class="eyebrow">{plural(gatherings.length, 'study', 'studies')}</span>
+      <h2>Let’s Gather</h2>
+      <p>Studies from our gatherings, one topic each. Start with the questions, then read each answer.</p>
+      <span class="go">Browse by topic</span>
+    </a>
+    <a class="section" href="/devotion">
+      <span class="eyebrow">{plural(books.length, 'book', 'books')}</span>
+      <h2>Personal Devotion</h2>
+      <p>Personal studies working through Scripture chapter by chapter, arranged by book of the Bible.</p>
+      <span class="go">Browse by book</span>
+    </a>
+  </section>
+  </div>
+
+  <div class="wrap">
+  <section class="search-band" aria-labelledby="search-title">
+    <h2 id="search-title">Looking for a passage?</h2>
+    <p>Search by Scripture reference, such as <em>Genesis 1</em> or <em>Acts 19:13-20</em>, or by a word or theme.</p>
+    <SearchForm />
+  </section>
+  </div>
+
+  {
+    latest.length > 0 && (
+      <section class="wrap latest" aria-labelledby="latest-title">
+        <h2 id="latest-title" class="eyebrow">
+          Recently published
+        </h2>
+        <StudyList studies={latest} showSection headingLevel="h3" />
+      </section>
+    )
+  }
+
+</Site>
+
+<style>
+  .hero {
+    padding-block: var(--space) 3rem;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.6rem, 7vw, 4.75rem);
+    line-height: 1.05;
+    margin-top: 1rem;
+  }
+
+  .hero h1 em {
+    display: block;
+    color: var(--gold);
+  }
+
+  .hero .lede {
+    margin-inline: auto;
+  }
+
+  .cover img {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+  }
+
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    margin-top: var(--space);
+    border-top: 1px solid var(--ink);
+  }
+
+  .section {
+    display: block;
+    padding: 2rem 2rem 2.25rem 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .section + .section {
+    padding-left: 2rem;
+    border-left: 1px solid var(--rule);
+  }
+
+  .section h2 {
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    margin-top: 0.5rem;
+  }
+
+  .section p {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    margin-top: 0.75rem;
+    max-width: 28rem;
+  }
+
+  .go {
+    display: inline-block;
+    margin-top: 1.25rem;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  .section:hover h2 {
+    color: var(--link);
+  }
+
+  @media (max-width: 40rem) {
+    .section + .section {
+      padding-left: 0;
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+    }
+  }
+
+  .search-band {
+    margin-top: var(--space);
+    padding: 3rem var(--gutter);
+    background: var(--paper-deep);
+    text-align: center;
+  }
+
+  .search-band h2 {
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+  }
+
+  .search-band :global(.search) {
+    margin-inline: auto;
+  }
+
+  .search-band p {
+    color: var(--ink-soft);
+    margin: 0.75rem auto 1.5rem;
+    max-width: 34rem;
+  }
+
+  .latest {
+    margin-top: var(--space);
+  }
+
+  .latest h2 {
+    margin-bottom: 1rem;
+  }
+</style>
