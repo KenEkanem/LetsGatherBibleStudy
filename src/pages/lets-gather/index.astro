@@ -1,6 +1,7 @@
 ---
 import Site from '../../layouts/Site.astro';
-import StudyCard from '../../components/StudyCard.astro';
+import MiniCards from '../../components/MiniCards.astro';
+import { topicCards } from '../../lib/cards.ts';
 import { gatheringsByTopic } from '../../lib/studies.ts';
 
 const topics = gatheringsByTopic();
@@ -14,18 +15,6 @@ const topics = gatheringsByTopic();
       <p class="lede">In-depth Bible commentaries, one topic at a time. Topics are listed A to Z. Read the leading questions first, then follow each one to its answer.</p>
     </header>
 
-    {
-      topics.length > 0 ? (
-        <div class="card-grid">
-          {topics.flatMap(({ topic, studies }) =>
-            studies.map((study) =>
-              studies.length === 1 ? <StudyCard study={study} heading={topic} /> : <StudyCard study={study} label={topic} />,
-            ),
-          )}
-        </div>
-      ) : (
-        <p class="empty">The first commentaries are being prepared. Please check back soon.</p>
-      )
-    }
+    {topics.length > 0 ? <MiniCards items={topicCards(topics)} /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
   </div>
 </Site>

@@ -111,10 +111,8 @@ test('visitors read the study: questions first, each linking to its answer, then
   await page.goto('/');
   await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
   await expect(page).toHaveURL('/lets-gather');
-  // Each topic is a card headed by the topic, with the study title underneath.
-  const card = page.locator('.study-card', { has: page.getByRole('heading', { name: 'Authority', level: 3 }) });
-  await expect(card.getByText('The Name of Jesus Held High')).toBeVisible();
-  await card.getByRole('link', { name: 'Authority' }).click();
+  // Each topic is a row showing the topic, then the study title when it differs.
+  await page.getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
   const questions = page.locator('.questions li');
