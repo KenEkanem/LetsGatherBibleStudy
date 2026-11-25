@@ -1,0 +1,291 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { E2E_ADMIN } from '../../playwright.config.ts';
+
+test.describe.configure({ mode: 'serial' });
+
+const consoleErrors: string[] = [];
+
+test.beforeEach(({ page }) => {
+  page.on('console', (message) => {
+    // Chrome logs the status of pages that are meant to be missing; those visits are deliberate.
+    const expected404 = page.url().endsWith('/no-such-page') && message.text().includes('status of 404');
+    if (message.type() === 'error' && !expected404) consoleErrors.push(`${page.url()}: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => consoleErrors.push(`${page.url()}: ${error.message}`));
+});
+
+async function signIn(page: Page) {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(E2E_ADMIN.email);
+  await page.getByLabel('Password').fill(E2E_ADMIN.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Studies', level: 1 })).toBeVisible();
+}
+
+async function createBlankStudy(page: Page, section: 'Let’s Gather' | 'Personal Devotion') {
+  await page.goto('/admin/studies/new');
+  const blank = page.locator('form', { has: page.getByRole('button', { name: 'Start a blank study' }) });
+  await blank.getByLabel(section).check();
+  await blank.getByRole('button', { name: 'Start a blank study' }).click();
+  await expect(page.getByText('The study has been created as a draft.')).toBeVisible();
+}
+
+test('admin pages and drafts are closed to visitors', async ({ page, request }) => {
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin\/login\?next=%2Fadmin$/);
+  for (const path of ['/admin/messages', '/admin/studies/new', '/admin/studies/1/preview']) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(302);
+  }
+  const post = await request.post('/admin/studies/1/delete', { maxRedirects: 0, headers: { origin: 'http://127.0.0.1:4322' } });
+  expect([302, 403]).toContain(post.status());
+});
+
+test('a wrong password is refused', async ({ page }) => {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(E2E_ADMIN.email);
+  await page.getByLabel('Password').fill('not the password at all');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('The email or password is not correct.');
+});
+
+test('form posts from another site are rejected', async ({ request }) => {
+  const response = await request.post('/contact', {
+    headers: { origin: 'https://evil.example', 'content-type': 'application/x-www-form-urlencoded' },
+    data: 'kind=general&name=X&email=x%40example.com&body=Hello+there',
+  });
+  expect(response.status()).toBe(403);
+});
+
+test('the owner writes, previews and publishes a Let’s Gather study', async ({ page }) => {
+  await signIn(page);
+  await createBlankStudy(page, 'Let’s Gather');
+
+  await page.getByLabel('Title', { exact: true }).fill('The Name of Jesus Held High');
+  await page.getByLabel('Date of the study').fill('2026-02-11');
+  await page.getByLabel('Summary').fill('What the name of Jesus represents.');
+  await page.getByLabel('Scripture references').fill('Acts 19:13-20');
+  await page.getByLabel('Introduction', { exact: true }).fill('Welcome to another session of Let’s Gather Bible Study!');
+  await page.getByLabel('Main Scripture').fill('Acts 19:13-20');
+
+  await page.getByLabel('Question', { exact: true }).fill('Why were the people seized with fear?');
+  const firstAnswer = page.getByLabel('Answer', { exact: true });
+  await firstAnswer.fill('Because the spirit named Jesus and Paul.');
+  await firstAnswer.selectText();
+  await page.locator('.text-field', { has: firstAnswer }).getByRole('button', { name: 'Bold' }).click();
+  await expect(firstAnswer).toHaveValue('**Because the spirit named Jesus and Paul.**');
+
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.locator('[data-question]').nth(1).getByLabel('Question', { exact: true }).fill('How was the name of Jesus held high?');
+  await page.locator('[data-question]').nth(1).getByLabel('Answer', { exact: true }).fill('They openly confessed and burned their scrolls.');
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.locator('[data-question]').nth(2).getByLabel('Question', { exact: true }).fill('How does this apply to you?');
+  await page.locator('[data-question]').nth(2).getByRole('button', { name: 'Move up' }).click();
+  await expect(page.locator('[data-question]').nth(1).getByLabel('Question', { exact: true })).toHaveValue('How does this apply to you?');
+  await page.locator('[data-question]').nth(1).getByRole('button', { name: 'Move down' }).click();
+
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Your changes have been saved.')).toBeVisible();
+  expect((await page.request.get('/lets-gather/the-name-of-jesus-held-high')).status()).toBe(404);
+
+  await page.getByRole('button', { name: 'Save and preview' }).click();
+  await expect(page.getByText('This draft is not visible to visitors.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The Name of Jesus Held High', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to editing' }).click();
+
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('The study is now published')).toBeVisible();
+
+  await page.setInputFiles('#upload', { name: 'Copia de THE NAME OF JESUS.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\n%e2e\n') });
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByText('The document has been added.')).toBeVisible();
+  await page.setInputFiles('#upload', { name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<html>not a pdf</html>') });
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('alert')).toContainText('not a valid');
+});
+
+test('visitors read the study: questions first, each linking to its answer, then the download', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
+  await expect(page).toHaveURL('/lets-gather');
+  await page.getByRole('link', { name: 'The Name of Jesus Held High' }).click();
+
+  await expect(page.getByText('11 February 2026')).toBeVisible();
+  const questions = page.locator('.questions li');
+  await expect(questions).toHaveCount(3);
+  await expect(questions.nth(2).getByRole('link')).toHaveCount(0);
+
+  await questions.nth(1).getByRole('link').click();
+  await expect(page).toHaveURL(/#p1-q2$/);
+  await expect(page.locator('#p1-q2')).toBeInViewport();
+  await expect(page.locator('#p1-q1 strong')).toHaveText('Because the spirit named Jesus and Paul.');
+
+  const download = page.getByRole('link', { name: 'THE NAME OF JESUS.pdf' });
+  await expect(download).toBeVisible();
+  const file = await page.request.get((await download.getAttribute('href'))!);
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-disposition']).toContain('attachment');
+  expect(file.headers()['content-type']).toBe('application/pdf');
+});
+
+test('Personal Devotion studies are filed under their book', async ({ page }) => {
+  await signIn(page);
+  await createBlankStudy(page, 'Personal Devotion');
+  await page.getByLabel('Title', { exact: true }).fill('Genesis Chapter 1');
+  await page.getByLabel('Question', { exact: true }).fill('What is the first identity given to mankind in verse 26?');
+  await page.getByLabel('Answer', { exact: true }).fill('Rulers made in His image.');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('alert')).toContainText('Add the Bible passage');
+
+  await page.getByLabel('Scripture references').fill('Genesis 99');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('alert')).toContainText('Genesis has 50 chapters');
+
+  await page.getByLabel('Scripture references').fill('Gen 1');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('The study is now published')).toBeVisible();
+
+  await page.goto('/devotion');
+  await page.getByRole('link', { name: 'Genesis', exact: true }).click();
+  await expect(page).toHaveURL('/devotion/genesis');
+  await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
+  await expect(page).toHaveURL('/devotion/genesis/genesis-chapter-1');
+  expect((await page.request.get('/devotion/exodus/genesis-chapter-1')).status()).toBe(404);
+});
+
+test('Scripture search finds matching studies and explains invalid references', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Scripture reference or word').fill('Acts 19:15');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByText('Studies covering Acts 19:15: 1 result')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'The Name of Jesus Held High' })).toBeVisible();
+
+  await page.goto('/search?q=Gen%201:26-28');
+  await expect(page.getByRole('link', { name: 'Genesis Chapter 1' })).toBeVisible();
+
+  await page.goto('/search?q=Acts%2020');
+  await expect(page.getByText('No published study covers this passage yet.')).toBeVisible();
+
+  await page.goto('/search?q=Acts%2099');
+  await expect(page.getByRole('paragraph').filter({ hasText: 'Acts has 28 chapters' })).toBeVisible();
+
+  await page.goto('/search?q=scrolls');
+  await expect(page.getByText('Studies mentioning “scrolls”: 1 result')).toBeVisible();
+});
+
+test('the contact form validates, thanks the visitor and reaches the admin inbox', async ({ page }) => {
+  await page.goto('/contact');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Please check the highlighted fields.')).toBeVisible();
+  await expect(page.getByLabel('Your name')).toHaveAttribute('aria-invalid', 'true');
+
+  await page.getByLabel('A prayer request').check();
+  await page.getByLabel('Your name').fill('Ruth');
+  await page.getByLabel('Your email').fill('ruth@example.com');
+  await page.getByLabel('Your message').fill('Please pray for my family this week.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Your prayer request has been received.')).toBeVisible();
+
+  await signIn(page);
+  await expect(page.getByRole('link', { name: 'Messages (1 new)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Messages (1 new)' }).click();
+  await expect(page.getByText('Please pray for my family this week.')).toBeVisible();
+  await page.getByRole('button', { name: 'Mark as read' }).click();
+  await expect(page.getByRole('link', { name: 'Messages', exact: true })).toBeVisible();
+});
+
+test('site details appear in the footer and on the contact page', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('link', { name: 'Site details' }).click();
+  await page.getByLabel('Let’s Gather email').fill('hello@example.org');
+  await page.getByLabel('Prayer request email').fill('not-an-email');
+  await page.getByRole('button', { name: 'Save site details' }).click();
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+  await page.getByLabel('Prayer request email').fill('prayer@example.org');
+  await page.getByLabel('Social media links').fill('https://www.instagram.com/letsgather');
+  await page.getByRole('textbox', { name: 'About page' }).fill('## Our story\n\nWe gather weekly.');
+  await page.getByRole('button', { name: 'Save site details' }).click();
+  await expect(page.getByText('The site details have been saved.')).toBeVisible();
+
+  await page.goto('/contact');
+  await expect(page.getByRole('link', { name: 'prayer@example.org' }).first()).toBeVisible();
+  await expect(page.locator('footer').getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/letsgather');
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { name: 'Our story' })).toBeVisible();
+});
+
+test('the owner edits, unpublishes and deletes a study', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('link', { name: 'The Name of Jesus Held High' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('The Name of Jesus');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your changes have been saved.')).toBeVisible();
+  await page.goto('/lets-gather/the-name-of-jesus-held-high');
+  await expect(page.getByRole('heading', { name: 'The Name of Jesus', level: 1 })).toBeVisible();
+
+  await page.goBack();
+  await page.goto('/admin');
+  await page.getByRole('link', { name: 'The Name of Jesus', exact: true }).click();
+  await page.getByRole('button', { name: 'Unpublish' }).click();
+  await expect(page.getByText('The study has been unpublished.')).toBeVisible();
+  expect((await page.request.get('/lets-gather/the-name-of-jesus-held-high')).status()).toBe(404);
+
+  await page.getByRole('link', { name: 'Delete study…' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete “The Name of Jesus”?' })).toBeVisible();
+  await expect(page.getByText('and its document will be removed permanently')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(page.getByText('The study has been deleted.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'The Name of Jesus', exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/admin/login');
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
+
+test('mobile navigation opens and closes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'About' })).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await nav.getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL('/about');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+});
+
+test('unknown pages return a helpful 404', async ({ page }) => {
+  const response = await page.goto('/no-such-page');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'This page could not be found.' })).toBeVisible();
+  expect((await page.request.get('/devotion/not-a-book')).status()).toBe(404);
+  expect((await page.request.get('/files/999/missing.pdf')).status()).toBe(404);
+});
+
+test('public pages pass accessibility checks, link only to working pages and send security headers', async ({ page }) => {
+  const pages = ['/', '/lets-gather', '/devotion', '/devotion/genesis', '/devotion/genesis/genesis-chapter-1', '/search?q=Genesis%201', '/about', '/contact', '/no-such-page'];
+  const links = new Set<string>();
+  for (const path of pages) {
+    const response = await page.goto(path);
+    if (path !== '/no-such-page') {
+      expect(response?.headers()['x-content-type-options']).toBe('nosniff');
+      expect(response?.headers()['x-frame-options']).toBe('DENY');
+      expect(response?.headers()['content-security-policy']).toContain("default-src 'self'");
+    }
+    await expect(page.locator('h1')).toHaveCount(1);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(results.violations.map((v) => `${path}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    for (const href of await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) links.add(href.split('#')[0]);
+  }
+  for (const href of links) {
+    expect((await page.request.get(href)).status(), href).toBe(200);
+  }
+});
+
+test('no browser errors were logged', () => {
+  expect(consoleErrors).toEqual([]);
+});
