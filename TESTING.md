@@ -62,7 +62,7 @@ These use the production build with a fresh data folder:
 | `npm test` | 127 passed |
 | `npm run test:e2e` | 14 passed |
 | `npm audit` | 0 vulnerabilities |
-| Production-style run | Clean install, `SITE_URL` build and pruned production dependencies. Pages, optimised images, fonts, Secure cookie, proxy headers and Word import all checked by hand. |
+| Production-style run | Clean install, `SITE_URL` build and pruned production dependencies. Pages, images, fonts, Secure cookie, proxy headers and Word import all checked by hand. |
 
 An independent review was also carried out (security, access control, data handling and the production setup). Its findings were fixed, and regression tests were added for each one. The fixes are listed in `CHANGELOG.md`.
 
