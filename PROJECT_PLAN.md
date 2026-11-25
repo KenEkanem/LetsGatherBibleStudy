@@ -3,7 +3,8 @@
 ## 1. Current assessment (25 November 2026)
 
 - The repository folder was empty when work began. There was no code, Git history, deployment configuration or design system to preserve.
-- No Bible study documents were supplied with the project or found on the development machine. The owner, Ermelinda, will provide two folders of documents (see section 1a).
+- The owner, Ermelinda, supplied her documents in `ErmelindaContent/` (see section 1b).
+- **Status:** the website, admin area and tests are built and passing. It is not deployed yet, because hosting needs the owner's approval (section 10).
 - Tooling available: Node.js 24 (via nvm), npm, Git, Docker, and Playwright's Chromium.
 - No hosting account or deployment credentials were provided. Production deployment preparation is complete, but going live needs owner action (see `DEPLOYMENT.md`).
 
@@ -19,7 +20,7 @@ The site also needs:
 - a prayer request email address
 - social media links
 
-**Decision:** the content model, CMS fields and page structure stay provisional until both folders have been inspected. Sections 3 and 5 below describe the starting point, not the final design. Work done before then is limited to parts that hold under any model: tooling, the Scripture parser, authentication and the visual foundation.
+The content model was settled after the documents were inspected (sections 1b and 1c).
 
 ## 1b. What the documents show (inspected 25 November 2026)
 
@@ -55,19 +56,20 @@ Four studies are split into parts, and each part has its own main Scripture and 
 Ermelinda's own words: "Within each topic, publish the questions related to it first. With each question, post a link or access to the answer of the question. Link access to the full document at the bottom." Each Let's Gather document is therefore one topic page. The model below follows that.
 
 A **study** has:
-- section: `personal-devotion` or `lets-gather`
-- title, slug, session date, summary
-- Scripture references (structured, as in section 4). For Personal Devotion, these give the Bible book.
-- topics (used by Let's Gather)
+- section: Let's Gather (`gathering`) or Personal Devotion (`devotion`)
+- title, web address (slug), session date, summary
+- Scripture references (structured, as in section 4). For Personal Devotion, the first reference sets the Bible book.
 - introduction (formatted text)
-- one or more **parts**, each with an optional title, its own main Scripture and an ordered list of **questions**. Each question has its own answer (formatted text).
+- one or more **parts**. Each part has an optional title, its own main Scripture, an introduction, notes shown before the answers, and an ordered list of **questions**. Each question has its own answer (formatted text). A question with no answer is shown as a reflection question, without a link.
 - conclusion (formatted text, optional)
-- the original document for download
+- documents for download
 - status: draft or published
+
+Each Let's Gather study is its own topic, so there is no separate topics table. If Ermelinda later wants to group studies under broader themes, a topics table can be added without changing the studies.
 
 Public study page: introduction, then the numbered questions as links. Each link jumps to its answer, and each answer has a "Back to questions" link. The download link sits at the bottom. Personal Devotion and Let's Gather share this layout, because Genesis already uses the same question and answer pattern.
 
-Word import: the admin uploads a .docx and the importer fills the form. It detects the title, date, main Scripture and leading questions, then matches answers where the document makes this clear (a repeated question, a verse heading, or a number). Ermelinda checks each question's answer box before publishing. Text the importer cannot place goes into the introduction or conclusion for her to move, so nothing is lost.
+Word import: the admin uploads a .docx and the importer fills the form. It detects the title, date, main Scripture and leading questions, then matches answers where the document makes this clear (a repeated question, a verse heading, or a number). Ermelinda checks each question's answer box before publishing. Text the importer cannot place goes into the introduction or into "Notes before the answers" for her to move, so nothing is lost. Tested against her 13 documents, about 90% of answers were matched automatically.
 
 Decisions needed from Ermelinda are listed in section 10.
 
@@ -87,23 +89,21 @@ Decisions needed from Ermelinda are listed in section 10.
 | Fonts | Astro fonts API, downloaded at build time and self-hosted | No runtime requests to Google and better performance. |
 | Hosting | Docker image or plain Node server on any host with a persistent disk | See section 9 for options and costs. |
 
-## 3. Content structure (provisional, pending the folders)
+## 3. Content structure
 
 ```
-users           id, email, name, password_hash, role ('admin'), created_at
-sessions        id (sha256 of token), user_id, expires_at, created_at
-studies         id, slug, title, summary, body (markdown), status ('draft' | 'published'),
-                published_at, created_at, updated_at
-study_refs      id, study_id, book (canonical id), start_chapter, start_verse, end_chapter,
-                end_verse, is_primary, position, start_key, end_key
-topics          id, name, slug
-study_topics    study_id, topic_id
-documents       id, study_id, original_name, stored_name, mime_type, size, created_at
-messages        id, name, email, subject, body, created_at, read_at
-settings        key, value   (owner-editable home introduction and About page text)
+users        id, email, name, password_hash, created_at
+sessions     id (sha256 of token), user_id, expires_at, created_at
+studies      id, section, slug, title, summary, session_date, intro, parts (JSON), conclusion,
+             status ('draft' | 'published'), published_at, created_at, updated_at
+study_refs   id, study_id, position, book, start_chapter, start_verse, end_chapter, end_verse,
+             start_key, end_key
+documents    id, study_id, name, stored_name, mime_type, size, created_at
+messages     id, kind ('general' | 'prayer'), name, email, body, created_at, read_at
+settings     key, value  (Let's Gather email, prayer email, social links, home and About text)
 ```
 
-Each study has one primary Scripture reference (book, chapter, starting verse, optional ending verse) and any number of additional references.
+Parts and questions are stored as JSON in the study row because they are always read and saved together with the study. Migrations run automatically on start (`src/lib/db.ts`).
 
 ## 4. Scripture search
 
@@ -117,17 +117,17 @@ Each study has one primary Scripture reference (book, chapter, starting verse, o
 - Invalid input (an unknown book, chapter 0, a chapter beyond the book's length, a reversed range) returns a clear message instead of results. Verse numbers are checked against a general maximum of 176 (Psalm 119), not per chapter.
 - If the query is not a Scripture reference, the search falls back to words in titles, summaries and commentary, and the results page says which kind of search ran.
 
-## 5. Pages (provisional, pending the folders)
+## 5. Pages
 
-Public: `/` home, `/about`, `/studies` (all studies, paginated), `/studies/[slug]`, `/books` and `/books/[book]`, `/topics` and `/topics/[slug]`, `/search`, `/contact`, `/files/[id]/[name]` downloads, custom 404 and 500 pages.
+Public: `/` home, `/lets-gather` and `/lets-gather/[slug]`, `/devotion`, `/devotion/[book]` and `/devotion/[book]/[slug]`, `/search`, `/about`, `/contact`, `/files/[id]/[name]` downloads, and custom 404 and 500 pages.
 
-Admin: `/admin/login`, `/admin` (studies list with status), `/admin/studies/new`, `/admin/studies/[id]` (edit, publish, unpublish, delete, documents, Word import), `/admin/studies/[id]/preview`, `/admin/topics`, `/admin/messages`, `/admin/pages` (home introduction and About text), `/admin/account` (change password).
+Admin: `/admin/login`, `/admin` (studies by section and status), `/admin/studies/new` (Word import or blank study), `/admin/studies/[id]` (editor, publish, unpublish, documents), `/admin/studies/[id]/preview`, `/admin/studies/[id]/delete` (confirmation), `/admin/messages`, `/admin/settings` (site details) and `/admin/account` (password).
 
 ## 6. Security
 
 - Every `/admin` route except the login page is protected in middleware and redirects to login. Admin data and file handlers check the session again on the server.
 - Drafts are never returned by public queries. Preview pages and draft documents require a session.
-- Login attempts and contact submissions are rate limited per IP address in memory. The contact form also has a honeypot field.
+- Failed sign-ins and contact submissions are rate limited per visitor address in memory. Behind the HTTPS proxy, the visitor address comes from `X-Forwarded-For`, which is trusted only for the domain in `SITE_URL`. The contact form also has a hidden field that catches spam bots.
 - All input is validated on the server, with length limits and allowed values.
 - Commentary HTML is sanitised against a strict allowlist. Astro escapes all other output.
 - Uploads: PDF and DOCX only, checked by file signature as well as extension, 15 MB limit, stored under random names outside the public folder, served with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
@@ -138,7 +138,7 @@ Admin: `/admin/login`, `/admin` (studies list with status), `/admin/studies/new`
 ## 7. Testing strategy
 
 - **Unit (Vitest):** Scripture parser, range matching, slug and text utilities, validation, Markdown sanitising.
-- **Integration (Vitest, temporary database):** study create, edit, publish, unpublish and delete; draft visibility; topics; search; authentication, sessions and expiry; contact messages; document validation and storage; Word import.
+- **Integration (Vitest, temporary database):** study create, edit, publish, unpublish and delete; draft visibility; search; authentication, sessions and expiry; contact messages; document validation and storage; Word import.
 - **End to end (Playwright, Chromium, built production server):** visitor navigation, browsing by book and topic, Scripture search, opening studies, mobile navigation, contact form, admin login, creating and publishing a study, editing, unpublishing, deleting, access control for drafts and admin routes, 404 page, accessibility smoke checks, console errors and broken internal links.
 - **Quality:** `astro check` (TypeScript), ESLint, production build, `npm audit`.
 
@@ -148,10 +148,10 @@ Details and commands are in `TESTING.md`.
 
 1. Project setup: tooling, lint, type checks, test runners, Git.
 2. Bible book data and Scripture parser, with unit tests.
-3. Database layer: schema, migrations, studies, topics, references, search, with integration tests.
+3. Database layer: schema, migrations, studies, references, search, with integration tests.
 4. Authentication and sessions, middleware, security headers.
 5. Design system and public site: layout, typography, navigation, all public pages, empty and error states.
-6. Admin area: studies editor, preview, publishing workflow, topics, pages, account.
+6. Admin area: studies editor, preview, publishing workflow, site details, account.
 7. Documents: upload, validation, download, Word import.
 8. Contact form and admin inbox, optional SMTP notification.
 9. End-to-end tests, accessibility, console and link checks.
@@ -175,12 +175,13 @@ No service will be purchased or deployed without the owner's approval.
 ## 10. Risks and outstanding decisions
 
 - **Hosting choice and cost:** needs owner approval. Everything up to that point is prepared.
-- **Content model:** proposed in section 1c, awaiting confirmation. Open questions:
+- **Questions for Ermelinda** (none of them change the structure):
   - Is Genesis Chapter 1 Personal Devotion? It sits in the by-book folder but is headed "Let's Gather Bible Study".
   - Which Ruach Hakodesh version should be published?
   - Can she send a corrected version of The True Disciple?
   - Should session dates be shown publicly?
-  - Should the cover image be used on the home page? It is dark, while both design references are warm and light.
+  - The cover image is used on the home page below the heading, framed by the light page. Is she happy with that?
+  - The home page headline ("Gather around the Word, one question at a time.") and short section descriptions were written for the design and need her approval.
   - Does `inspo.jpeg` point to the reading layout (Scripture beside commentary), or only the visual feel? Showing Bible text on the site would need a translation licensed for web use.
 - **Contact details:** social media links are still needed. Ermelinda asked for a Let's Gather email to be created, plus a prayer request email. These need a domain first. Options:
   - Free forwarding (for example Cloudflare Email Routing): hello@ and prayer@ addresses on her domain that forward to an inbox she already has. Cost: free. Replies come from her existing address unless sending is set up separately.
