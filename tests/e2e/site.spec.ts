@@ -20,7 +20,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(E2E_ADMIN.email);
   await page.getByLabel('Password').fill(E2E_ADMIN.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Studies', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Welcome back/, level: 1 })).toBeVisible();
 }
 
 async function createBlankStudy(page: Page, section: 'Let’s Gather' | 'Devotionals') {
@@ -38,7 +38,7 @@ test('admin pages and drafts are closed to visitors', async ({ page, request }) 
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(302);
   }
-  const post = await request.post('/admin/studies/1/delete', { maxRedirects: 0, headers: { origin: 'http://127.0.0.1:4322' } });
+  const post = await request.post('/admin/studies/1/delete', { maxRedirects: 0, headers: { origin: 'http://127.0.0.1:4399' } });
   expect([302, 403]).toContain(post.status());
 });
 
@@ -111,8 +111,10 @@ test('visitors read the study: questions first, each linking to its answer, then
   await page.goto('/');
   await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
   await expect(page).toHaveURL('/lets-gather');
-  await expect(page.getByRole('heading', { name: 'Authority', level: 2 })).toBeVisible();
-  await page.getByRole('link', { name: 'The Name of Jesus Held High' }).click();
+  // Each topic is a card headed by the topic, with the study title underneath.
+  const card = page.locator('.study-card', { has: page.getByRole('heading', { name: 'Authority', level: 3 }) });
+  await expect(card.getByText('The Name of Jesus Held High')).toBeVisible();
+  await card.getByRole('link', { name: 'Authority' }).click();
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
   const questions = page.locator('.questions li');
@@ -155,7 +157,7 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page).toHaveURL('/devotionals/genesis');
   await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
-  await expect(page.locator('.questions h3')).toHaveText('Key verses');
+  await expect(page.locator('.questions h2')).toHaveText('Key verses');
   await page.getByRole('link', { name: /Verses 26–28/ }).click();
   await expect(page.locator('.answer-verses')).toHaveText('Verses 26–28');
   const moved = await page.request.get('/devotionals/exodus/genesis-chapter-1', { maxRedirects: 0 });
@@ -198,8 +200,8 @@ test('the contact form validates, thanks the visitor and reaches the admin inbox
   await expect(page.getByText('Your prayer request has been received.')).toBeVisible();
 
   await signIn(page);
-  await expect(page.getByRole('link', { name: 'Messages (1 new)' })).toBeVisible();
-  await page.getByRole('link', { name: 'Messages (1 new)' }).click();
+  await expect(page.getByRole('link', { name: 'Messages 1 new' })).toBeVisible();
+  await page.getByRole('link', { name: 'Messages 1 new' }).click();
   await expect(page.getByText('Please pray for my family this week.')).toBeVisible();
   await page.getByRole('button', { name: 'Mark as read' }).click();
   await expect(page.getByRole('link', { name: 'Messages', exact: true })).toBeVisible();

@@ -1,0 +1,233 @@
+---
+import Icon from './Icon.astro';
+import type { NavGroup } from './icons.ts';
+
+interface Props {
+  home: string;
+  label: string;
+  tag?: string;
+  groups: NavGroup[];
+}
+
+const { home, label, tag, groups } = Astro.props;
+---
+
+<aside class="sidebar">
+  <div class="top">
+    <a class="brand" href={home}>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <circle cx="21" cy="11" r="6.5"></circle>
+        <circle cx="11" cy="21" r="6.5"></circle>
+        <circle cx="21" cy="21" r="6.5"></circle>
+      </svg>
+      <span>Let’s Gather{tag && <small> {tag}</small>}</span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav">
+      <Icon name="menu" />
+      Menu
+    </button>
+  </div>
+
+  <div class="collapsible" id="sidebar-nav">
+    <nav aria-label={label}>
+      {
+        groups.map((group) => (
+          <div class="group">
+            <p class="group-label">{group.label}</p>
+            <ul>
+              {group.links.map((link) => (
+                <li>
+                  <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+                    <Icon name={link.icon} />
+                    <span>{link.label}</span>
+                    {link.badge ? (
+                      <span class="badge" aria-label={`${link.badge} new`}>
+                        {link.badge}
+                      </span>
+                    ) : null}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+    <div class="bottom"><slot /></div>
+  </div>
+</aside>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const panel = document.getElementById('sidebar-nav');
+  toggle?.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    panel?.classList.toggle('open', open);
+  });
+</script>
+
+<style>
+  .sidebar {
+    position: sticky;
+    top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 2.5rem);
+    padding: 1.5rem 1rem 1rem;
+    background: var(--sidebar);
+    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+    border-right: 1px solid var(--line);
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.5rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .brand small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .mark {
+    width: 2rem;
+    height: 2rem;
+    fill: var(--ink);
+  }
+
+  .mark circle:nth-child(4) {
+    fill: var(--gold);
+  }
+
+  .collapsible {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2rem;
+  }
+
+  nav {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .group + .group {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .group-label {
+    padding: 0 0.75rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-md);
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9375rem;
+  }
+
+  nav a:hover {
+    background: rgb(255 255 255 / 0.55);
+    color: var(--ink);
+  }
+
+  nav a[aria-current='page'] {
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+  }
+
+  .badge {
+    margin-left: auto;
+    min-width: 1.4rem;
+    padding: 0 0.4rem;
+    border-radius: var(--pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.75rem;
+    line-height: 1.4rem;
+    text-align: center;
+  }
+
+  .bottom {
+    margin-top: 1rem;
+  }
+
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--pill);
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  @media (max-width: 60rem) {
+    .sidebar {
+      position: static;
+      height: auto;
+      padding: 1rem;
+      border-radius: 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .top {
+      padding: 0;
+    }
+
+    .menu-toggle {
+      display: inline-flex;
+    }
+
+    .collapsible {
+      display: none;
+      margin-top: 1rem;
+    }
+
+    .collapsible.open {
+      display: flex;
+    }
+  }
+</style>

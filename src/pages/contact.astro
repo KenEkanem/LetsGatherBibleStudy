@@ -37,27 +37,27 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
 ---
 
 <Site title="Contact" description="Write to Let’s Gather Bible Study or send a prayer request.">
-  <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">Contact</p>
-    <h1>Write to <em>us</em></h1>
-    <p class="lede">Send a message about the studies, or share a prayer request. Everything you send here is private.</p>
-  </header>
-
   <div class="wrap wrap--narrow">
+    <header class="page-head">
+      <p class="eyebrow">Contact</p>
+      <h1>Write to <em>us</em></h1>
+      <p class="lede">Send a message about the studies, or share a prayer request. Everything you send here is private.</p>
+    </header>
+
     {
       (settings.gatherEmail || settings.prayerEmail) && (
         <dl class="emails">
           {settings.gatherEmail && (
-            <div>
-              <dt class="eyebrow">Let’s Gather</dt>
+            <div class="card">
+              <dt>Let’s Gather</dt>
               <dd>
                 <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
               </dd>
             </div>
           )}
           {settings.prayerEmail && (
-            <div>
-              <dt class="eyebrow">Prayer requests</dt>
+            <div class="card">
+              <dt>Prayer requests</dt>
               <dd>
                 <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
               </dd>
@@ -69,7 +69,7 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
 
     {
       sent ? (
-        <div class="notice" role="status">
+        <div class="notice sent" role="status">
           <p>
             {sent === 'prayer' ? 'Thank you. Your prayer request has been received.' : 'Thank you. Your message has been received.'}
           </p>
@@ -78,7 +78,7 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
           </p>
         </div>
       ) : (
-        <form method="post" novalidate class="contact-form">
+        <form method="post" novalidate class="panel contact-form">
           {failure && (
             <p class="notice notice--error" role="alert">
               {failure}
@@ -134,22 +134,24 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
 
 <style>
   .emails {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem 3rem;
-    margin: 0 0 3rem;
-    padding-block: 1.5rem;
-    border-block: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+  }
+
+  dt {
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 
   dd {
     margin: 0.25rem 0 0;
-    font-family: var(--serif);
-    font-size: 1.2rem;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
-  .notice p + p {
+  .sent p + p {
     margin-top: 0.5rem;
   }
 

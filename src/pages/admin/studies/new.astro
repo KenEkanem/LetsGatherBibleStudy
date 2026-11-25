@@ -58,7 +58,7 @@ if (Astro.request.method === 'POST') {
     )
   }
 
-  <form method="post" enctype="multipart/form-data" class="option">
+  <form method="post" enctype="multipart/form-data" class="panel option">
     <h2>Upload a Word document</h2>
     <p>
       The title, date, main Scripture, leading questions and answers are read from the document and filled in for you. The document itself is attached so visitors
@@ -83,7 +83,7 @@ if (Astro.request.method === 'POST') {
     <button class="button" type="submit" name="intent" value="import">Upload and import</button>
   </form>
 
-  <form method="post" class="option">
+  <form method="post" class="panel option">
     <h2>Or start with a blank study</h2>
     <p>Type or paste the study into the editor yourself.</p>
     <fieldset class="field">
@@ -104,22 +104,21 @@ if (Astro.request.method === 'POST') {
 
 <style>
   h1 {
-    font-size: 2.5rem;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
   }
 
-  .option {
-    padding-block: 2rem;
-    border-top: 1px solid var(--rule);
+  .option + .option {
+    margin-top: 1rem;
   }
 
   .option h2 {
-    font-size: 1.6rem;
+    font-size: 1.9rem;
   }
 
   .option > p {
-    margin-block: 0.5rem 1.5rem;
+    margin-block: 0.4rem 1.5rem;
     color: var(--ink-soft);
+    max-width: 40rem;
   }
 
   .option .button {
@@ -128,6 +127,6 @@ if (Astro.request.method === 'POST') {
 
   input[type='file'] {
     display: block;
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
   }
 </style>

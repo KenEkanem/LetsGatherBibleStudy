@@ -40,6 +40,8 @@ const field = (name: string) => ({
     )
   }
 
+  <section class="panel group" aria-labelledby="details-title">
+  <h2 id="details-title">Details</h2>
   <fieldset class="field">
     <legend>Section</legend>
     <div class="choices">
@@ -85,8 +87,11 @@ const field = (name: string) => ({
     hint="One per line, for example Genesis 1 or Acts 19:13-20. These are used by Scripture search. Devotionals are filed under the book and chapter of the first reference."
     error={referenceError || errors.references}
   />
+  </section>
 
-  <TextField label="Introduction" name="intro" id="intro" value={values.intro} rows={8} formatted hint="Shown at the top of the study, before the questions." />
+  <div class="panel group">
+    <TextField label="Introduction" name="intro" id="intro" value={values.intro} rows={8} formatted hint="Shown at the top of the study, before the questions." />
+  </div>
 
   <section class="qa" aria-labelledby="qa-title">
     <h2 id="qa-title">Questions and answers</h2>
@@ -101,7 +106,9 @@ const field = (name: string) => ({
     <button type="button" class="button button--quiet add-part" data-add="part">Add a part</button>
   </section>
 
-  <TextField label="Conclusion" name="conclusion" id="conclusion" value={values.conclusion} rows={6} formatted hint="Optional. Shown after the answers." />
+  <div class="panel group">
+    <TextField label="Conclusion" name="conclusion" id="conclusion" value={values.conclusion} rows={6} formatted hint="Optional. Shown after the answers." />
+  </div>
 
   <div class="actions">
     {
@@ -221,10 +228,23 @@ const field = (name: string) => ({
 </script>
 
 <style>
-  .editor > .field,
-  .editor > .text-field,
-  .editor > fieldset {
-    margin-top: 1.75rem;
+  .editor {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .group h2,
+  .qa h2 {
+    font-size: 1.9rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .group > .field + .field,
+  .group > .field + .text-field,
+  .group > .text-field + .text-field,
+  .group > fieldset + .field {
+    margin-top: 1.4rem;
   }
 
   .editor ul {
@@ -233,33 +253,34 @@ const field = (name: string) => ({
   }
 
   .qa {
-    margin-top: 3rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--ink);
+    margin-top: 1rem;
   }
 
   .qa h2 {
-    font-size: 2rem;
+    margin: 0 0 0.25rem 0.25rem;
   }
 
   .qa > .hint {
     max-width: 40rem;
+    margin-left: 0.25rem;
   }
 
   .add-part {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .actions {
     position: sticky;
-    bottom: 0;
+    bottom: 1rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 3rem;
-    padding: 1rem 0;
-    background: var(--paper);
-    border-top: 1px solid var(--rule);
-    z-index: 1;
+    gap: 0.6rem;
+    padding: 0.6rem;
+    border-radius: var(--pill);
+    background: rgb(255 255 255 / 0.92);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px -12px rgb(29 27 24 / 0.35);
+    z-index: 2;
+    justify-self: start;
   }
 </style>

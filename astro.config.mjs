@@ -31,9 +31,9 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: 'Newsreader',
-      cssVariable: '--font-serif',
-      weights: ['300 700'],
+      name: 'Instrument Serif',
+      cssVariable: '--font-display',
+      weights: [400],
       styles: ['normal', 'italic'],
       subsets: ['latin'],
       fallbacks: ['Georgia', 'serif'],

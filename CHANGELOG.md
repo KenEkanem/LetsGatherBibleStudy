@@ -37,3 +37,17 @@
 - The second section is now **Devotionals** (`/devotionals`): studies book by book and chapter by chapter, led by the key verses of each chapter.
 - Questions can name the **key verses** they explain. The Word import fills these from headings such as "Verses 11–12".
 - Let's Gather studies have a short **topic**, and the Let's Gather page lists topics A to Z.
+
+### Changed (redesign, 26 November 2026)
+
+- New look based on the owner's references:
+  - The site sits in a rounded, frosted shell over the night-sky cover image.
+  - A sidebar holds the navigation, and a search bar runs across the top (press `/` to jump to it).
+  - Content uses white cards and pill buttons, with Instrument Serif headings over Inter text.
+- Study pages read like a reading app. The questions or key verses are a sticky list of cards beside the reading panel, and the one being read is highlighted.
+- Home page: a golden hero card with the cover image, then topic and book cards. The Let's Gather page lists topic cards A to Z.
+- The admin area shares the shell:
+  - A dashboard with counts, study cards and a message badge.
+  - A profile card in the sidebar.
+  - Editor panels and a floating save bar.
+- The end-to-end test server now uses port 4399.

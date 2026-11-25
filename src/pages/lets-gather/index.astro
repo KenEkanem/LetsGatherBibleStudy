@@ -1,109 +1,31 @@
 ---
 import Site from '../../layouts/Site.astro';
-import { gatheringsByTopic, questionCount, studyPath } from '../../lib/studies.ts';
-import { formatDate } from '../../lib/text.ts';
+import StudyCard from '../../components/StudyCard.astro';
+import { gatheringsByTopic } from '../../lib/studies.ts';
 
 const topics = gatheringsByTopic();
-const sameAsTopic = (title: string, topic: string) => title.localeCompare(topic, 'en-GB', { sensitivity: 'base' }) === 0;
 ---
 
 <Site title="Let’s Gather" description="Let’s Gather Bible commentaries by topic, each with leading questions and full answers.">
-  <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">Bible commentaries by topic</p>
-    <h1>Let’s <em>Gather</em></h1>
-    <p class="lede">
-      In-depth Bible commentaries, one topic at a time. Read the leading questions first, think them through, then follow each one to its answer. The full study can
-      be downloaded at the end.
-    </p>
-  </header>
-  <div class="wrap wrap--narrow">
+  <div class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">Bible commentaries by topic</p>
+      <h1>Let’s <em>Gather</em></h1>
+      <p class="lede">In-depth Bible commentaries, one topic at a time. Topics are listed A to Z. Read the leading questions first, then follow each one to its answer.</p>
+    </header>
+
     {
       topics.length > 0 ? (
-        <ul class="topics">
-          {topics.map(({ topic, studies }) => (
-            <li>
-              {studies.length === 1 && sameAsTopic(studies[0].title, topic) ? (
-                <h2>
-                  <a href={studyPath(studies[0])}>{topic}</a>
-                </h2>
-              ) : (
-                <h2>{topic}</h2>
-              )}
-              <ul class="studies">
-                {studies.map((study) => (
-                  <li>
-                    {!(studies.length === 1 && sameAsTopic(study.title, topic)) && (
-                      <a class="title" href={studyPath(study)}>
-                        {study.title}
-                      </a>
-                    )}
-                    {study.summary && <p class="summary">{study.summary}</p>}
-                    <p class="meta">{[`${questionCount(study)} questions`, formatDate(study.sessionDate)].filter(Boolean).join(' · ')}</p>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <div class="card-grid">
+          {topics.flatMap(({ topic, studies }) =>
+            studies.map((study) =>
+              studies.length === 1 ? <StudyCard study={study} heading={topic} /> : <StudyCard study={study} label={topic} />,
+            ),
+          )}
+        </div>
       ) : (
-        <p class="empty">The first studies are being prepared. Please check back soon.</p>
+        <p class="empty">The first commentaries are being prepared. Please check back soon.</p>
       )
     }
   </div>
 </Site>
-
-<style>
-  .topics,
-  .studies {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .topics > li {
-    padding-block: 1.75rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .topics > li:last-child {
-    border-bottom: 1px solid var(--rule);
-  }
-
-  h2 {
-    font-size: clamp(1.6rem, 3.2vw, 2rem);
-  }
-
-  h2 a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  h2 a:hover {
-    color: var(--link);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-  }
-
-  .studies li {
-    margin-top: 0.6rem;
-  }
-
-  .title {
-    font-family: var(--serif);
-    font-size: 1.2rem;
-  }
-
-  .summary {
-    font-family: var(--serif);
-    font-size: 1.1rem;
-    color: var(--ink-soft);
-    margin-top: 0.4rem;
-    max-width: var(--measure);
-  }
-
-  .meta {
-    font-size: 0.875rem;
-    color: var(--muted);
-    margin-top: 0.4rem;
-  }
-</style>

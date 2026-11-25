@@ -7,95 +7,58 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <div class="wrap columns">
-    <div>
-      <p class="name">Let’s Gather <em>Bible Study</em></p>
-      <p class="small">Studies to read, discuss and pray through together.</p>
-    </div>
+  <p>© {year} Let’s Gather Bible Study</p>
+  <ul>
     {
-      (settings.gatherEmail || settings.prayerEmail) && (
-        <div>
-          <h2 class="eyebrow">Write to us</h2>
-          <ul>
-            {settings.gatherEmail && (
-              <li>
-                <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
-              </li>
-            )}
-            {settings.prayerEmail && (
-              <li>
-                Prayer requests: <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
-              </li>
-            )}
-          </ul>
-        </div>
+      settings.gatherEmail && (
+        <li>
+          <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
+        </li>
       )
     }
     {
-      socials.length > 0 && (
-        <div>
-          <h2 class="eyebrow">Follow</h2>
-          <ul>
-            {socials.map((link) => (
-              <li>
-                <a href={link.url} rel="me noopener noreferrer" target="_blank">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+      settings.prayerEmail && (
+        <li>
+          Prayer: <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
+        </li>
       )
     }
-  </div>
-  <div class="wrap legal small">© {year} Let’s Gather Bible Study</div>
+    {
+      socials.map((link) => (
+        <li>
+          <a href={link.url} rel="me noopener noreferrer" target="_blank">
+            {link.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </footer>
 
 <style>
   .site-footer {
-    margin-top: var(--space);
-    border-top: 1px solid var(--rule);
-    background: var(--paper-deep);
-    padding-block: 3rem 2rem;
-  }
-
-  .columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 2rem;
-  }
-
-  .name {
-    font-family: var(--serif);
-    font-size: 1.3rem;
-  }
-
-  .name em {
-    color: var(--link);
-  }
-
-  .small {
-    font-size: 0.9rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-top: 3rem;
+    padding: 1.25rem 0.25rem 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
     color: var(--muted);
-    margin-top: 0.4rem;
   }
 
   ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
     list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 0.75rem 0 0;
-    font-size: 0.95rem;
-  }
-
-  li + li {
-    margin-top: 0.4rem;
   }
 
   a {
+    color: var(--ink-soft);
     overflow-wrap: anywhere;
-  }
-
-  .legal {
-    margin-top: 2.5rem;
   }
 </style>

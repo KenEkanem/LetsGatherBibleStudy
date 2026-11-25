@@ -53,8 +53,18 @@ const verseError = errors[`parts.${p}.questions.${q}.verses`];
 
 <style>
   .question {
-    padding: 1.5rem 0;
-    border-top: 1px solid var(--rule);
+    padding: 1.25rem;
+    border-radius: var(--radius-md);
+    background: var(--panel-soft);
+  }
+
+  .question + :global(.question) {
+    margin-top: 0.75rem;
+  }
+
+  .question :global(input),
+  .question :global(textarea) {
+    background: var(--panel);
   }
 
   .question-head {
@@ -66,24 +76,30 @@ const verseError = errors[`parts.${p}.questions.${q}.verses`];
   }
 
   h4 {
-    font-size: 1.2rem;
+    font-size: 1rem;
   }
 
   .question-tools {
     display: flex;
-    gap: 1rem;
+    gap: 0.35rem;
   }
 
   .question-tools button {
     font: inherit;
-    font-size: 0.85rem;
-    color: var(--link);
-    background: none;
-    border: 0;
-    padding: 0;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--pill);
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
     cursor: pointer;
+  }
+
+  .question-tools button:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
   }
 
   .question-tools [data-remove] {
