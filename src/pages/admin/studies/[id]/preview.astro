@@ -1,0 +1,40 @@
+---
+import Site from '../../../../layouts/Site.astro';
+import StudyArticle from '../../../../components/StudyArticle.astro';
+import { listDocuments } from '../../../../lib/documents.ts';
+import { getStudy, SECTIONS } from '../../../../lib/studies.ts';
+
+const study = getStudy(Number(Astro.params.id));
+if (!study) return Astro.rewrite('/404');
+---
+
+<Site title={`Preview: ${study.title}`} noindex>
+  <div class="preview-bar" role="status">
+    <div class="wrap">
+      <span>Preview. {study.status === 'published' ? 'This is how the published study looks.' : 'This draft is not visible to visitors.'}</span>
+      <a href={`/admin/studies/${study.id}`}>Back to editing</a>
+    </div>
+  </div>
+  <StudyArticle study={study} documents={listDocuments(study.id)} crumbs={[{ href: SECTIONS[study.section].path, label: SECTIONS[study.section].name }]} />
+</Site>
+
+<style>
+  .preview-bar {
+    background: var(--gold);
+    color: #fff;
+    font-size: 0.95rem;
+    padding-block: 0.75rem;
+  }
+
+  .preview-bar .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .preview-bar a {
+    color: #fff;
+    font-weight: 600;
+  }
+</style>

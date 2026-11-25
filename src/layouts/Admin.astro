@@ -1,0 +1,163 @@
+---
+import { Font } from 'astro:assets';
+import { unreadCount } from '../lib/messages.ts';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  wide?: boolean;
+}
+
+const NOTICES: Record<string, string> = {
+  created: 'The study has been created as a draft.',
+  saved: 'Your changes have been saved.',
+  published: 'The study is now published and visible on the website.',
+  unpublished: 'The study has been unpublished. It is now a draft and hidden from visitors.',
+  deleted: 'The study has been deleted.',
+  uploaded: 'The document has been added.',
+  removed: 'The document has been removed.',
+  settings: 'The site details have been saved.',
+  password: 'Your password has been changed.',
+};
+
+const { title, wide = false } = Astro.props;
+const user = Astro.locals.user;
+const params = Astro.url.searchParams;
+const notice = params.get('notice');
+const imported = notice === 'imported' ? { questions: Number(params.get('q')), answered: Number(params.get('a')) } : null;
+const unread = user ? unreadCount() : 0;
+const links = [
+  { href: '/admin', label: 'Studies' },
+  { href: '/admin/messages', label: unread ? `Messages (${unread} new)` : 'Messages' },
+  { href: '/admin/settings', label: 'Site details' },
+  { href: '/admin/account', label: 'Account' },
+];
+const path = Astro.url.pathname;
+const current = (href: string) => (href === '/admin' ? path === '/admin' || path.startsWith('/admin/studies') : path.startsWith(href));
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} | Admin | Let’s Gather Bible Study</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-serif" />
+    <Font cssVariable="--font-sans" />
+  </head>
+  <body class="admin">
+    <a class="skip-link" href="#main">Skip to content</a>
+    {
+      user && (
+        <header class="admin-header">
+          <div class="wrap bar">
+            <a class="brand" href="/admin">
+              Let’s Gather <span>Admin</span>
+            </a>
+            <nav aria-label="Admin">
+              {links.map((link) => (
+                <a href={link.href} aria-current={current(link.href) ? 'page' : undefined}>
+                  {link.label}
+                </a>
+              ))}
+              <a href="/" target="_blank" rel="noopener">
+                View website
+              </a>
+              <form method="post" action="/admin/logout">
+                <button type="submit">Sign out</button>
+              </form>
+            </nav>
+          </div>
+        </header>
+      )
+    }
+    <main id="main" class:list={['wrap', { 'wrap--narrow': !wide }]}>
+      {
+        notice && NOTICES[notice] && (
+          <p class="notice" role="status">
+            {NOTICES[notice]}
+          </p>
+        )
+      }
+      {
+        imported && (
+          <p class="notice" role="status">
+            The document has been imported as a draft with {imported.questions} {imported.questions === 1 ? 'question' : 'questions'}, {imported.answered} of them
+            with an answer matched. Please read through each question and answer before publishing. Anything the import could not place is in the introduction or in
+            “Notes before the answers”.
+          </p>
+        )
+      }
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style>
+  .admin-header {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-block: 0.9rem;
+  }
+
+  .brand {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  .brand span {
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-left: 0.5rem;
+    color: #d9c7a8;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  nav a,
+  nav button {
+    color: #eadfcd;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 0.25rem 0;
+    font: inherit;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+  }
+
+  nav a:hover,
+  nav button:hover,
+  nav a[aria-current='page'] {
+    color: #fff;
+    border-bottom-color: #d9c7a8;
+  }
+
+  nav :focus-visible {
+    outline-color: #fff;
+  }
+
+  main {
+    padding-block: 2.5rem 5rem;
+  }
+</style>

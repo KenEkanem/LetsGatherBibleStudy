@@ -1,0 +1,125 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { checkUpload, saveDocument } from '../../../lib/documents.ts';
+import { importDocx } from '../../../lib/importDocx.ts';
+import { createStudy, emptyPart, SECTIONS, type Section } from '../../../lib/studies.ts';
+
+let error = '';
+let section: Section = Astro.url.searchParams.get('section') === 'devotion' ? 'devotion' : 'gathering';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  section = form.get('section') === 'devotion' ? 'devotion' : 'gathering';
+
+  if (form.get('intent') === 'blank') {
+    const { id } = createStudy({ section, title: 'Untitled study', summary: '', sessionDate: null, references: [], intro: '', parts: [emptyPart()], conclusion: '' });
+    return Astro.redirect(`/admin/studies/${id}?notice=created`, 303);
+  }
+
+  const file = form.get('document');
+  const upload = file instanceof File ? file : null;
+  error = checkUpload(upload) ?? '';
+  if (!error && !/\.docx$/i.test(upload!.name)) error = 'Importing needs a Word document (.docx). PDFs can be attached to a study after it is created.';
+
+  if (!error) {
+    const bytes = new Uint8Array(await upload!.arrayBuffer());
+    try {
+      const { study, report } = await importDocx(bytes, section);
+      const { id, errors } = createStudy(study);
+      if (!id) throw new Error(Object.values(errors).join(' '));
+      const saved = saveDocument(id, upload!.name, bytes);
+      if ('error' in saved) throw new Error(saved.error);
+      return Astro.redirect(`/admin/studies/${id}?notice=imported&q=${report.questions}&a=${report.answered}`, 303);
+    } catch (cause) {
+      console.error('Word import failed:', cause instanceof Error ? cause.message : cause);
+      error = 'This document could not be read. Check that it opens in Word and is saved as .docx, then try again.';
+    }
+  }
+}
+---
+
+<Admin title="Add a study">
+  <p class="crumbs"><a href="/admin">Studies</a></p>
+  <h1>Add a study</h1>
+
+  {
+    error && (
+      <p class="notice notice--error" role="alert">
+        {error}
+      </p>
+    )
+  }
+
+  <form method="post" enctype="multipart/form-data" class="option">
+    <h2>Upload a Word document</h2>
+    <p>
+      The title, date, main Scripture, leading questions and answers are read from the document and filled in for you. The document itself is attached so visitors
+      can download the full study. Nothing is published until you choose to.
+    </p>
+    <fieldset class="field">
+      <legend>Section</legend>
+      <div class="choices">
+        {
+          (Object.keys(SECTIONS) as Section[]).map((key) => (
+            <label>
+              <input type="radio" name="section" value={key} checked={section === key} /> {SECTIONS[key].name}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="document">Word document (.docx, up to 15 MB)</label>
+      <input id="document" name="document" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+    </div>
+    <button class="button" type="submit" name="intent" value="import">Upload and import</button>
+  </form>
+
+  <form method="post" class="option">
+    <h2>Or start with a blank study</h2>
+    <p>Type or paste the study into the editor yourself.</p>
+    <fieldset class="field">
+      <legend>Section</legend>
+      <div class="choices">
+        {
+          (Object.keys(SECTIONS) as Section[]).map((key) => (
+            <label>
+              <input type="radio" name="section" value={key} checked={section === key} /> {SECTIONS[key].name}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <button class="button button--quiet" type="submit" name="intent" value="blank">Start a blank study</button>
+  </form>
+</Admin>
+
+<style>
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .option {
+    padding-block: 2rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .option h2 {
+    font-size: 1.6rem;
+  }
+
+  .option > p {
+    margin-block: 0.5rem 1.5rem;
+    color: var(--ink-soft);
+  }
+
+  .option .button {
+    margin-top: 1.5rem;
+  }
+
+  input[type='file'] {
+    display: block;
+    margin-top: 0.5rem;
+  }
+</style>

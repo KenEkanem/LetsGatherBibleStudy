@@ -1,0 +1,250 @@
+---
+import TextField from './TextField.astro';
+import PartFields from './PartFields.astro';
+import QuestionFields from './QuestionFields.astro';
+import { emptyPart, SECTIONS, type Section, type Status, type StudyInput } from '../../lib/studies.ts';
+
+interface Props {
+  values: StudyInput;
+  status: Status;
+  errors: Record<string, string>;
+}
+
+const { values, status, errors } = Astro.props;
+const referenceError = Object.entries(errors)
+  .filter(([key]) => key.startsWith('references'))
+  .map(([, message]) => message)
+  .join(' ');
+const errorCount = Object.keys(errors).length;
+const field = (name: string) => ({
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': [`${name}-hint`, errors[name] && `${name}-error`].filter(Boolean).join(' '),
+});
+---
+
+<form method="post" id="study-form" class="editor" novalidate>
+  {
+    errorCount > 0 && (
+      <div class="notice notice--error" role="alert" tabindex="-1" id="form-errors">
+        <p>
+          {errorCount === 1 ? 'One thing needs' : `${errorCount} things need`} your attention before this can be saved
+          {status === 'published' || errors.parts ? ' or published' : ''}:
+        </p>
+        <ul>
+          {Object.values(errors).map((message) => (
+            <li>{message}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  <fieldset class="field">
+    <legend>Section</legend>
+    <div class="choices">
+      {
+        (Object.keys(SECTIONS) as Section[]).map((key) => (
+          <label>
+            <input type="radio" name="section" value={key} checked={values.section === key} /> {SECTIONS[key].name}
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label for="title">Title</label>
+    <p class="hint" id="title-hint">The title also sets the web address while the study is a draft.</p>
+    <input type="text" id="title" name="title" value={values.title} maxlength="200" required {...field('title')} />
+    {errors.title && <p class="field-error" id="title-error">{errors.title}</p>}
+  </div>
+
+  <div class="field">
+    <label for="sessionDate">Date of the study</label>
+    <p class="hint" id="sessionDate-hint">Optional. Shown on the study page.</p>
+    <input type="date" id="sessionDate" name="sessionDate" value={values.sessionDate ?? ''} {...field('sessionDate')} />
+    {errors.sessionDate && <p class="field-error" id="sessionDate-error">{errors.sessionDate}</p>}
+  </div>
+
+  <TextField label="Summary" name="summary" id="summary" value={values.summary} rows={3} hint="One or two sentences shown in study lists and search results." error={errors.summary} />
+
+  <TextField
+    label="Scripture references"
+    name="references"
+    id="references"
+    value={values.references.join('\n')}
+    rows={3}
+    hint="One per line, for example Genesis 1 or Acts 19:13-20. These are used by Scripture search. Personal Devotion studies are filed under the book of the first reference."
+    error={referenceError || errors.references}
+  />
+
+  <TextField label="Introduction" name="intro" id="intro" value={values.intro} rows={8} formatted hint="Shown at the top of the study, before the questions." />
+
+  <section class="qa" aria-labelledby="qa-title">
+    <h2 id="qa-title">Questions and answers</h2>
+    <p class="hint">
+      Each part has its own questions. Visitors see the questions first, and each answered question links to its answer. Use parts when the study is divided, for
+      example Part 1 and Part 2.
+    </p>
+    {errors.parts && <p class="field-error">{errors.parts}</p>}
+    <div data-parts>
+      {values.parts.map((part, p) => <PartFields p={p} part={part} errors={errors} />)}
+    </div>
+    <button type="button" class="button button--quiet add-part" data-add="part">Add a part</button>
+  </section>
+
+  <TextField label="Conclusion" name="conclusion" id="conclusion" value={values.conclusion} rows={6} formatted hint="Optional. Shown after the answers." />
+
+  <div class="actions">
+    {
+      status === 'draft' ? (
+        <>
+          <button class="button" type="submit" name="intent" value="publish">
+            Publish
+          </button>
+          <button class="button button--quiet" type="submit" name="intent" value="save">
+            Save draft
+          </button>
+        </>
+      ) : (
+        <>
+          <button class="button" type="submit" name="intent" value="save">
+            Save changes
+          </button>
+          <button class="button button--quiet" type="submit" name="intent" value="unpublish">
+            Unpublish
+          </button>
+        </>
+      )
+    }
+    <button class="button button--quiet" type="submit" name="intent" value="preview">Save and preview</button>
+  </div>
+</form>
+
+<template id="part-template"><PartFields p={0} part={emptyPart()} errors={{}} /></template>
+<template id="question-template"><QuestionFields p={0} q={0} question={{ question: '', answer: '' }} errors={{}} /></template>
+
+<script>
+  import '../../scripts/formatting.ts';
+
+  const form = document.getElementById('study-form') as HTMLFormElement;
+  const partsList = form.querySelector<HTMLElement>('[data-parts]')!;
+  let dirty = false;
+
+  /** Rewrites names and ids so they follow the order on screen, e.g. parts[1][questions][2][answer]. */
+  function renumber() {
+    partsList.querySelectorAll<HTMLElement>('[data-part]').forEach((part, p) => {
+      part.querySelector('[data-part-label]')!.textContent = `Part ${p + 1}`;
+      const questions = [...part.querySelectorAll<HTMLElement>('[data-question]')];
+      questions.forEach((question, q) => (question.querySelector('[data-question-label]')!.textContent = `Question ${q + 1}`));
+      part.querySelectorAll<HTMLElement>('[name], [id], [for], [aria-describedby]').forEach((el) => {
+        const owner = el.closest<HTMLElement>('[data-question]');
+        const q = owner ? questions.indexOf(owner) : 0;
+        const rewrite = (value: string) =>
+          value
+            .replace(/^parts\[\d+\]/, `parts[${p}]`)
+            .replace(/\[questions\]\[\d+\]/, `[questions][${q}]`)
+            .replace(/\bp\d+-q\d+-/g, `p${p}-q${q}-`)
+            .replace(/\bp\d+-(?!q\d)/g, `p${p}-`);
+        for (const attr of ['name', 'id', 'for', 'aria-describedby']) {
+          const value = el.getAttribute(attr);
+          if (value) el.setAttribute(attr, rewrite(value));
+        }
+      });
+    });
+  }
+
+  function fromTemplate(id: string): HTMLElement {
+    const template = document.getElementById(id) as HTMLTemplateElement;
+    return template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+  }
+
+  const hasText = (el: HTMLElement) => [...el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[type=text], textarea')].some((f) => f.value.trim());
+
+  form.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest('button');
+    if (!button || button.type === 'submit') return;
+
+    if (button.dataset.add === 'part') {
+      const part = fromTemplate('part-template');
+      partsList.append(part);
+      renumber();
+      part.querySelector<HTMLInputElement>('input')?.focus();
+    } else if (button.dataset.add === 'question') {
+      const list = button.closest('[data-part]')!.querySelector('[data-questions]')!;
+      const question = fromTemplate('question-template');
+      list.append(question);
+      renumber();
+      question.querySelector('textarea')?.focus();
+    } else if (button.dataset.remove) {
+      const target = button.closest<HTMLElement>(button.dataset.remove === 'part' ? '[data-part]' : '[data-question]')!;
+      if (hasText(target) && !window.confirm(`Remove this ${button.dataset.remove} and everything written in it?`)) return;
+      target.remove();
+      renumber();
+      dirty = true;
+    } else if (button.dataset.move) {
+      const question = button.closest<HTMLElement>('[data-question]')!;
+      const sibling = button.dataset.move === 'up' ? question.previousElementSibling : question.nextElementSibling;
+      if (!sibling) return;
+      if (button.dataset.move === 'up') sibling.before(question);
+      else sibling.after(question);
+      renumber();
+      button.focus();
+      dirty = true;
+    }
+  });
+
+  form.addEventListener('input', () => (dirty = true));
+  form.addEventListener('submit', () => {
+    renumber();
+    dirty = false;
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (dirty) event.preventDefault();
+  });
+  document.getElementById('form-errors')?.focus();
+</script>
+
+<style>
+  .editor > .field,
+  .editor > .text-field,
+  .editor > fieldset {
+    margin-top: 1.75rem;
+  }
+
+  .editor ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+  }
+
+  .qa {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--ink);
+  }
+
+  .qa h2 {
+    font-size: 2rem;
+  }
+
+  .qa > .hint {
+    max-width: 40rem;
+  }
+
+  .add-part {
+    margin-top: 1.5rem;
+  }
+
+  .actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 3rem;
+    padding: 1rem 0;
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    z-index: 1;
+  }
+</style>

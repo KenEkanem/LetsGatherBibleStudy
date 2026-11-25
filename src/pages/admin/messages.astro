@@ -1,0 +1,123 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { deleteMessage, listMessages, markRead } from '../../lib/messages.ts';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const id = Number(form.get('id'));
+  const intent = form.get('intent');
+  if (intent === 'delete') deleteMessage(id);
+  else markRead(id, intent === 'read');
+  return Astro.redirect('/admin/messages', 303);
+}
+
+const messages = listMessages();
+const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+---
+
+<Admin title="Messages">
+  <h1>Messages</h1>
+  <p class="hint">Messages and prayer requests sent through the contact page.</p>
+
+  {messages.length === 0 && <p class="empty">No messages yet.</p>}
+  <ul class="messages">
+    {
+      messages.map((message) => (
+        <li class:list={{ unread: !message.readAt }}>
+          <div class="meta">
+            <span class="kind">{message.kind === 'prayer' ? 'Prayer request' : 'Message'}</span>
+            {!message.readAt && <span class="new">New</span>}
+            <time datetime={message.createdAt}>{DATE.format(new Date(message.createdAt))}</time>
+          </div>
+          <p class="from">
+            {message.name} · <a href={`mailto:${message.email}`}>{message.email}</a>
+          </p>
+          <p class="body">{message.body}</p>
+          <form method="post" class="tools">
+            <input type="hidden" name="id" value={message.id} />
+            <button type="submit" name="intent" value={message.readAt ? 'unread' : 'read'}>
+              {message.readAt ? 'Mark as unread' : 'Mark as read'}
+            </button>
+            <button type="submit" name="intent" value="delete" class="delete">
+              Delete
+            </button>
+          </form>
+        </li>
+      ))
+    }
+  </ul>
+</Admin>
+
+<style>
+  h1 {
+    font-size: 2.5rem;
+  }
+
+  .messages {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 0;
+  }
+
+  .messages li {
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .unread {
+    border-left: 3px solid var(--gold);
+    padding-left: 1rem !important;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .kind {
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .new {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .from {
+    margin-top: 0.5rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .body {
+    margin-top: 0.75rem;
+    white-space: pre-line;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+  }
+
+  .tools {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: 1rem;
+  }
+
+  .tools button {
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--link);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .tools .delete {
+    color: var(--error);
+  }
+</style>
