@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOOKS, findBook, normalizeBookName } from '../../src/lib/bible';
-import { formatReference, overlaps, parseReference, rangeKeys, type ScriptureRef } from '../../src/lib/scripture';
+import { BOOKS, findBook, normalizeBookName } from '../../src/lib/bible.ts';
+import { formatReference, overlaps, parseReference, rangeKeys, type ScriptureRef } from '../../src/lib/scripture.ts';
 
 function parse(input: string): ScriptureRef {
   const result = parseReference(input);

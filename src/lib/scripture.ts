@@ -1,4 +1,4 @@
-import { findBook, getBook, type Book } from './bible';
+import { findBook, getBook, type Book } from './bible.ts';
 
 /** Psalm 119 has 176 verses, the most of any chapter. */
 export const MAX_VERSE = 176;
@@ -11,9 +11,12 @@ export interface ScriptureRef {
   endVerse: number | null;
 }
 
-export type ParseResult = { ok: true; ref: ScriptureRef } | { ok: false; error: string };
+/** Why a reference failed: no input, no recognisable book, an unreadable format, or numbers outside the book. */
+export type ParseFailure = 'empty' | 'book' | 'format' | 'range';
 
-const fail = (error: string): ParseResult => ({ ok: false, error });
+export type ParseResult = { ok: true; ref: ScriptureRef } | { ok: false; reason: ParseFailure; error: string };
+
+const fail = (reason: ParseFailure, error: string): ParseResult => ({ ok: false, reason, error });
 
 const BOOK_AND_REST = /^((?:[1-3]|i{1,3}|first|second|third|1st|2nd|3rd)?\s*[a-z][a-z\s.]*?)\s*(\d[\d\s:.\-]*)?$/;
 const NUMBERS = /^(\d+)(?:[:.](\d+))?(?:-(\d+)(?:[:.](\d+))?)?$/;
@@ -24,19 +27,19 @@ const NUMBERS = /^(\d+)(?:[:.](\d+))?(?:-(\d+)(?:[:.](\d+))?)?$/;
  */
 export function parseReference(input: string): ParseResult {
   const text = input.trim().toLowerCase().replace(/[‐-―]/g, '-').replace(/\s+/g, ' ');
-  if (!text) return fail('Enter a Scripture reference, for example Genesis 3:1-15.');
+  if (!text) return fail('empty', 'Enter a Scripture reference, for example Genesis 3:1-15.');
 
   const match = BOOK_AND_REST.exec(text);
-  if (!match) return fail(`"${input.trim()}" is not a Scripture reference. Try a format like Matthew 5:1-12.`);
+  if (!match) return fail('book', `"${input.trim()}" is not a Scripture reference. Try a format like Matthew 5:1-12.`);
 
   const book = findBook(match[1]);
-  if (!book) return fail(`"${match[1].trim()}" is not a book of the Bible we recognise.`);
+  if (!book) return fail('book', `"${match[1].trim()}" is not a book of the Bible we recognise.`);
 
   const rest = match[2]?.replace(/\s+/g, '');
   if (!rest) return { ok: true, ref: { book: book.id, startChapter: 1, startVerse: null, endChapter: book.chapters, endVerse: null } };
 
   const numbers = NUMBERS.exec(rest);
-  if (!numbers) return fail(`"${input.trim()}" is not a format we recognise. Try a format like ${book.name} 3:1-15.`);
+  if (!numbers) return fail('format', `"${input.trim()}" is not a format we recognise. Try a format like ${book.name} 3:1-15.`);
 
   const [a, b, c, d] = numbers.slice(1).map((n) => (n === undefined ? null : Number(n)));
   let ref: ScriptureRef;
@@ -52,7 +55,7 @@ export function parseReference(input: string): ParseResult {
   }
 
   const error = validateReference(ref);
-  return error ? fail(error) : { ok: true, ref };
+  return error ? fail('range', error) : { ok: true, ref };
 }
 
 /** Returns a message describing what is wrong with the reference, or null if it is valid. */

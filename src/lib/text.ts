@@ -1,0 +1,73 @@
+import { marked } from 'marked';
+import sanitizeHtml from 'sanitize-html';
+
+export function slugify(text: string): string {
+  return (
+    text
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/['’]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80) || 'study'
+  );
+}
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs', 'with']);
+
+/** Converts ALL-CAPS headings from the documents into title case. Mixed-case text is left as written. */
+export function titleCase(text: string): string {
+  const trimmed = text.trim().replace(/\s+/g, ' ');
+  const letters = trimmed.replace(/\([^)]*\)/g, '').replace(/[^\p{L}]/gu, '');
+  if (!letters || letters !== letters.toUpperCase()) return trimmed;
+  return trimmed
+    .replace(/[^()]+(?=\(|$)/g, (outside) => outside.toLowerCase())
+    .replace(/[\p{L}'’]+/gu, (word, offset: number) =>
+      offset > 0 && SMALL_WORDS.has(word) && !/[:–-]\s*$/.test(trimmed.slice(0, offset))
+        ? word
+        : word.charAt(0).toUpperCase() + word.slice(1),
+    );
+}
+
+const ALLOWED = {
+  allowedTags: ['h2', 'h3', 'h4', 'p', 'br', 'hr', 'strong', 'em', 'u', 'blockquote', 'ul', 'ol', 'li', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
+  allowedAttributes: { a: ['href', 'rel', 'target'], ol: ['start'] },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  transformTags: {
+    h1: 'h2',
+    a: (tagName: string, attribs: Record<string, string>) => ({
+      tagName,
+      attribs: /^https?:/i.test(attribs.href ?? '') ? { ...attribs, rel: 'noopener noreferrer', target: '_blank' } : attribs,
+    }),
+  },
+};
+
+/** Renders the owner's formatted text (Markdown) to HTML that is safe to place on a page. */
+export function renderMarkdown(markdown: string): string {
+  if (!markdown.trim()) return '';
+  return sanitizeHtml(marked.parse(markdown, { async: false, gfm: true, breaks: false }), ALLOWED);
+}
+
+export function plainText(markdown: string): string {
+  return sanitizeHtml(marked.parse(markdown, { async: false }), { allowedTags: [], allowedAttributes: {} })
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function excerpt(text: string, length = 220): string {
+  if (text.length <= length) return text;
+  const cut = text.slice(0, length);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '')}…`;
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+export function formatDate(isoDate: string | null): string {
+  return isoDate ? DATE_FORMAT.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)) : '';
+}
