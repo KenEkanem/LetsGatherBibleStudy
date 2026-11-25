@@ -5,6 +5,7 @@ import {
   deleteStudy,
   devotionsByBook,
   getPublishedStudy,
+  gatheringsByTopic,
   getStudy,
   listGatherings,
   listStudies,
@@ -60,7 +61,7 @@ describe('creating and editing studies', () => {
   it('drops empty questions and updates the address of a renamed draft', () => {
     const id = create();
     const input = studyInput({ title: 'A New Title' });
-    input.parts[0].questions.push({ question: '  ', answer: '' });
+    input.parts[0].questions.push({ verses: '', question: '  ', answer: '' });
     expect(updateStudy(id, input).errors).toEqual({});
     const study = getStudy(id)!;
     expect(study.slug).toBe('a-new-title');
@@ -96,7 +97,7 @@ describe('publishing', () => {
     expect(getStudy(id)!.status).toBe('draft');
   });
 
-  it('will not publish a Personal Devotion study without a Bible book', () => {
+  it('will not publish a devotional without a Bible book', () => {
     const id = create({ section: 'devotion', references: [] });
     expect(publishStudy(id).errors.references).toMatch(/book/);
   });
@@ -138,14 +139,14 @@ describe('publishing', () => {
 
   it('drops parts left completely empty', () => {
     const input = studyInput();
-    input.parts.push({ title: '', scripture: '', intro: '', context: '', questions: [{ question: '', answer: '' }] });
+    input.parts.push({ title: '', scripture: '', intro: '', context: '', questions: [{ verses: '', question: '', answer: '' }] });
     const { id } = createStudy(input);
     expect(getStudy(id!)!.parts).toHaveLength(1);
   });
 
   it('allows reflection questions without an answer', () => {
     const input = studyInput();
-    input.parts[0].questions.push({ question: 'How does this apply to you?', answer: '' });
+    input.parts[0].questions.push({ verses: '', question: 'How does this apply to you?', answer: '' });
     const { id } = createStudy(input);
     expect(publishStudy(id!).errors).toEqual({});
   });
@@ -169,7 +170,24 @@ describe('listing', () => {
     const groups = devotionsByBook();
     expect(groups.map((g) => g.book)).toEqual(['genesis', 'matthew']);
     expect(groups[0].studies.map((s) => s.title)).toEqual(['Genesis 1', 'Genesis 3']);
-    expect(studyPath(groups[0].studies[0])).toBe('/devotion/genesis/genesis-1');
+    expect(studyPath(groups[0].studies[0])).toBe('/devotionals/genesis/genesis-1');
+  });
+
+  it('groups Let’s Gather studies A to Z by topic, using the title when no topic is given', () => {
+    publishStudy(create({ title: 'Heaviness of Heart', topic: 'Anxiety' }));
+    publishStudy(create({ title: 'Divine Direction' }));
+    publishStudy(create({ title: 'Peace in the Storm', topic: 'anxiety' }));
+    publishStudy(create({ section: 'devotion', title: 'Genesis 1', references: ['Genesis 1'], topic: 'Ignored' }));
+    const topics = gatheringsByTopic();
+    expect(topics.map((t) => t.topic)).toEqual(['Anxiety', 'Divine Direction']);
+    expect(topics[0].studies.map((s) => s.title).sort()).toEqual(['Heaviness of Heart', 'Peace in the Storm']);
+  });
+
+  it('keeps the key verses each question explains', () => {
+    const input = studyInput();
+    input.parts[0].questions[0].verses = 'Verses 13–16';
+    const { id } = createStudy(input);
+    expect(getStudy(id!)!.parts[0].questions[0].verses).toBe('Verses 13–16');
   });
 
   it('lists Let’s Gather studies newest session first', () => {

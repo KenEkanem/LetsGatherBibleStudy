@@ -27,7 +27,7 @@ Before the first end-to-end run, install the browser with `npx playwright instal
 These run against a real SQLite database in memory and a temporary upload folder.
 
 - Creating, editing, publishing, unpublishing and deleting studies. This includes draft visibility, unique addresses, and keeping the address of a renamed published study.
-- Publishing rules: questions are required, and so is a Bible book for Personal Devotion.
+- Publishing rules: questions are required, and so is a Bible book for Devotionals. Topics group Let's Gather studies A to Z, and key verses are kept per question.
 - Listing by book and by date.
 - Scripture search ranking, and word search over published studies only.
 - Authentication: password hashing, session expiry, sign out, and all sessions ending when the password changes.
@@ -43,7 +43,7 @@ These use the production build with a fresh data folder:
 - Form posts from another site are rejected.
 - The owner writes a study: formatting button, adding and reordering questions, draft, preview, publish, and uploading a valid and an invalid document.
 - Visitors read a study: questions first, links to answers, reflection questions without links, and the download.
-- Personal Devotion: publishing rules, filing under the book, and the book's page.
+- Devotionals: publishing rules, filing under the book, the book's page, and key verses leading to their explanations.
 - Scripture search: matches, passages with no study yet, invalid references, and word search.
 - Contact form: validation, prayer request confirmation, and the admin inbox.
 - Site details shown in the footer, on the Contact page and on the About page.
@@ -59,7 +59,7 @@ These use the production build with a fresh data folder:
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings |
 | `npm run lint` | No problems |
-| `npm test` | 127 passed |
+| `npm test` | 129 passed |
 | `npm run test:e2e` | 14 passed |
 | `npm audit` | 0 vulnerabilities |
 | Production-style run | Clean install, `SITE_URL` build and pruned production dependencies. Pages, images, fonts, Secure cookie, proxy headers and Word import all checked by hand. |

@@ -16,13 +16,18 @@ export function parseStudyForm(form: FormData): StudyInput {
     const prefix = `parts[${p}]`;
     const questions = [];
     for (let q = 0; form.has(`${prefix}[questions][${q}][question]`) && q < 200; q++) {
-      questions.push({ question: text(form, `${prefix}[questions][${q}][question]`), answer: text(form, `${prefix}[questions][${q}][answer]`) });
+      questions.push({
+        verses: text(form, `${prefix}[questions][${q}][verses]`),
+        question: text(form, `${prefix}[questions][${q}][question]`),
+        answer: text(form, `${prefix}[questions][${q}][answer]`),
+      });
     }
     parts[p] = { title: text(form, `${prefix}[title]`), scripture: text(form, `${prefix}[scripture]`), intro: text(form, `${prefix}[intro]`), context: text(form, `${prefix}[context]`), questions };
   }
 
   return {
     section: text(form, 'section') as Section,
+    topic: text(form, 'topic'),
     title: text(form, 'title'),
     summary: text(form, 'summary'),
     sessionDate: text(form, 'sessionDate') || null,

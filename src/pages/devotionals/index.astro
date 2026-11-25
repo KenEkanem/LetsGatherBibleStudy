@@ -1,8 +1,7 @@
 ---
 import Site from '../../layouts/Site.astro';
 import { BOOKS } from '../../lib/bible.ts';
-import { devotionsByBook, studyPath } from '../../lib/studies.ts';
-import { formatReference } from '../../lib/scripture.ts';
+import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../lib/studies.ts';
 
 const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
 const testaments = [
@@ -11,37 +10,37 @@ const testaments = [
 ].filter((t) => t.books.length);
 ---
 
-<Site title="Personal Devotion" description="Personal Bible studies arranged by book of the Bible.">
+<Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, chapter by chapter, explaining the key verses.">
   <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">Studies by book</p>
-    <h1>Personal <em>Devotion</em></h1>
-    <p class="lede">Studies from personal time in the Word, working through Scripture chapter by chapter.</p>
+    <p class="eyebrow">Book by book</p>
+    <h1>Let’s Gather <em>Devotionals</em></h1>
+    <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
   </header>
 
   <div class="wrap wrap--narrow">
-    {groups.size === 0 && <p class="empty">The first studies are being prepared. Please check back soon.</p>}
+    {testaments.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
     {
       testaments.map((testament) => (
         <section class="testament" aria-labelledby={`t-${testament.name}`}>
           <h2 id={`t-${testament.name}`} class="eyebrow">
             {testament.name}
           </h2>
-          <ul class="with-studies">
+          <ul class="books">
             {testament.books.map((book) => (
-                <li>
-                  <h3>
-                    <a href={`/devotion/${book.id}`}>{book.name}</a>
-                  </h3>
-                  <ul>
-                    {groups.get(book.id)!.map((study) => (
-                      <li>
-                        <a href={studyPath(study)}>{study.title}</a>
-                        <span class="ref">{formatReference(study.references[0])}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
+              <li>
+                <h3>
+                  <a href={`/devotionals/${book.id}`}>{book.name}</a>
+                </h3>
+                <ul class="chapters">
+                  {groups.get(book.id)!.map((study) => (
+                    <li>
+                      <a href={studyPath(study)}>{chapterLabel(study)}</a>
+                      {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
           </ul>
         </section>
       ))
@@ -56,14 +55,14 @@ const testaments = [
     border-top: 1px solid var(--ink);
   }
 
-  .with-studies,
-  .with-studies ul {
+  .books,
+  .chapters {
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .with-studies > li {
+  .books > li {
     padding-block: 1.5rem;
     border-bottom: 1px solid var(--rule);
   }
@@ -81,11 +80,11 @@ const testaments = [
     color: var(--link);
   }
 
-  .with-studies ul {
+  .chapters {
     margin-top: 0.75rem;
   }
 
-  .with-studies ul li {
+  .chapters li {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
@@ -94,14 +93,13 @@ const testaments = [
     font-size: 1.15rem;
   }
 
-  .with-studies ul li + li {
+  .chapters li + li {
     margin-top: 0.4rem;
   }
 
-  .ref {
+  .verses {
     font-family: var(--sans);
     font-size: 0.85rem;
     color: var(--muted);
   }
-
 </style>

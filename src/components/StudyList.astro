@@ -1,6 +1,6 @@
 ---
 import { formatReference } from '../lib/scripture.ts';
-import { questionCount, SECTIONS, studyPath, type Study } from '../lib/studies.ts';
+import { keyVerses, questionCount, SECTIONS, studyPath, type Study } from '../lib/studies.ts';
 import { formatDate } from '../lib/text.ts';
 
 interface Props {
@@ -27,7 +27,7 @@ const { studies, showSection = false, headingLevel: Heading = 'h2' } = Astro.pro
           </Heading>
           {study.summary && <p class="summary">{study.summary}</p>}
           <p class="meta">
-            {count} {count === 1 ? 'question' : 'questions'}
+            {study.section === 'devotion' && keyVerses(study).length > 0 ? `Key verses: ${keyVerses(study).join(' · ')}` : `${count} ${count === 1 ? 'question' : 'questions'}`}
             {study.section === 'gathering' && study.sessionDate && study.references.length > 0 && <span> · {formatDate(study.sessionDate)}</span>}
           </p>
         </li>

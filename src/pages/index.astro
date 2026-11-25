@@ -2,11 +2,11 @@
 import Site from '../layouts/Site.astro';
 import StudyList from '../components/StudyList.astro';
 import SearchForm from '../components/SearchForm.astro';
-import { devotionsByBook, latestStudies, listGatherings } from '../lib/studies.ts';
+import { devotionsByBook, gatheringsByTopic, latestStudies } from '../lib/studies.ts';
 import { getSettings } from '../lib/site.ts';
 
 const settings = getSettings();
-const gatherings = listGatherings();
+const topics = gatheringsByTopic();
 const books = devotionsByBook();
 const latest = latestStudies(4);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -17,7 +17,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     <p class="eyebrow">Let’s Gather Bible Study</p>
     <h1>Gather around the Word, <em>one question at a time.</em></h1>
     <p class="lede">
-      {settings.homeIntro || 'Bible studies built around leading questions, each with a full answer to read, discuss and pray through. Studies for the Let’s Gather group are organised by topic, and personal devotions by book of the Bible.'}
+      {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
     </p>
   </section>
 
@@ -36,15 +36,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
   <div class="wrap">
   <section class="sections" aria-label="Sections">
     <a class="section" href="/lets-gather">
-      <span class="eyebrow">{plural(gatherings.length, 'study', 'studies')}</span>
+      <span class="eyebrow">{plural(topics.length, 'topic', 'topics')}</span>
       <h2>Let’s Gather</h2>
-      <p>Studies from our gatherings, one topic each. Start with the questions, then read each answer.</p>
+      <p>Bible commentaries by topic, such as anxiety or divine direction. Start with the questions, then read each answer.</p>
       <span class="go">Browse by topic</span>
     </a>
-    <a class="section" href="/devotion">
+    <a class="section" href="/devotionals">
       <span class="eyebrow">{plural(books.length, 'book', 'books')}</span>
-      <h2>Personal Devotion</h2>
-      <p>Personal studies working through Scripture chapter by chapter, arranged by book of the Bible.</p>
+      <h2>Devotionals</h2>
+      <p>Book by book and chapter by chapter, with the key verses of each chapter explained.</p>
       <span class="go">Browse by book</span>
     </a>
   </section>

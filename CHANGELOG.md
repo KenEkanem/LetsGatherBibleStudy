@@ -6,7 +6,7 @@
 
 - Public website:
   - Home page.
-  - Let's Gather studies by topic and Personal Devotion studies by book of the Bible.
+  - Let's Gather commentaries by topic, and Devotionals by book and chapter.
   - Study pages with leading questions that link to their answers, and downloads at the end.
   - Scripture reference and word search, About, Contact with prayer requests, and custom 404 and 500 pages.
 - Admin area:
@@ -31,3 +31,9 @@
 - Published study addresses no longer change after renaming. Old links to a study that moved book or section now redirect.
 - "Jude 1" and similar references to single-chapter books now mean the whole book.
 - Empty parts are no longer shown, and renamed ZIP files are no longer accepted as Word documents.
+
+### Changed (Ermelinda's clarification, 20 November 2026)
+
+- The second section is now **Devotionals** (`/devotionals`): studies book by book and chapter by chapter, led by the key verses of each chapter.
+- Questions can name the **key verses** they explain. The Word import fills these from headings such as "Verses 11–12".
+- Let's Gather studies have a short **topic**, and the Let's Gather page lists topics A to Z.
