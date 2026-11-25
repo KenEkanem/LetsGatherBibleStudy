@@ -31,3 +31,4 @@ playwright-report/
 
 # owner source documents
 ErmelindaContent/
+.e2e-data/
