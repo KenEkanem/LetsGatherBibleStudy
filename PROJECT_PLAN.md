@@ -50,7 +50,9 @@ Four studies are split into parts, and each part has its own main Scripture and 
 - File names start with "Copia de". Downloads will use clean names.
 - The documents contain no author metadata, comments or tracked changes, so the originals are safe to offer for download.
 
-## 1c. Proposed content model (awaiting confirmation)
+## 1c. Content model (matches Ermelinda's brief of 18 November 2026)
+
+Ermelinda's own words: "Within each topic, publish the questions related to it first. With each question, post a link or access to the answer of the question. Link access to the full document at the bottom." Each Let's Gather document is therefore one topic page. The model below follows that.
 
 A **study** has:
 - section: `personal-devotion` or `lets-gather`
@@ -175,13 +177,17 @@ No service will be purchased or deployed without the owner's approval.
 - **Hosting choice and cost:** needs owner approval. Everything up to that point is prepared.
 - **Content model:** proposed in section 1c, awaiting confirmation. Open questions:
   - Is Genesis Chapter 1 Personal Devotion? It sits in the by-book folder but is headed "Let's Gather Bible Study".
-  - Is each Let's Gather document its own topic, or are studies grouped under broader topics (for example Holy Spirit, Identity in Christ, Relationships)?
   - Which Ruach Hakodesh version should be published?
   - Can she send a corrected version of The True Disciple?
   - Should session dates be shown publicly?
   - Should the cover image be used on the home page? It is dark, while both design references are warm and light.
   - Does `inspo.jpeg` point to the reading layout (Scripture beside commentary), or only the visual feel? Showing Bible text on the site would need a translation licensed for web use.
-- **Contact details:** the Let's Gather email, prayer request email and social media links are still needed.
+- **Contact details:** social media links are still needed. Ermelinda asked for a Let's Gather email to be created, plus a prayer request email. These need a domain first. Options:
+  - Free forwarding (for example Cloudflare Email Routing): hello@ and prayer@ addresses on her domain that forward to an inbox she already has. Cost: free. Replies come from her existing address unless sending is set up separately.
+  - Zoho Mail free plan: real mailboxes on her domain, up to 5 users. Cost: free, with limited features.
+  - Google Workspace: full mailboxes. Cost: about $7 per user per month.
+  - Two free Gmail accounts: no domain needed, but the addresses look less official.
+  Recommended: free forwarding for prayer@, and Zoho Mail free for the main Let's Gather address so she can reply from it.
 - **Owner content:** no About text was supplied. The About page and home introduction are editable in the admin area. Until the owner writes them, they show a short neutral description of the site.
 - **Email notifications:** optional. They need SMTP details from an email account the owner already has.
 - **Verse validation:** verse numbers are checked against a general maximum rather than the exact length of each chapter. A reference such as `Genesis 3:40` is accepted but simply finds no studies.
