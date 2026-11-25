@@ -21,11 +21,53 @@ The site also needs:
 
 **Decision:** the content model, CMS fields and page structure stay provisional until both folders have been inspected. Sections 3 and 5 below describe the starting point, not the final design. Work done before then is limited to parts that hold under any model: tooling, the Scripture parser, authentication and the visual foundation.
 
-Questions the folders should answer:
-- What a Personal Devotion study looks like: length, headings, Scripture references, file format.
-- How a Let's Gather topic is structured: how many questions, whether answers are short or long, whether answers include Scripture references.
-- Whether the question and answer text should be published as web pages, or only the downloadable document with the questions listed.
-- Whether any material is shared between the two sections.
+## 1b. What the documents show (inspected 25 November 2026)
+
+Source folder: `ErmelindaContent/` (kept out of Git).
+
+| Folder | Files |
+| --- | --- |
+| Bible commentaries, by book | 1 Word document: Genesis Chapter 1 |
+| Bible Studies, by theme or topic | 12 Word documents, 11 distinct studies (Ruach Hakodesh appears twice) |
+| Loose files | A cover image (open Bible above the Earth at night) and two screenshots of other sites used as design references |
+
+**Shared pattern.** Every document, including Genesis, follows the same shape:
+
+1. Title and session date (for example `11.02.2026`)
+2. "Let's Gather Bible Study" welcome and introduction
+3. Main Scripture (sometimes several)
+4. A numbered list of leading questions
+5. An answer for each question
+6. Sometimes a conclusion
+
+Four studies are split into parts, and each part has its own main Scripture and questions: Becoming a Wife (2), Conviction vs Condemnation (2), Heaviness of Heart (2), The Misuse of Ruach Hakodesh (6).
+
+**How answers are marked varies.** Genesis uses verse headings ("Verses 11–12"). The Name of Jesus repeats each question in italics above its answer. Vulnerability uses numbered points. None of the documents link questions to answers. The website has to create those links, and the content must be stored as structured question and answer pairs rather than one long block of text.
+
+**Quality issues for Ermelinda:**
+- *The True Disciple* opens with a rough transcription of handwritten notes ("LET'S QUOTE BLUE STUDY", "MATTEO", several "[unclear]" gaps). It needs a corrected version before publishing.
+- *The Misuse of Ruach Hakodesh* has two versions. The file ending "(1)" is a lightly edited copy with proper headings. One version must be chosen.
+- File names start with "Copia de". Downloads will use clean names.
+- The documents contain no author metadata, comments or tracked changes, so the originals are safe to offer for download.
+
+## 1c. Proposed content model (awaiting confirmation)
+
+A **study** has:
+- section: `personal-devotion` or `lets-gather`
+- title, slug, session date, summary
+- Scripture references (structured, as in section 4). For Personal Devotion, these give the Bible book.
+- topics (used by Let's Gather)
+- introduction (formatted text)
+- one or more **parts**, each with an optional title, its own main Scripture and an ordered list of **questions**. Each question has its own answer (formatted text).
+- conclusion (formatted text, optional)
+- the original document for download
+- status: draft or published
+
+Public study page: introduction, then the numbered questions as links. Each link jumps to its answer, and each answer has a "Back to questions" link. The download link sits at the bottom. Personal Devotion and Let's Gather share this layout, because Genesis already uses the same question and answer pattern.
+
+Word import: the admin uploads a .docx and the importer fills the form. It detects the title, date, main Scripture and leading questions, then matches answers where the document makes this clear (a repeated question, a verse heading, or a number). Ermelinda checks each question's answer box before publishing. Text the importer cannot place goes into the introduction or conclusion for her to move, so nothing is lost.
+
+Decisions needed from Ermelinda are listed in section 10.
 
 ## 2. Architecture
 
@@ -131,7 +173,13 @@ No service will be purchased or deployed without the owner's approval.
 ## 10. Risks and outstanding decisions
 
 - **Hosting choice and cost:** needs owner approval. Everything up to that point is prepared.
-- **Content model:** blocked until Ermelinda's two folders are inspected.
+- **Content model:** proposed in section 1c, awaiting confirmation. Open questions:
+  - Is Genesis Chapter 1 Personal Devotion? It sits in the by-book folder but is headed "Let's Gather Bible Study".
+  - Is each Let's Gather document its own topic, or are studies grouped under broader topics (for example Holy Spirit, Identity in Christ, Relationships)?
+  - Which Ruach Hakodesh version should be published?
+  - Can she send a corrected version of The True Disciple?
+  - Should session dates be shown publicly?
+  - Should the cover image be used on the home page? It is dark, while both design references are warm and light.
 - **Contact details:** the Let's Gather email, prayer request email and social media links are still needed.
 - **Owner content:** no About text was supplied. The About page and home introduction are editable in the admin area. Until the owner writes them, they show a short neutral description of the site.
 - **Email notifications:** optional. They need SMTP details from an email account the owner already has.
