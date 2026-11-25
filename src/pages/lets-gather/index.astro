@@ -1,0 +1,22 @@
+---
+import Site from '../../layouts/Site.astro';
+import StudyList from '../../components/StudyList.astro';
+import { listGatherings } from '../../lib/studies.ts';
+
+const studies = listGatherings();
+---
+
+<Site title="Let’s Gather" description="Let’s Gather Bible studies by topic, each with leading questions and full answers.">
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">Studies by topic</p>
+    <h1>Let’s <em>Gather</em></h1>
+    <p class="lede">
+      Each study takes one topic from our gatherings. Read the leading questions first, think them through, then follow each one to its answer. The full study can be
+      downloaded at the end.
+    </p>
+  </header>
+  <div class="wrap wrap--narrow">
+    {studies.length > 0 ? <StudyList studies={studies} /> : <p class="empty">The first studies are being prepared. Please check back soon.</p>}
+  </div>
+</Site>
+

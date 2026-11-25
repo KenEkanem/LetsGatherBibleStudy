@@ -1,0 +1,69 @@
+---
+import Site from '../layouts/Site.astro';
+import SearchForm from '../components/SearchForm.astro';
+import StudyList from '../components/StudyList.astro';
+import { formatReference, parseReference } from '../lib/scripture.ts';
+import { searchByReference, searchByText, type Study } from '../lib/studies.ts';
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+const parsed = parseReference(query);
+
+let results: Study[] = [];
+let heading = '';
+let problem = '';
+
+if (parsed.ok) {
+  results = searchByReference(parsed.ref);
+  heading = `Studies covering ${formatReference(parsed.ref)}`;
+} else if (parsed.reason === 'format' || parsed.reason === 'range') {
+  problem = parsed.error;
+} else if (query) {
+  results = searchByText(query);
+  heading = `Studies mentioning “${query}”`;
+}
+---
+
+<Site title={query ? `Search: ${query}` : 'Search'} description="Search Bible studies by Scripture reference or by word." noindex={!!query}>
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">Search</p>
+    <h1>Find a <em>study</em></h1>
+    <p class="lede">Search by Scripture reference, such as Genesis 1, Acts 19:13-20 or 1 Kings 19, or by a word or theme.</p>
+  </header>
+
+  <div class="wrap wrap--narrow">
+    <SearchForm value={query} />
+
+    <div class="results" aria-live="polite">
+      {problem && <p class="notice notice--error">{problem}</p>}
+      {
+        heading && (
+          <>
+            <h2 class="eyebrow">
+              {heading}: {results.length} {results.length === 1 ? 'result' : 'results'}
+            </h2>
+            {results.length > 0 ? (
+              <StudyList studies={results} showSection headingLevel="h3" />
+            ) : (
+              <p class="empty">
+                {parsed.ok
+                  ? 'No published study covers this passage yet. Try the whole chapter or the whole book, or browse '
+                  : 'No study matches these words. Try a different word, or browse '}
+                <a href="/lets-gather">Let’s Gather</a> or <a href="/devotion">Personal Devotion</a>.
+              </p>
+            )}
+          </>
+        )
+      }
+    </div>
+  </div>
+</Site>
+
+<style>
+  .results {
+    margin-top: 2.5rem;
+  }
+
+  .results h2 {
+    margin-bottom: 1rem;
+  }
+</style>

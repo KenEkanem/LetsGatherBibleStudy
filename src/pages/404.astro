@@ -1,0 +1,32 @@
+---
+import Site from '../layouts/Site.astro';
+import SearchForm from '../components/SearchForm.astro';
+
+Astro.response.status = 404;
+---
+
+<Site title="Page not found" noindex>
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">Page not found</p>
+    <h1>This page could not be <em>found.</em></h1>
+    <p class="lede">It may have moved, or the study may no longer be published. Try searching for it, or start from one of the sections below.</p>
+  </header>
+  <div class="wrap wrap--narrow">
+    <SearchForm />
+    <ul class="links">
+      <li><a href="/lets-gather">Let’s Gather studies</a></li>
+      <li><a href="/devotion">Personal Devotion studies</a></li>
+      <li><a href="/">Home</a></li>
+    </ul>
+  </div>
+</Site>
+
+<style>
+  .links {
+    margin-top: 2rem;
+    padding-left: 1.2rem;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    line-height: 1.9;
+  }
+</style>

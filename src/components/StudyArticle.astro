@@ -1,0 +1,299 @@
+---
+import { formatReference } from '../lib/scripture.ts';
+import { formatSize, type StudyDocument } from '../lib/documents.ts';
+import type { Study } from '../lib/studies.ts';
+import { formatDate, renderMarkdown } from '../lib/text.ts';
+
+interface Props {
+  study: Study;
+  documents: StudyDocument[];
+  crumbs: { href: string; label: string }[];
+}
+
+const { study, documents, crumbs } = Astro.props;
+const showPartTitles = study.parts.length > 1 || study.parts.some((p) => p.title);
+const parts = study.parts.map((part, p) => ({
+  ...part,
+  key: `part-${p + 1}`,
+  heading: part.title || (study.parts.length > 1 ? `Part ${p + 1}` : ''),
+  questions: part.questions.map((q, i) => ({ ...q, id: `p${p + 1}-q${i + 1}`, number: i + 1 })),
+}));
+const compact = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+// The main Scripture of a single-part study often repeats the reference shown under the title.
+const restatesReferences = (scripture: string) => study.parts.length === 1 && compact(scripture) === compact(study.references.map(formatReference).join(''));
+const answered = parts.some((p) => p.questions.some((q) => q.answer) || p.context);
+---
+
+<article class="study">
+  <header class="wrap wrap--narrow head">
+    <nav aria-label="Breadcrumb" class="crumbs">
+      {
+        crumbs.map((crumb, i) => (
+          <>
+            {i > 0 && <span aria-hidden="true">/</span>}
+            <a href={crumb.href}>{crumb.label}</a>
+          </>
+        ))
+      }
+    </nav>
+    {study.sessionDate && <p class="eyebrow">{formatDate(study.sessionDate)}</p>}
+    <h1>{study.title}</h1>
+    {study.references.length > 0 && <p class="refs">{study.references.map(formatReference).join(' · ')}</p>}
+    {study.summary && <p class="lede">{study.summary}</p>}
+  </header>
+
+  <div class="wrap wrap--narrow">
+    {study.intro && <div class="prose intro" set:html={renderMarkdown(study.intro)} />}
+
+    {
+      parts.map((part) => (
+        <section class="part" aria-labelledby={showPartTitles && part.heading ? `${part.key}-title` : undefined}>
+          {showPartTitles && part.heading && (
+            <h2 id={`${part.key}-title`} class="part-title">
+              {part.heading}
+            </h2>
+          )}
+          {part.scripture && !restatesReferences(part.scripture) && (
+            <p class="scripture">
+              <span class="eyebrow">Main Scripture</span>
+              {part.scripture.split('\n').map((line) => (
+                <span class="line">{line}</span>
+              ))}
+            </p>
+          )}
+          {part.intro && <div class="prose" set:html={renderMarkdown(part.intro)} />}
+
+          {part.questions.length > 0 && (
+            <div class="questions" id={`${part.key}-questions`}>
+              <h3 class="eyebrow">Leading questions</h3>
+              <ol>
+                {part.questions.map((q) => (
+                  <li>{q.answer ? <a href={`#${q.id}`}>{q.question}</a> : <span>{q.question}</span>}</li>
+                ))}
+              </ol>
+              {part.questions.some((q) => !q.answer) && <p class="hint">Questions without a link are for your own reflection.</p>}
+            </div>
+          )}
+
+          {(part.context || part.questions.some((q) => q.answer)) && (
+            <div class="answers">
+              {part.context && <div class="prose" set:html={renderMarkdown(part.context)} />}
+              {part.questions
+                .filter((q) => q.answer)
+                .map((q) => (
+                  <section class="answer" id={q.id} aria-labelledby={`${q.id}-title`}>
+                    <h3 id={`${q.id}-title`}>
+                      <span class="number">{q.number}</span>
+                      {q.question}
+                    </h3>
+                    <div class="prose" set:html={renderMarkdown(q.answer)} />
+                    <a class="back" href={`#${part.key}-questions`}>
+                      Back to the questions
+                    </a>
+                  </section>
+                ))}
+            </div>
+          )}
+        </section>
+      ))
+    }
+
+    {
+      study.conclusion && (
+        <section class="conclusion" aria-labelledby="conclusion-title">
+          <h2 id="conclusion-title" class="part-title">
+            Conclusion
+          </h2>
+          <div class="prose" set:html={renderMarkdown(study.conclusion)} />
+        </section>
+      )
+    }
+
+    {
+      documents.length > 0 && (
+        <aside class="downloads" aria-labelledby="downloads-title">
+          <h2 id="downloads-title" class="eyebrow">
+            {answered ? 'The full study' : 'Read the full study'}
+          </h2>
+          <ul>
+            {documents.map((doc) => (
+              <li>
+                <a href={`/files/${doc.id}/${encodeURIComponent(doc.name)}`} download>
+                  {doc.name}
+                </a>
+                <span class="meta">
+                  {doc.mimeType === 'application/pdf' ? 'PDF' : 'Word document'}, {formatSize(doc.size)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .head {
+    padding-block: clamp(2rem, 6vw, 4rem) 2.5rem;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 5.5vw, 3.4rem);
+  }
+
+  .eyebrow + h1 {
+    margin-top: 0.75rem;
+  }
+
+  .refs {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--gold);
+    margin-top: 0.75rem;
+  }
+
+  .intro {
+    margin-bottom: 1rem;
+  }
+
+  .part {
+    margin-top: 3.5rem;
+  }
+
+  .part-title {
+    font-size: clamp(1.7rem, 4vw, 2.2rem);
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .scripture {
+    margin-top: 1.25rem;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+
+  .scripture .eyebrow,
+  .scripture .line {
+    display: block;
+  }
+
+  .scripture .eyebrow {
+    margin-bottom: 0.25rem;
+  }
+
+  .part > .prose {
+    margin-top: 1.5rem;
+  }
+
+  .questions {
+    margin-top: 2rem;
+    padding: 1.75rem 0;
+    border-block: 1px solid var(--rule);
+  }
+
+  .questions ol {
+    margin: 1rem 0 0;
+    padding-left: 1.6rem;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+
+  .questions li + li {
+    margin-top: 0.85rem;
+  }
+
+  .questions li::marker {
+    color: var(--gold);
+  }
+
+  .questions a {
+    color: var(--ink);
+    text-decoration-color: var(--rule);
+  }
+
+  .questions a:hover {
+    color: var(--link);
+    text-decoration-color: currentColor;
+  }
+
+  .questions .hint {
+    margin-top: 1.25rem;
+  }
+
+  .answers {
+    margin-top: 2.5rem;
+  }
+
+  .answer {
+    margin-top: 3rem;
+  }
+
+  .answer h3 {
+    font-size: clamp(1.35rem, 3vw, 1.6rem);
+    font-weight: 500;
+    line-height: 1.3;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .number {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .answer:target h3 {
+    color: var(--link);
+  }
+
+  .back {
+    display: inline-block;
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+  }
+
+  .conclusion {
+    margin-top: 3.5rem;
+  }
+
+  .conclusion .prose {
+    margin-top: 1.5rem;
+  }
+
+  .downloads {
+    margin-top: 4rem;
+    padding: 1.75rem 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .downloads ul {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+  }
+
+  .downloads li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+  }
+
+  .downloads li + li {
+    margin-top: 0.75rem;
+  }
+
+  .downloads a {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+  }
+
+  .meta {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+</style>

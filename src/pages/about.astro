@@ -1,0 +1,31 @@
+---
+import Site from '../layouts/Site.astro';
+import { getSettings } from '../lib/site.ts';
+import { renderMarkdown } from '../lib/text.ts';
+
+const about = getSettings().about;
+---
+
+<Site title="About" description="About Let’s Gather Bible Study.">
+  <header class="wrap wrap--narrow page-head">
+    <p class="eyebrow">About</p>
+    <h1>About Let’s <em>Gather</em></h1>
+  </header>
+  <div class="wrap wrap--narrow">
+    {
+      about ? (
+        <div class="prose" set:html={renderMarkdown(about)} />
+      ) : (
+        <div class="prose">
+          <p>
+            Let’s Gather Bible Study shares studies written for group gatherings and for personal devotion. Each study opens with leading questions, followed by an answer
+            to every question drawn from Scripture.
+          </p>
+          <p>
+            Read the <a href="/lets-gather">Let’s Gather studies</a> by topic, or the <a href="/devotion">Personal Devotion studies</a> by book of the Bible.
+          </p>
+        </div>
+      )
+    }
+  </div>
+</Site>
