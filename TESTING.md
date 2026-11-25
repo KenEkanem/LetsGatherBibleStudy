@@ -59,9 +59,11 @@ These use the production build with a fresh data folder:
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings |
 | `npm run lint` | No problems |
-| `npm test` | 120 passed |
+| `npm test` | 127 passed |
 | `npm run test:e2e` | 14 passed |
 | `npm audit` | 0 vulnerabilities |
 | Production-style run | Clean install, `SITE_URL` build and pruned production dependencies. Pages, optimised images, fonts, Secure cookie, proxy headers and Word import all checked by hand. |
+
+An independent review was also carried out (security, access control, data handling and the production setup). Its findings were fixed, and regression tests were added for each one. The fixes are listed in `CHANGELOG.md`.
 
 Not yet verified: the Docker image build (Docker needs administrator rights on the development machine) and a real deployed address.

@@ -10,6 +10,7 @@ import {
   listStudies,
   publishStudy,
   searchByReference,
+  saveStudy,
   searchByText,
   studyPath,
   unpublishStudy,
@@ -77,15 +78,15 @@ describe('creating and editing studies', () => {
 describe('publishing', () => {
   it('hides drafts from visitors until published, and again after unpublishing', () => {
     const id = create();
-    expect(getPublishedStudy('gathering', 'the-name-of-jesus-held-high')).toBeUndefined();
+    expect(getPublishedStudy('the-name-of-jesus-held-high')).toBeUndefined();
     expect(listGatherings()).toHaveLength(0);
 
     expect(publishStudy(id).errors).toEqual({});
-    expect(getPublishedStudy('gathering', 'the-name-of-jesus-held-high')?.id).toBe(id);
+    expect(getPublishedStudy('the-name-of-jesus-held-high')?.id).toBe(id);
     expect(getStudy(id)!.publishedAt).not.toBeNull();
 
     unpublishStudy(id);
-    expect(getPublishedStudy('gathering', 'the-name-of-jesus-held-high')).toBeUndefined();
+    expect(getPublishedStudy('the-name-of-jesus-held-high')).toBeUndefined();
     expect(search('Acts 19')).toEqual([]);
   });
 
@@ -106,6 +107,40 @@ describe('publishing', () => {
     const { errors } = updateStudy(id, studyInput({ parts: [] }));
     expect(errors.parts).toBeDefined();
     expect(getStudy(id)!.parts[0].questions).toHaveLength(2);
+  });
+
+  it('changes nothing, including the status, when a save fails', () => {
+    const id = create();
+    publishStudy(id);
+    const { errors } = saveStudy(id, studyInput({ title: '' }), 'draft');
+    expect(errors.title).toBeDefined();
+    expect(getStudy(id)!.status).toBe('published');
+
+    const draft = create({ title: 'Draft' });
+    expect(saveStudy(draft, studyInput({ title: 'Draft', parts: [] }), 'published').errors.parts).toBeDefined();
+    expect(getStudy(draft)!.status).toBe('draft');
+  });
+
+  it('rejects dates that do not exist and unknown sections', () => {
+    expect(createStudy(studyInput({ sessionDate: '2024-13-01' })).errors.sessionDate).toBeDefined();
+    expect(createStudy(studyInput({ sessionDate: '2024-02-30' })).errors.sessionDate).toBeDefined();
+    expect(createStudy(studyInput({ sessionDate: '2024-02-29' })).errors).toEqual({});
+    expect(createStudy(studyInput({ section: 'constructor' as 'gathering' })).errors.section).toBeDefined();
+  });
+
+  it('keeps the address once a study has been published, even after unpublishing and renaming', () => {
+    const id = create();
+    publishStudy(id);
+    unpublishStudy(id);
+    updateStudy(id, studyInput({ title: 'Completely Different' }));
+    expect(getStudy(id)!.slug).toBe('the-name-of-jesus-held-high');
+  });
+
+  it('drops parts left completely empty', () => {
+    const input = studyInput();
+    input.parts.push({ title: '', scripture: '', intro: '', context: '', questions: [{ question: '', answer: '' }] });
+    const { id } = createStudy(input);
+    expect(getStudy(id!)!.parts).toHaveLength(1);
   });
 
   it('allows reflection questions without an answer', () => {
@@ -170,6 +205,9 @@ describe('Scripture search', () => {
     expect(searchByText('witchcraft').map((s) => s.title)).toEqual(['The Name of Jesus Held High']);
     expect(searchByText('JESUS afraid')).toHaveLength(1);
     expect(searchByText('100%')).toEqual([]);
+    // Words that only appear in how studies are stored must not match every study.
+    expect(searchByText('answer')).toEqual([]);
+    expect(searchByText('scripture context')).toEqual([]);
     expect(getStudy(draft)!.status).toBe('draft');
   });
 });

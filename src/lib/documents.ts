@@ -27,13 +27,26 @@ export function detectType(fileName: string, bytes: Uint8Array): DocumentType | 
   const extension = path.extname(fileName).slice(1).toLowerCase();
   if (!(extension in TYPES)) return null;
   const type = extension as DocumentType;
-  return TYPES[type].signature.every((byte, i) => bytes[i] === byte) ? type : null;
+  if (!TYPES[type].signature.every((byte, i) => bytes[i] === byte)) return null;
+  // Any ZIP file starts like a .docx, so also look for the main Word document part.
+  if (type === 'docx' && !Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).includes('word/document.xml')) return null;
+  return type;
 }
 
-export function checkUpload(file: File | null): string | null {
-  if (!file || file.size === 0) return 'Choose a file to upload.';
-  if (file.size > MAX_UPLOAD_BYTES) return 'The file is larger than 15 MB.';
-  if (!/\.(pdf|docx)$/i.test(file.name)) return 'Upload a Word document (.docx) or a PDF.';
+/** Every message an upload can fail with. The edit page shows them by number, so links cannot carry other text. */
+export const UPLOAD_ERRORS = [
+  'Choose a file to upload.',
+  'The file is larger than 15 MB.',
+  'Upload a Word document (.docx) or a PDF.',
+  'This file is not a valid Word document (.docx) or PDF.',
+] as const;
+
+export type UploadError = (typeof UPLOAD_ERRORS)[number];
+
+export function checkUpload(file: File | null): UploadError | null {
+  if (!file || file.size === 0) return UPLOAD_ERRORS[0];
+  if (file.size > MAX_UPLOAD_BYTES) return UPLOAD_ERRORS[1];
+  if (!/\.(pdf|docx)$/i.test(file.name)) return UPLOAD_ERRORS[2];
   return null;
 }
 
@@ -51,10 +64,10 @@ export function cleanFileName(name: string, type: DocumentType): string {
   return `${base || 'Study'}.${type}`;
 }
 
-export function saveDocument(studyId: number, originalName: string, bytes: Uint8Array): StudyDocument | { error: string } {
-  if (bytes.byteLength > MAX_UPLOAD_BYTES) return { error: 'The file is larger than 15 MB.' };
+export function saveDocument(studyId: number, originalName: string, bytes: Uint8Array): StudyDocument | { error: UploadError } {
+  if (bytes.byteLength > MAX_UPLOAD_BYTES) return { error: UPLOAD_ERRORS[1] };
   const type = detectType(originalName, bytes);
-  if (!type) return { error: 'This file is not a valid Word document (.docx) or PDF.' };
+  if (!type) return { error: UPLOAD_ERRORS[3] };
   const storedName = `${randomBytes(16).toString('hex')}.${type}`;
   mkdirSync(uploadsDir(), { recursive: true });
   writeFileSync(path.join(uploadsDir(), storedName), bytes);

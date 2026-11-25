@@ -85,6 +85,8 @@ describe('documents', () => {
     const { id } = createStudy(studyInput());
     expect(saveDocument(id!, 'notes.pdf', new TextEncoder().encode('<html>'))).toEqual({ error: expect.stringMatching(/not a valid/) });
     expect(saveDocument(id!, 'virus.exe', PDF)).toEqual({ error: expect.stringMatching(/not a valid/) });
+    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode('payload.bin')]);
+    expect(saveDocument(id!, 'renamed.docx', zip)).toEqual({ error: expect.stringMatching(/not a valid/) });
     expect(checkUpload(new File(['x'], 'image.png'))).toMatch(/Word document/);
     expect(checkUpload(new File([], 'empty.pdf'))).toMatch(/Choose a file/);
     expect(checkUpload(new File([new Uint8Array(16 * 1024 * 1024)], 'big.pdf'))).toMatch(/15 MB/);

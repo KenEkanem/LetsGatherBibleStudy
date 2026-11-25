@@ -27,6 +27,8 @@ The main code lives in a few places:
 - `src/lib/importDocx.ts`: reading Word documents into questions and answers
 - `src/pages/`: the public pages, with the admin area under `src/pages/admin/`
 
+The cover image is served from `public/images` in three pre-sized versions, so the server never resizes images on request.
+
 `PROJECT_PLAN.md` explains the decisions behind this design.
 
 ## Development

@@ -1,6 +1,7 @@
 ---
+import { badRequest, readForm } from '../../../lib/forms.ts';
 import Admin from '../../../layouts/Admin.astro';
-import { checkUpload, saveDocument } from '../../../lib/documents.ts';
+import { checkUpload, detectType, saveDocument } from '../../../lib/documents.ts';
 import { importDocx } from '../../../lib/importDocx.ts';
 import { createStudy, emptyPart, SECTIONS, type Section } from '../../../lib/studies.ts';
 
@@ -8,7 +9,8 @@ let error = '';
 let section: Section = Astro.url.searchParams.get('section') === 'devotion' ? 'devotion' : 'gathering';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
   section = form.get('section') === 'devotion' ? 'devotion' : 'gathering';
 
   if (form.get('intent') === 'blank') {
@@ -21,18 +23,24 @@ if (Astro.request.method === 'POST') {
   error = checkUpload(upload) ?? '';
   if (!error && !/\.docx$/i.test(upload!.name)) error = 'Importing needs a Word document (.docx). PDFs can be attached to a study after it is created.';
 
-  if (!error) {
-    const bytes = new Uint8Array(await upload!.arrayBuffer());
-    try {
-      const { study, report } = await importDocx(bytes, section);
-      const { id, errors } = createStudy(study);
-      if (!id) throw new Error(Object.values(errors).join(' '));
-      const saved = saveDocument(id, upload!.name, bytes);
-      if ('error' in saved) throw new Error(saved.error);
-      return Astro.redirect(`/admin/studies/${id}?notice=imported&q=${report.questions}&a=${report.answered}`, 303);
-    } catch (cause) {
+  const bytes = error ? null : new Uint8Array(await upload!.arrayBuffer());
+  if (bytes && detectType(upload!.name, bytes) !== 'docx') error = 'This file is not a valid Word document. Open it in Word, save it as .docx, then try again.';
+
+  if (bytes && !error) {
+    const imported = await importDocx(bytes, section).catch((cause) => {
       console.error('Word import failed:', cause instanceof Error ? cause.message : cause);
+      return null;
+    });
+    if (!imported) {
       error = 'This document could not be read. Check that it opens in Word and is saved as .docx, then try again.';
+    } else {
+      const { id, errors } = createStudy(imported.study);
+      if (!id) {
+        error = `The document was read, but the study could not be created: ${Object.values(errors).join(' ')}`;
+      } else {
+        saveDocument(id, upload!.name, bytes);
+        return Astro.redirect(`/admin/studies/${id}?notice=imported&q=${imported.report.questions}&a=${imported.report.answered}`, 303);
+      }
     }
   }
 }

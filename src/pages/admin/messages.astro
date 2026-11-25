@@ -1,9 +1,11 @@
 ---
+import { badRequest, readForm } from '../../lib/forms.ts';
 import Admin from '../../layouts/Admin.astro';
 import { deleteMessage, listMessages, markRead } from '../../lib/messages.ts';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
   const id = Number(form.get('id'));
   const intent = form.get('intent');
   if (intent === 'delete') deleteMessage(id);

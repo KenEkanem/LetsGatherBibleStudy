@@ -1,12 +1,13 @@
 ---
 import Site from '../../layouts/Site.astro';
 import StudyArticle from '../../components/StudyArticle.astro';
-import { getPublishedStudy, SECTIONS } from '../../lib/studies.ts';
+import { getPublishedStudy, SECTIONS, studyPath } from '../../lib/studies.ts';
 import { listDocuments } from '../../lib/documents.ts';
 import { excerpt, plainText } from '../../lib/text.ts';
 
-const study = getPublishedStudy('gathering', Astro.params.slug ?? '');
+const study = getPublishedStudy(Astro.params.slug ?? '');
 if (!study) return Astro.rewrite('/404');
+if (studyPath(study) !== Astro.url.pathname) return Astro.redirect(studyPath(study), 301);
 ---
 
 <Site title={study.title} description={study.summary || excerpt(plainText(study.intro), 160) || undefined}>

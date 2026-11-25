@@ -44,7 +44,10 @@ export function parseReference(input: string): ParseResult {
   const [a, b, c, d] = numbers.slice(1).map((n) => (n === undefined ? null : Number(n)));
   let ref: ScriptureRef;
 
-  if (book.chapters === 1 && b === null && d === null) {
+  if (book.chapters === 1 && a === 1 && b === null && c === null && d === null) {
+    // "Jude 1" means the whole of Jude, since it has a single chapter.
+    ref = { book: book.id, startChapter: 1, startVerse: null, endChapter: 1, endVerse: null };
+  } else if (book.chapters === 1 && b === null && d === null) {
     ref = { book: book.id, startChapter: 1, startVerse: a, endChapter: 1, endVerse: c ?? a };
   } else if (b === null) {
     ref = { book: book.id, startChapter: a!, startVerse: null, endChapter: c ?? a!, endVerse: d };

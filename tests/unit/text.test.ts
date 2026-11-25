@@ -58,6 +58,7 @@ describe('text helpers', () => {
   it('formats dates in British style', () => {
     expect(formatDate('2026-02-11')).toBe('11 February 2026');
     expect(formatDate(null)).toBe('');
+    expect(formatDate('2024-13-01')).toBe('');
   });
 });
 

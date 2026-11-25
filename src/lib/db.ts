@@ -1,8 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { searchText } from './text.ts';
 
-const MIGRATIONS = [
+type Migration = string | ((db: DatabaseSync) => void);
+
+const MIGRATIONS: Migration[] = [
   `
   CREATE TABLE users (
     id INTEGER PRIMARY KEY,
@@ -68,6 +71,14 @@ const MIGRATIONS = [
     value TEXT NOT NULL
   );
   `,
+  // Word search reads a plain-text copy of each study instead of the stored JSON.
+  (database) => {
+    database.exec(`ALTER TABLE studies ADD COLUMN search_text TEXT NOT NULL DEFAULT ''`);
+    const update = database.prepare('UPDATE studies SET search_text = ? WHERE id = ?');
+    for (const row of database.prepare('SELECT id, title, summary, intro, parts, conclusion FROM studies').all() as Record<string, string>[]) {
+      update.run(searchText({ title: row.title, summary: row.summary, intro: row.intro, parts: JSON.parse(row.parts), conclusion: row.conclusion }), row.id);
+    }
+  },
 ];
 
 export function dataDir(): string {
@@ -81,7 +92,9 @@ export function openDatabase(file: string): DatabaseSync {
   for (let i = version; i < MIGRATIONS.length; i++) {
     db.exec('BEGIN');
     try {
-      db.exec(MIGRATIONS[i]);
+      const migration = MIGRATIONS[i];
+      if (typeof migration === 'string') db.exec(migration);
+      else migration(db);
       db.exec(`PRAGMA user_version = ${i + 1}`);
       db.exec('COMMIT');
     } catch (error) {

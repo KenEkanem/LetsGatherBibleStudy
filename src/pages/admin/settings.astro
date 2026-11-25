@@ -1,4 +1,5 @@
 ---
+import { badRequest, readForm } from '../../lib/forms.ts';
 import Admin from '../../layouts/Admin.astro';
 import TextField from '../../components/admin/TextField.astro';
 import { getSettings, saveSettings, validateSettings, type SiteSettings } from '../../lib/site.ts';
@@ -7,7 +8,8 @@ let values = getSettings();
 let errors: Record<string, string> = {};
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
   const text = (name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
   values = { homeIntro: text('homeIntro'), about: text('about'), gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
   errors = validateSettings(values);

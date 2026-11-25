@@ -58,7 +58,7 @@ export function deleteMessage(id: number): void {
 
 /**
  * Emails a copy of the message to the Let's Gather or prayer request address when SMTP is configured.
- * The message is already saved, so a mail failure is logged and never shown to the visitor.
+ * The message is already saved, so this runs in the background and a mail failure is only logged.
  */
 export async function notify(input: MessageInput): Promise<void> {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
@@ -68,7 +68,16 @@ export async function notify(input: MessageInput): Promise<void> {
   try {
     const port = Number(SMTP_PORT || 587);
     await nodemailer
-      .createTransport({ host: SMTP_HOST, port, secure: port === 465, auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASSWORD } : undefined })
+      .createTransport({
+        host: SMTP_HOST,
+        port,
+        secure: port === 465,
+        requireTLS: port !== 465,
+        auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASSWORD } : undefined,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
+      })
       .sendMail({
         from: SMTP_FROM,
         to,
