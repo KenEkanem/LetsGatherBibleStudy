@@ -48,17 +48,20 @@ const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolea
 
   .toolbar button {
     font: inherit;
-    font-size: 0.85rem;
-    padding: 0.25rem 0.6rem;
-    background: var(--paper-deep);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    background: var(--panel);
     color: var(--ink);
-    border: 1px solid var(--rule);
-    border-radius: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--pill);
     cursor: pointer;
   }
 
   .toolbar button:hover {
-    border-color: var(--muted);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
   }
 
   .toolbar + textarea {

@@ -32,7 +32,7 @@ if (Astro.request.method === 'POST') {
   <h1>Account</h1>
   <p class="hint">Signed in as {user.name} ({user.email}).</p>
 
-  <form method="post" class="password">
+  <form method="post" class="panel password">
     <h2>Change password</h2>
     <p class="hint">Use at least 12 characters. A short sentence you will remember works well. Changing it signs you out on other devices.</p>
     <div class="field">
@@ -55,18 +55,12 @@ if (Astro.request.method === 'POST') {
 </Admin>
 
 <style>
-  h1 {
-    font-size: 2.5rem;
-  }
-
   .password {
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--rule);
+    margin-top: 1.5rem;
   }
 
   .password h2 {
-    font-size: 1.6rem;
+    font-size: 1.9rem;
   }
 
   .password .hint {

@@ -1,5 +1,6 @@
 ---
 import Site from '../../layouts/Site.astro';
+import Icon from '../../components/Icon.astro';
 import { BOOKS } from '../../lib/bible.ts';
 import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../lib/studies.ts';
 
@@ -11,37 +12,47 @@ const testaments = [
 ---
 
 <Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, chapter by chapter, explaining the key verses.">
-  <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">Book by book</p>
-    <h1>Let’s Gather <em>Devotionals</em></h1>
-    <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
-  </header>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">Book by book</p>
+      <h1>Let’s Gather <em>Devotionals</em></h1>
+      <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
+    </header>
 
-  <div class="wrap wrap--narrow">
     {testaments.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
     {
       testaments.map((testament) => (
-        <section class="testament" aria-labelledby={`t-${testament.name}`}>
-          <h2 id={`t-${testament.name}`} class="eyebrow">
+        <section aria-labelledby={`t-${testament.name}`}>
+          <h2 class="testament" id={`t-${testament.name}`}>
             {testament.name}
           </h2>
-          <ul class="books">
+          <div class="card-grid">
             {testament.books.map((book) => (
-              <li>
-                <h3>
-                  <a href={`/devotionals/${book.id}`}>{book.name}</a>
-                </h3>
-                <ul class="chapters">
+              <article class="card book">
+                <div class="head">
+                  <h3>
+                    <a href={`/devotionals/${book.id}`}>{book.name}</a>
+                  </h3>
+                  <span class="chip">{book.chapters} chapters</span>
+                </div>
+                <ul>
                   {groups.get(book.id)!.map((study) => (
                     <li>
-                      <a href={studyPath(study)}>{chapterLabel(study)}</a>
-                      {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
+                      <a href={studyPath(study)}>
+                        <span class="round-button" aria-hidden="true">
+                          <Icon name="arrow-up-right" size={16} />
+                        </span>
+                        <span>
+                          <strong>{chapterLabel(study)}</strong>
+                          {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
+                        </span>
+                      </a>
                     </li>
                   ))}
                 </ul>
-              </li>
+              </article>
             ))}
-          </ul>
+          </div>
         </section>
       ))
     }
@@ -50,56 +61,67 @@ const testaments = [
 
 <style>
   .testament {
-    margin-top: 3rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--ink);
+    font-size: 2rem;
+    margin: 1.5rem 0 1rem 0.25rem;
   }
 
-  .books,
-  .chapters {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .books > li {
-    padding-block: 1.5rem;
-    border-bottom: 1px solid var(--rule);
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
   h3 {
-    font-size: 1.9rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 2.2rem;
+    line-height: 1;
   }
 
   h3 a {
-    color: var(--ink);
     text-decoration: none;
   }
 
   h3 a:hover {
-    color: var(--link);
+    text-decoration: underline;
   }
 
-  .chapters {
-    margin-top: 0.75rem;
+  ul {
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
   }
 
-  .chapters li {
+  li a {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    align-items: baseline;
-    font-family: var(--serif);
-    font-size: 1.15rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem;
+    border-radius: var(--radius-md);
+    background: var(--panel-soft);
+    text-decoration: none;
   }
 
-  .chapters li + li {
-    margin-top: 0.4rem;
+  li a:hover {
+    background: var(--gold-soft);
+  }
+
+  .round-button {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
   }
 
   .verses {
-    font-family: var(--sans);
-    font-size: 0.85rem;
+    display: block;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
 </style>

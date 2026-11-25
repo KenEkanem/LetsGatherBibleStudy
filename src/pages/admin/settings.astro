@@ -24,7 +24,7 @@ if (Astro.request.method === 'POST') {
   <h1>Site details</h1>
   <p class="hint">Contact details, social links and the text on the home and About pages.</p>
 
-  <form method="post" class="settings" novalidate>
+  <form method="post" class="panel settings" novalidate>
     {
       Object.keys(errors).length > 0 && (
         <p class="notice notice--error" role="alert">
@@ -64,20 +64,22 @@ if (Astro.request.method === 'POST') {
 </Admin>
 
 <style>
-  h1 {
-    font-size: 2.5rem;
+  .settings {
+    margin-top: 1.5rem;
   }
 
   .settings h2 {
-    font-size: 1.6rem;
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--rule);
+    font-size: 1.9rem;
   }
 
-  .settings h2 + .field,
-  .settings h2 + .text-field {
+  .settings h2 + * {
     margin-top: 1rem;
+  }
+
+  .settings h2:not(:first-of-type) {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
   }
 
   .settings .button {

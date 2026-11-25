@@ -53,10 +53,11 @@ const questions = part.questions.length ? part.questions : [{ verses: '', questi
 
 <style>
   .part {
-    margin-top: 2rem;
-    padding: 1.5rem;
-    background: #fff;
-    border: 1px solid var(--rule);
+    margin-top: 1rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
 
   .part-head {
@@ -69,22 +70,28 @@ const questions = part.questions.length ? part.questions : [{ verses: '', questi
   }
 
   legend {
-    font-family: var(--serif);
-    font-size: 1.5rem;
+    font-family: var(--display);
+    font-size: 1.8rem;
     font-weight: 400;
     float: left;
   }
 
   .remove-part {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--pill);
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
     color: var(--error);
-    background: none;
-    border: 0;
-    padding: 0;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
     cursor: pointer;
+  }
+
+  .remove-part:hover {
+    background: var(--error);
+    border-color: var(--error);
+    color: #fff;
   }
 
   details {
@@ -93,7 +100,8 @@ const questions = part.questions.length ? part.questions : [{ verses: '', questi
 
   summary {
     cursor: pointer;
-    color: var(--link);
+    font-weight: 500;
+    color: var(--ink-soft);
   }
 
   .questions {

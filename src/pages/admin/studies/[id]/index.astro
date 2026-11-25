@@ -52,7 +52,7 @@ const uploadError = UPLOAD_ERRORS[Number(Astro.url.searchParams.get('upload-erro
 
   <StudyForm values={values} status={current.status} errors={errors} />
 
-  <section class="documents" aria-labelledby="documents-title">
+  <section class="panel documents" aria-labelledby="documents-title">
     <h2 id="documents-title">Documents</h2>
     <p class="hint">Shown at the bottom of the study so visitors can download the full study. Word documents (.docx) and PDFs up to {formatSize(MAX_UPLOAD_BYTES)}.</p>
     {
@@ -87,7 +87,7 @@ const uploadError = UPLOAD_ERRORS[Number(Astro.url.searchParams.get('upload-erro
     </form>
   </section>
 
-  <section class="danger" aria-labelledby="delete-title">
+  <section class="panel danger" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete this study</h2>
     <p class="hint">Removes the study and its documents from the website for good. To hide it for now, unpublish it instead.</p>
     <a class="button button--quiet" href={`/admin/studies/${id}/delete`}>Delete study…</a>
@@ -99,67 +99,85 @@ const uploadError = UPLOAD_ERRORS[Number(Astro.url.searchParams.get('upload-erro
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1.25rem;
-    font-size: 0.9rem;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 
+  .status-line a {
+    color: var(--ink-soft);
+  }
+
   .badge {
-    font-size: 0.75rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--pill);
+    background: var(--panel);
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--ink-soft);
   }
 
   .badge.live {
+    background: #e2efdf;
     color: var(--success);
   }
 
   h1 {
-    font-size: clamp(2rem, 5vw, 2.75rem);
-    margin-top: 0.5rem;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    line-height: 1.05;
+    margin-top: 0.75rem;
   }
 
   .documents,
   .danger {
-    margin-top: 4rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--ink);
+    margin-top: 1rem;
   }
 
   .documents h2,
   .danger h2 {
-    font-size: 1.6rem;
+    font-size: 1.9rem;
   }
 
   .documents ul {
     list-style: none;
     padding: 0;
     margin: 1.25rem 0 0;
+    display: grid;
+    gap: 0.5rem;
   }
 
   .documents li {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25rem 1rem;
-    padding-block: 0.6rem;
-    border-bottom: 1px solid var(--rule);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--panel-soft);
+  }
+
+  .documents li a {
+    font-weight: 600;
   }
 
   .documents li .hint {
     margin: 0;
   }
 
+  .documents li form {
+    margin-left: auto;
+  }
+
   .link-button {
     font: inherit;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--pill);
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
     color: var(--error);
-    background: none;
-    border: 0;
-    padding: 0;
-    text-decoration: underline;
     cursor: pointer;
   }
 
@@ -178,6 +196,5 @@ const uploadError = UPLOAD_ERRORS[Number(Astro.url.searchParams.get('upload-erro
   .danger .button {
     margin-top: 1rem;
     color: var(--error);
-    border-color: var(--error);
   }
 </style>

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export const E2E_ADMIN = { email: 'e2e@example.com', password: 'e2e test password long' };
-const PORT = 4322;
+const PORT = 4399;
 
 /**
  * Runs against the production build (`npm run build` first) with a fresh data folder,

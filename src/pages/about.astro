@@ -7,16 +7,16 @@ const about = getSettings().about;
 ---
 
 <Site title="About" description="About Let’s Gather Bible Study.">
-  <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">About</p>
-    <h1>About Let’s <em>Gather</em></h1>
-  </header>
   <div class="wrap wrap--narrow">
+    <header class="page-head">
+      <p class="eyebrow">About</p>
+      <h1>About Let’s <em>Gather</em></h1>
+    </header>
     {
       about ? (
-        <div class="prose" set:html={renderMarkdown(about)} />
+        <div class="panel prose" set:html={renderMarkdown(about)} />
       ) : (
-        <div class="prose">
+        <div class="panel prose">
           <p>
             Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key
             verses of each chapter. Every study opens with its leading questions or key verses, each linked to a full explanation.

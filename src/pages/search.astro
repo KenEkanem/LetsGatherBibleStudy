@@ -1,9 +1,8 @@
 ---
 import Site from '../layouts/Site.astro';
-import SearchForm from '../components/SearchForm.astro';
-import StudyList from '../components/StudyList.astro';
+import StudyCard from '../components/StudyCard.astro';
 import { formatReference, parseReference } from '../lib/scripture.ts';
-import { searchByReference, searchByText, type Study } from '../lib/studies.ts';
+import { chapterLabel, SECTIONS, searchByReference, searchByText, type Study } from '../lib/studies.ts';
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 const parsed = parseReference(query);
@@ -21,28 +20,42 @@ if (parsed.ok) {
   results = searchByText(query);
   heading = `Studies mentioning “${query}”`;
 }
+
+const label = (study: Study) => (study.section === 'devotion' ? `${SECTIONS.devotion.name} · ${chapterLabel(study)}` : study.topic || SECTIONS.gathering.name);
+const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
 ---
 
 <Site title={query ? `Search: ${query}` : 'Search'} description="Search Bible studies by Scripture reference or by word." noindex={!!query}>
-  <header class="wrap wrap--narrow page-head">
-    <p class="eyebrow">Search</p>
-    <h1>Find a <em>study</em></h1>
-    <p class="lede">Search by Scripture reference, such as Genesis 1, Acts 19:13-20 or 1 Kings 19, or by a word or theme.</p>
-  </header>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">Search</p>
+      <h1>Find a <em>study</em></h1>
+      <p class="lede">Use the search bar above. Search by Scripture reference or by a word or theme.</p>
+      <div class="chips examples">
+        {
+          examples.map((example) => (
+            <a class="chip" href={`/search?q=${encodeURIComponent(example)}`}>
+              {example}
+            </a>
+          ))
+        }
+      </div>
+    </header>
 
-  <div class="wrap wrap--narrow">
-    <SearchForm value={query} />
-
-    <div class="results" aria-live="polite">
+    <div aria-live="polite">
       {problem && <p class="notice notice--error">{problem}</p>}
       {
         heading && (
           <>
-            <h2 class="eyebrow">
+            <h2 class="results-title">
               {heading}: {results.length} {results.length === 1 ? 'result' : 'results'}
             </h2>
             {results.length > 0 ? (
-              <StudyList studies={results} showSection headingLevel="h3" />
+              <div class="card-grid">
+                {results.map((study) => (
+                  <StudyCard study={study} label={label(study)} />
+                ))}
+              </div>
             ) : (
               <p class="empty">
                 {parsed.ok
@@ -59,11 +72,27 @@ if (parsed.ok) {
 </Site>
 
 <style>
-  .results {
-    margin-top: 2.5rem;
+  .examples {
+    margin-top: 1.25rem;
   }
 
-  .results h2 {
-    margin-bottom: 1rem;
+  .examples a {
+    background: var(--panel);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+  }
+
+  .examples a:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .results-title {
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    letter-spacing: 0;
+    margin: 0 0 1rem 0.25rem;
   }
 </style>

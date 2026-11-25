@@ -1,7 +1,9 @@
 ---
 import Site from '../../../layouts/Site.astro';
+import StudyCard from '../../../components/StudyCard.astro';
+import Icon from '../../../components/Icon.astro';
 import { getBook } from '../../../lib/bible.ts';
-import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../../lib/studies.ts';
+import { chapterLabel, devotionsByBook } from '../../../lib/studies.ts';
 
 const book = getBook(Astro.params.book ?? '');
 if (!book) return Astro.rewrite('/404');
@@ -9,26 +11,22 @@ const studies = devotionsByBook().find((g) => g.book === book.id)?.studies ?? []
 ---
 
 <Site title={`${book.name} | Devotionals`} description={`Let’s Gather Devotionals in ${book.name}, chapter by chapter.`}>
-  <header class="wrap wrap--narrow page-head">
-    <nav aria-label="Breadcrumb" class="crumbs"><a href="/devotionals">Devotionals</a></nav>
-    <p class="eyebrow">{book.testament === 'old' ? 'Old Testament' : 'New Testament'} · {book.chapters} {book.chapters === 1 ? 'chapter' : 'chapters'}</p>
-    <h1>{book.name}</h1>
-  </header>
-  <div class="wrap wrap--narrow">
+  <div class="wrap">
+    <div class="top">
+      <a class="round-button" href="/devotionals" aria-label="Back to Devotionals"><Icon name="arrow-left" size={18} /></a>
+      <nav aria-label="Breadcrumb" class="crumbs"><a href="/devotionals">Devotionals</a></nav>
+    </div>
+    <header class="page-head">
+      <p class="eyebrow">{book.testament === 'old' ? 'Old Testament' : 'New Testament'} · {book.chapters} {book.chapters === 1 ? 'chapter' : 'chapters'}</p>
+      <h1>{book.name}</h1>
+    </header>
     {
       studies.length > 0 ? (
-        <ol class="chapters">
+        <div class="card-grid">
           {studies.map((study) => (
-            <li>
-              <p class="eyebrow">{chapterLabel(study)}</p>
-              <h2>
-                <a href={studyPath(study)}>{study.title}</a>
-              </h2>
-              {study.summary && <p class="summary">{study.summary}</p>}
-              {keyVerses(study).length > 0 && <p class="verses">Key verses: {keyVerses(study).join(' · ')}</p>}
-            </li>
+            <StudyCard study={study} label={chapterLabel(study)} headingLevel="h2" />
           ))}
-        </ol>
+        </div>
       ) : (
         <p class="empty">
           There are no devotionals in {book.name} yet. <a href="/devotionals">See the books with devotionals</a>.
@@ -39,47 +37,15 @@ const studies = devotionsByBook().find((g) => g.book === book.id)?.studies ?? []
 </Site>
 
 <style>
-  .chapters {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 1.5rem;
   }
 
-  .chapters li {
-    padding-block: 1.75rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .chapters li:last-child {
-    border-bottom: 1px solid var(--rule);
-  }
-
-  h2 {
-    font-size: clamp(1.5rem, 3vw, 1.9rem);
-    margin-top: 0.4rem;
-  }
-
-  h2 a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  h2 a:hover {
-    color: var(--link);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-  }
-
-  .summary {
-    font-family: var(--serif);
-    font-size: 1.1rem;
-    color: var(--ink-soft);
-    margin-top: 0.5rem;
-  }
-
-  .verses {
-    font-size: 0.875rem;
-    color: var(--muted);
-    margin-top: 0.6rem;
+  .top .round-button:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 </style>

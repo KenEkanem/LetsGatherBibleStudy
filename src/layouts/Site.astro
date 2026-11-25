@@ -1,7 +1,9 @@
 ---
 import { Font } from 'astro:assets';
-import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import type { NavGroup } from '../components/icons.ts';
 import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -11,9 +13,33 @@ interface Props {
 }
 
 const SITE_NAME = 'Let’s Gather Bible Study';
-const { title, description = 'Bible studies with leading questions and answers, organised by topic and by book of the Bible.', noindex = false } = Astro.props;
+const { title, description = 'In-depth Bible commentaries by topic, and devotionals that work through the Bible chapter by chapter.', noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice(0, 120) : '';
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+
+const groups: NavGroup[] = (
+  [
+  {
+    label: 'Read',
+    links: [
+      { href: '/', label: 'Home', icon: 'home' },
+      { href: '/lets-gather', label: 'Let’s Gather', icon: 'topics' },
+      { href: '/devotionals', label: 'Devotionals', icon: 'book' },
+    ],
+  },
+  {
+    label: 'More',
+    links: [
+      { href: '/search', label: 'Search', icon: 'search' },
+      { href: '/about', label: 'About', icon: 'info' },
+      { href: '/contact', label: 'Contact', icon: 'mail' },
+    ],
+  },
+  ] satisfies NavGroup[]
+).map((group) => ({ ...group, links: group.links.map((link) => ({ ...link, current: isCurrent(link.href) })) }));
 ---
 
 <!doctype html>
@@ -30,15 +56,127 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <Font cssVariable="--font-serif" preload={[{ style: 'normal' }]} />
+    <Font cssVariable="--font-display" preload={[{ style: 'normal' }]} />
     <Font cssVariable="--font-sans" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header />
-    <main id="main">
-      <slot />
-    </main>
-    <Footer />
+    <div class="shell">
+      <Sidebar home="/" label="Main" tag="Bible Study" groups={groups}>
+        <div class="prayer">
+          <span class="round-button round-button--dark"><Icon name="heart" size={18} /></span>
+          <p class="prayer-title">Need prayer?</p>
+          <p class="prayer-text">Share a request in confidence.</p>
+          <a class="button button--quiet" href="/contact?type=prayer">Send a prayer request</a>
+        </div>
+      </Sidebar>
+
+      <div class="content">
+        <div class="topbar">
+          <form class="search" action="/search" method="get" role="search">
+            <Icon name="search" size={18} />
+            <label for="search-q" class="visually-hidden">Scripture reference or word</label>
+            <input id="search-q" type="search" name="q" value={query} placeholder="Search a passage, e.g. Genesis 1:26, or a word" maxlength="120" autocomplete="off" />
+            <kbd aria-hidden="true">/</kbd>
+            <button class="button" type="submit">Search</button>
+          </form>
+        </div>
+        <main id="main">
+          <slot />
+        </main>
+        <Footer />
+      </div>
+    </div>
+
+    <script>
+      // "/" jumps to the search field, as in most reading apps.
+      document.addEventListener('keydown', (event) => {
+        const target = event.target as HTMLElement;
+        if (event.key !== '/' || target.closest('input, textarea, select, [contenteditable]')) return;
+        event.preventDefault();
+        document.getElementById('search-q')?.focus();
+      });
+    </script>
   </body>
 </html>
+
+<style>
+  .prayer {
+    padding: 1.1rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(150deg, var(--gold-soft), #fff 70%);
+    box-shadow: var(--shadow-card);
+  }
+
+  .prayer-title {
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+
+  .prayer-text {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    margin-top: 0.15rem;
+  }
+
+  .prayer .button {
+    width: 100%;
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+    padding: 0.55rem 1rem;
+  }
+
+  .topbar {
+    margin-bottom: 0.5rem;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 44rem;
+    padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+    border-radius: var(--pill);
+    background: var(--panel);
+    box-shadow: var(--shadow-card);
+    color: var(--muted);
+  }
+
+  .search:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .search input {
+    margin: 0;
+    padding: 0.5rem 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .search input:focus {
+    background: transparent;
+  }
+
+  kbd {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 0.5rem;
+    background: var(--panel-soft);
+    color: var(--muted);
+  }
+
+  .search .button {
+    padding: 0.55rem 1.1rem;
+  }
+
+  @media (max-width: 40rem) {
+    kbd {
+      display: none;
+    }
+  }
+</style>
