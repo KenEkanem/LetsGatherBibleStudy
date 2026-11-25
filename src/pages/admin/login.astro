@@ -1,0 +1,87 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { authenticate, createSession, loginLimiter, SESSION_COOKIE } from '../../lib/auth.ts';
+
+const requested = Astro.url.searchParams.get('next') ?? '';
+const next = /^\/admin(\/[\w\-/]*)?$/.test(requested) ? requested : '/admin';
+
+if (Astro.locals.user) return Astro.redirect(next);
+
+let error = '';
+let email = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  email = String(form.get('email') ?? '').slice(0, 200);
+  const password = String(form.get('password') ?? '').slice(0, 200);
+  const key = Astro.clientAddress;
+
+  if (loginLimiter.blocked(key)) {
+    error = 'Too many unsuccessful attempts. Please wait 15 minutes and try again.';
+  } else {
+    const user = authenticate(email, password);
+    if (user) {
+      const session = createSession(user.id);
+      Astro.cookies.set(SESSION_COOKIE, session.token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: import.meta.env.PROD,
+        path: '/',
+        expires: session.expires,
+      });
+      return Astro.redirect(next, 303);
+    }
+    loginLimiter.hit(key);
+    error = 'The email or password is not correct.';
+  }
+}
+---
+
+<Admin title="Sign in">
+  <div class="login">
+    <p class="eyebrow">Let’s Gather Bible Study</p>
+    <h1>Sign in</h1>
+    <form method="post">
+      {
+        error && (
+          <p class="notice notice--error" role="alert">
+            {error}
+          </p>
+        )
+      }
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required value={email} />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="button" type="submit">Sign in</button>
+    </form>
+    <p class="back"><a href="/">Back to the website</a></p>
+  </div>
+</Admin>
+
+<style>
+  .login {
+    max-width: 24rem;
+    margin: 8vh auto 0;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    margin: 0.5rem 0 2rem;
+  }
+
+  .button {
+    margin-top: 1.75rem;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .back {
+    margin-top: 2rem;
+    font-size: 0.9rem;
+  }
+</style>

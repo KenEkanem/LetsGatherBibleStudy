@@ -1,0 +1,81 @@
+---
+import TextField from './TextField.astro';
+import type { Question } from '../../lib/studies.ts';
+
+interface Props {
+  p: number;
+  q: number;
+  question: Question;
+  errors: Record<string, string>;
+}
+
+const { p, q, question, errors } = Astro.props;
+const name = (field: string) => `parts[${p}][questions][${q}][${field}]`;
+const id = (field: string) => `p${p}-q${q}-${field}`;
+---
+
+<li class="question" data-question>
+  <div class="question-head">
+    <h4 data-question-label>Question {q + 1}</h4>
+    <div class="question-tools">
+      <button type="button" data-move="up">Move up</button>
+      <button type="button" data-move="down">Move down</button>
+      <button type="button" data-remove="question">Remove</button>
+    </div>
+  </div>
+  <TextField label="Question" name={name('question')} id={id('question')} value={question.question} rows={2} error={errors[`parts.${p}.questions.${q}.question`]} />
+  <TextField
+    label="Answer"
+    name={name('answer')}
+    id={id('answer')}
+    value={question.answer}
+    rows={10}
+    formatted
+    hint="Leave empty for a reflection question. It will be shown without a link."
+    error={errors[`parts.${p}.questions.${q}.answer`]}
+  />
+</li>
+
+<style>
+  .question {
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .question-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+  }
+
+  h4 {
+    font-size: 1.2rem;
+  }
+
+  .question-tools {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .question-tools button {
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--link);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .question-tools [data-remove] {
+    color: var(--error);
+  }
+
+  .question :global(.field) {
+    margin-top: 1rem;
+  }
+</style>

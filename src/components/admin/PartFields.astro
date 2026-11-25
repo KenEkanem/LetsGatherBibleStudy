@@ -1,0 +1,104 @@
+---
+import TextField from './TextField.astro';
+import QuestionFields from './QuestionFields.astro';
+import type { Part } from '../../lib/studies.ts';
+
+interface Props {
+  p: number;
+  part: Part;
+  errors: Record<string, string>;
+}
+
+const { p, part, errors } = Astro.props;
+const name = (field: string) => `parts[${p}][${field}]`;
+const id = (field: string) => `p${p}-${field}`;
+const titleError = errors[`parts.${p}.title`];
+// Always offer one question to fill in. Questions left empty are dropped when saving.
+const questions = part.questions.length ? part.questions : [{ question: '', answer: '' }];
+---
+
+<fieldset class="part" data-part>
+  <div class="part-head">
+    <legend data-part-label>Part {p + 1}</legend>
+    <button type="button" class="remove-part" data-remove="part">Remove this part</button>
+  </div>
+
+  <div class="field">
+    <label for={id('title')}>Part title</label>
+    <p class="hint" id={`${id('title')}-hint`}>Optional. Leave empty when the study has only one part.</p>
+    <input
+      type="text"
+      id={id('title')}
+      name={name('title')}
+      value={part.title}
+      maxlength="200"
+      aria-describedby={`${id('title')}-hint${titleError ? ` ${id('title')}-error` : ''}`}
+      aria-invalid={titleError ? 'true' : undefined}
+    />
+    {titleError && <p class="field-error" id={`${id('title')}-error`}>{titleError}</p>}
+  </div>
+  <TextField label="Main Scripture" name={name('scripture')} id={id('scripture')} value={part.scripture} rows={2} hint="Shown as written, for example Acts 19:13-20." error={errors[`parts.${p}.scripture`]} />
+
+  <details open={!!(part.intro || part.context)}>
+    <summary>Introduction and notes for this part</summary>
+    <TextField label="Introduction to this part" name={name('intro')} id={id('intro')} value={part.intro} formatted hint="Shown before the questions." />
+    <TextField label="Notes before the answers" name={name('context')} id={id('context')} value={part.context} formatted hint="Shown after the questions and before the first answer, for example historical background." />
+  </details>
+
+  <ol class="questions" data-questions>
+    {questions.map((question, q) => <QuestionFields p={p} q={q} question={question} errors={errors} />)}
+  </ol>
+  <button type="button" class="button button--quiet" data-add="question">Add a question</button>
+</fieldset>
+
+<style>
+  .part {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    background: #fff;
+    border: 1px solid var(--rule);
+  }
+
+  .part-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+  }
+
+  legend {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-weight: 400;
+    float: left;
+  }
+
+  .remove-part {
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--error);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  details {
+    margin-top: 1.5rem;
+  }
+
+  summary {
+    cursor: pointer;
+    color: var(--link);
+  }
+
+  .questions {
+    list-style: none;
+    margin: 1.5rem 0 1rem;
+    padding: 0;
+  }
+</style>

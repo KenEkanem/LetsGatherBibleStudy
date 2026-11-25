@@ -1,0 +1,184 @@
+---
+import Admin from '../../../../layouts/Admin.astro';
+import StudyForm from '../../../../components/admin/StudyForm.astro';
+import { parseStudyForm } from '../../../../lib/forms.ts';
+import { formatSize, listDocuments, MAX_UPLOAD_BYTES } from '../../../../lib/documents.ts';
+import { formatReference } from '../../../../lib/scripture.ts';
+import { getStudy, publishStudy, studyPath, unpublishStudy, updateStudy, type StudyInput } from '../../../../lib/studies.ts';
+import { formatDate } from '../../../../lib/text.ts';
+
+const id = Number(Astro.params.id);
+const study = getStudy(id);
+if (!study) return Astro.rewrite('/404');
+
+let values: StudyInput = { ...study, references: study.references.map(formatReference) };
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const intent = String(form.get('intent') ?? 'save');
+  values = parseStudyForm(form);
+
+  if (intent === 'unpublish') unpublishStudy(id);
+  ({ errors } = updateStudy(id, values));
+  if (!Object.keys(errors).length && intent === 'publish') ({ errors } = publishStudy(id));
+
+  if (!Object.keys(errors).length) {
+    if (intent === 'preview') return Astro.redirect(`/admin/studies/${id}/preview`, 303);
+    const notice = intent === 'publish' ? 'published' : intent === 'unpublish' ? 'unpublished' : 'saved';
+    return Astro.redirect(`/admin/studies/${id}?notice=${notice}`, 303);
+  }
+}
+
+const current = getStudy(id)!;
+const documents = listDocuments(id);
+const uploadError = Astro.url.searchParams.get('upload-error');
+---
+
+<Admin title={`Edit: ${current.title}`}>
+  <p class="crumbs"><a href="/admin">Studies</a></p>
+  <div class="status-line">
+    <span class:list={['badge', { live: current.status === 'published' }]}>{current.status === 'published' ? 'Published' : 'Draft'}</span>
+    {current.status === 'published' && current.publishedAt && <span>since {formatDate(current.publishedAt)}</span>}
+    {
+      current.status === 'published' && (
+        <a href={studyPath(current)} target="_blank" rel="noopener">
+          View on the website
+        </a>
+      )
+    }
+    <a href={`/admin/studies/${id}/preview`}>Preview</a>
+  </div>
+  <h1>{current.title}</h1>
+
+  <StudyForm values={values} status={current.status} errors={errors} />
+
+  <section class="documents" aria-labelledby="documents-title">
+    <h2 id="documents-title">Documents</h2>
+    <p class="hint">Shown at the bottom of the study so visitors can download the full study. Word documents (.docx) and PDFs up to {formatSize(MAX_UPLOAD_BYTES)}.</p>
+    {
+      uploadError && (
+        <p class="notice notice--error" role="alert">
+          {uploadError}
+        </p>
+      )
+    }
+    {
+      documents.length > 0 && (
+        <ul>
+          {documents.map((doc) => (
+            <li>
+              <a href={`/files/${doc.id}/${encodeURIComponent(doc.name)}`}>{doc.name}</a>
+              <span class="hint">{formatSize(doc.size)}</span>
+              <form method="post" action={`/admin/studies/${id}/documents`}>
+                <input type="hidden" name="document" value={doc.id} />
+                <button type="submit" name="intent" value="remove" class="link-button">
+                  Remove
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <form method="post" action={`/admin/studies/${id}/documents`} enctype="multipart/form-data" class="upload">
+      <label for="upload">Add a document</label>
+      <input id="upload" name="file" type="file" accept=".docx,.pdf" required />
+      <button class="button button--quiet" type="submit" name="intent" value="upload">Upload</button>
+    </form>
+  </section>
+
+  <section class="danger" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete this study</h2>
+    <p class="hint">Removes the study and its documents from the website for good. To hide it for now, unpublish it instead.</p>
+    <a class="button button--quiet" href={`/admin/studies/${id}/delete`}>Delete study…</a>
+  </section>
+</Admin>
+
+<style>
+  .status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .badge.live {
+    color: var(--success);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    margin-top: 0.5rem;
+  }
+
+  .documents,
+  .danger {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--ink);
+  }
+
+  .documents h2,
+  .danger h2 {
+    font-size: 1.6rem;
+  }
+
+  .documents ul {
+    list-style: none;
+    padding: 0;
+    margin: 1.25rem 0 0;
+  }
+
+  .documents li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .documents li .hint {
+    margin: 0;
+  }
+
+  .link-button {
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--error);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .upload {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .upload label {
+    width: 100%;
+  }
+
+  .danger .button {
+    margin-top: 1rem;
+    color: var(--error);
+    border-color: var(--error);
+  }
+</style>

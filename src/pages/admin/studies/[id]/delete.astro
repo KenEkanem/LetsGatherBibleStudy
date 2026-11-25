@@ -1,0 +1,48 @@
+---
+import Admin from '../../../../layouts/Admin.astro';
+import { listDocuments, removeFiles } from '../../../../lib/documents.ts';
+import { deleteStudy, getStudy } from '../../../../lib/studies.ts';
+
+const id = Number(Astro.params.id);
+const study = getStudy(id);
+if (!study) return Astro.rewrite('/404');
+
+if (Astro.request.method === 'POST') {
+  removeFiles(deleteStudy(id));
+  return Astro.redirect('/admin?notice=deleted', 303);
+}
+
+const documents = listDocuments(id);
+---
+
+<Admin title={`Delete: ${study.title}`}>
+  <p class="crumbs"><a href={`/admin/studies/${id}`}>Back to the study</a></p>
+  <h1>Delete “{study.title}”?</h1>
+  <p class="warning">
+    The study{documents.length > 0 && ` and its ${documents.length === 1 ? 'document' : `${documents.length} documents`}`} will be removed permanently. This cannot be undone.
+    {study.status === 'published' && ' It is currently published, so it will also disappear from the website.'}
+  </p>
+  <p class="hint">If you only want to hide it for now, go back and choose Unpublish instead.</p>
+  <form method="post" class="actions">
+    <button class="button button--danger" type="submit">Delete permanently</button>
+    <a class="button button--quiet" href={`/admin/studies/${id}`}>Keep the study</a>
+  </form>
+</Admin>
+
+<style>
+  h1 {
+    font-size: 2.25rem;
+  }
+
+  .warning {
+    margin-top: 1.5rem;
+    font-size: 1.1rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+</style>

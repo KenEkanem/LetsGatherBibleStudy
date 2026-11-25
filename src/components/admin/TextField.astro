@@ -1,0 +1,67 @@
+---
+interface Props {
+  label: string;
+  name: string;
+  id: string;
+  value: string;
+  rows?: number;
+  hint?: string;
+  error?: string;
+  formatted?: boolean;
+}
+
+const { label, name, id, value, rows = 6, hint, error, formatted = false } = Astro.props;
+const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+---
+
+<div class="field text-field">
+  <label for={id}>{label}</label>
+  {hint && <p class="hint" id={`${id}-hint`}>{hint}</p>}
+  {
+    formatted && (
+      <div class="toolbar" role="toolbar" aria-label={`Formatting for ${label}`}>
+        <button type="button" data-md="bold" aria-label="Bold">
+          <strong>B</strong>
+        </button>
+        <button type="button" data-md="italic" aria-label="Italic">
+          <em>I</em>
+        </button>
+        <button type="button" data-md="heading">Heading</button>
+        <button type="button" data-md="bullets">• List</button>
+        <button type="button" data-md="numbers">1. List</button>
+        <button type="button" data-md="quote">Quote</button>
+        <button type="button" data-md="link">Link</button>
+      </div>
+    )
+  }
+  <textarea id={id} name={name} rows={rows} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy}>{value}</textarea>
+  {error && <p class="field-error" id={`${id}-error`}>{error}</p>}
+</div>
+
+<style>
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .toolbar button {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.25rem 0.6rem;
+    background: var(--paper-deep);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .toolbar button:hover {
+    border-color: var(--muted);
+  }
+
+  .toolbar + textarea {
+    margin-top: 0.25rem;
+  }
+</style>

@@ -1,0 +1,88 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import TextField from '../../components/admin/TextField.astro';
+import { getSettings, saveSettings, validateSettings, type SiteSettings } from '../../lib/site.ts';
+
+let values = getSettings();
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const text = (name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
+  values = { homeIntro: text('homeIntro'), about: text('about'), gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
+  errors = validateSettings(values);
+  if (!Object.keys(errors).length) {
+    saveSettings(values);
+    return Astro.redirect('/admin/settings?notice=settings', 303);
+  }
+}
+---
+
+<Admin title="Site details">
+  <h1>Site details</h1>
+  <p class="hint">Contact details, social links and the text on the home and About pages.</p>
+
+  <form method="post" class="settings" novalidate>
+    {
+      Object.keys(errors).length > 0 && (
+        <p class="notice notice--error" role="alert">
+          Please check the highlighted fields.
+        </p>
+      )
+    }
+    <h2>Contact</h2>
+    <div class="field">
+      <label for="gatherEmail">Let’s Gather email</label>
+      <p class="hint" id="gatherEmail-hint">Shown on the contact page and in the footer. Contact form messages are sent here when email sending is set up.</p>
+      <input id="gatherEmail" name="gatherEmail" type="email" value={values.gatherEmail} aria-describedby={errors.gatherEmail ? 'gatherEmail-hint gatherEmail-error' : 'gatherEmail-hint'} aria-invalid={errors.gatherEmail ? 'true' : undefined} />
+      {errors.gatherEmail && <p class="field-error" id="gatherEmail-error">{errors.gatherEmail}</p>}
+    </div>
+    <div class="field">
+      <label for="prayerEmail">Prayer request email</label>
+      <p class="hint" id="prayerEmail-hint">Prayer requests from the contact form are sent here.</p>
+      <input id="prayerEmail" name="prayerEmail" type="email" value={values.prayerEmail} aria-describedby={errors.prayerEmail ? 'prayerEmail-hint prayerEmail-error' : 'prayerEmail-hint'} aria-invalid={errors.prayerEmail ? 'true' : undefined} />
+      {errors.prayerEmail && <p class="field-error" id="prayerEmail-error">{errors.prayerEmail}</p>}
+    </div>
+    <TextField
+      label="Social media links"
+      name="socials"
+      id="socials"
+      value={values.socials}
+      rows={4}
+      hint="One full web address per line, for example https://www.instagram.com/yourname. The platform name is added automatically."
+      error={errors.socials}
+    />
+
+    <h2>Pages</h2>
+    <TextField label="Home page introduction" name="homeIntro" id="homeIntro" value={values.homeIntro} rows={4} hint="Plain text under the main heading. Leave empty to use the standard introduction." error={errors.homeIntro} />
+    <TextField label="About page" name="about" id="about" value={values.about} rows={14} formatted hint="Leave empty to show a short standard description." error={errors.about} />
+
+    <button class="button" type="submit">Save site details</button>
+  </form>
+</Admin>
+
+<style>
+  h1 {
+    font-size: 2.5rem;
+  }
+
+  .settings h2 {
+    font-size: 1.6rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .settings h2 + .field,
+  .settings h2 + .text-field {
+    margin-top: 1rem;
+  }
+
+  .settings .button {
+    margin-top: 2.5rem;
+  }
+</style>
+
+<script>
+  import '../../scripts/formatting.ts';
+</script>

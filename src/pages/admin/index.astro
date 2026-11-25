@@ -1,0 +1,184 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { formatReference } from '../../lib/scripture.ts';
+import { listStudies, questionCount, SECTIONS, studyPath, type Section } from '../../lib/studies.ts';
+import { formatDate } from '../../lib/text.ts';
+
+const sectionParam = Astro.url.searchParams.get('section');
+const section = sectionParam === 'gathering' || sectionParam === 'devotion' ? (sectionParam as Section) : undefined;
+const studies = listStudies({ section });
+const filters = [
+  { href: '/admin', label: 'All studies', active: !section },
+  { href: '/admin?section=gathering', label: SECTIONS.gathering.name, active: section === 'gathering' },
+  { href: '/admin?section=devotion', label: SECTIONS.devotion.name, active: section === 'devotion' },
+];
+---
+
+<Admin title="Studies" wide>
+  <div class="top">
+    <h1>Studies</h1>
+    <a class="button" href="/admin/studies/new">Add a study</a>
+  </div>
+
+  <nav class="filters" aria-label="Filter studies">
+    {
+      filters.map((filter) => (
+        <a href={filter.href} aria-current={filter.active ? 'page' : undefined}>
+          {filter.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  {
+    studies.length === 0 ? (
+      <p class="empty">
+        No studies yet. <a href="/admin/studies/new">Add the first one</a>, either by uploading a Word document or by typing it in.
+      </p>
+    ) : (
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Study</th>
+            <th scope="col">Section</th>
+            <th scope="col">Status</th>
+            <th scope="col">Last changed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {studies.map((study) => (
+            <tr>
+              <td>
+                <a class="title" href={`/admin/studies/${study.id}`}>
+                  {study.title}
+                </a>
+                <span class="detail">
+                  {[study.references[0] && formatReference(study.references[0]), `${questionCount(study)} questions`].filter(Boolean).join(' · ')}
+                </span>
+              </td>
+              <td>{SECTIONS[study.section].name}</td>
+              <td>
+                {study.status === 'published' ? (
+                  <a class="status status--live" href={studyPath(study)} target="_blank" rel="noopener">
+                    Published
+                  </a>
+                ) : (
+                  <span class="status">Draft</span>
+                )}
+              </td>
+              <td>{formatDate(study.updatedAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+</Admin>
+
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 2rem 0 1rem;
+    font-size: 0.95rem;
+  }
+
+  .filters a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid transparent;
+  }
+
+  .filters a[aria-current='page'] {
+    color: var(--ink);
+    border-bottom-color: var(--gold);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  td {
+    padding: 1rem 1rem 1rem 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    font-size: 0.95rem;
+  }
+
+  .title {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    color: var(--ink);
+  }
+
+  .detail {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
+  }
+
+  .status {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .status--live {
+    color: var(--success);
+    font-weight: 500;
+  }
+
+  @media (max-width: 40rem) {
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: block;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    td {
+      display: inline;
+      padding: 0;
+      border: 0;
+    }
+
+    td:first-child {
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    td + td:not(:nth-child(2))::before {
+      content: ' · ';
+      color: var(--muted);
+    }
+  }
+</style>
