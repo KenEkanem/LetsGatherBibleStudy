@@ -15,7 +15,8 @@
     "test": "vitest run",
     "admin": "node scripts/admin-user.ts",
     "start": "node dist/server/entry.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "backup": "node scripts/backup.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",

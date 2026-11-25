@@ -2,14 +2,19 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import node from '@astrojs/node';
 
+// The public address, e.g. https://letsgatherbiblestudy.com. Behind a reverse proxy this lets Astro trust
+// X-Forwarded-Proto/Host/For from that domain, so form origin checks and per-visitor rate limits work.
+const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
+
 export default defineConfig({
-  site: process.env.SITE_URL || 'http://localhost:4321',
+  site: site?.origin ?? 'http://localhost:4321',
   output: 'server',
   adapter: node({ mode: 'standalone', bodySizeLimit: 20 * 1024 * 1024 }),
   trailingSlash: 'never',
   markdown: { syntaxHighlight: false },
   security: {
     checkOrigin: true,
+    allowedDomains: site ? [{ hostname: site.hostname, protocol: site.protocol.slice(0, -1) }] : [],
     csp: {
       directives: [
         "default-src 'self'",
