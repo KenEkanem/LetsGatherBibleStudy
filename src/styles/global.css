@@ -1,8 +1,8 @@
 :root {
-  /* Surfaces: a frosted shell floating over the night-sky cover, holding white cards. */
+  /* Surfaces: a warm canvas with a soft sidebar panel and white cards. */
   --backdrop: #141a26;
-  --shell: rgb(247 243 237 / 0.97);
-  --sidebar: rgb(236 230 221 / 0.7);
+  --canvas: #f4f1ec;
+  --sidebar: #ebe5dc;
   --panel: #ffffff;
   --panel-soft: #f5f1eb;
   --line: #e9e2d8;
@@ -23,14 +23,14 @@
   --success: #2f6a35;
 
   --display: var(--font-display), Georgia, serif;
-  --sans: var(--font-sans), system-ui, sans-serif;
+  /* Fluent's type ramp font: Segoe UI Variable on Windows, the system font elsewhere. */
+  --sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
 
   --radius-xl: 30px;
   --radius-lg: 22px;
   --radius-md: 14px;
   --pill: 999px;
   --shadow-card: 0 1px 2px rgb(29 27 24 / 0.04), 0 10px 30px -14px rgb(29 27 24 / 0.16);
-  --shadow-shell: 0 40px 80px -30px rgb(0 0 0 / 0.55);
 
   --measure: 42rem;
   --gutter: clamp(1rem, 3vw, 2rem);
@@ -56,7 +56,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--backdrop) url('/images/cover-1536.webp') center / cover fixed no-repeat;
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 1rem;
@@ -132,40 +132,31 @@ a {
   white-space: nowrap;
 }
 
-/* App shell: sidebar and content side by side inside one rounded frame. */
+/* App shell: a collapsible sidebar beside the page content. */
 .shell {
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  min-height: calc(100vh - 2.5rem);
-  margin: 1.25rem;
-  background: var(--shell);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-shell);
-  /* No backdrop blur here: on long pages the frame is too tall for the browser to blur and it stops painting. */
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100vh;
 }
 
 .content {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1.25rem var(--gutter) 1.5rem;
+  padding: 0.75rem clamp(1rem, 3vw, 2.25rem) 1.5rem;
 }
 
 .content > main {
   flex: 1;
 }
 
-@media (max-width: 60rem) {
-  body {
-    background-attachment: scroll;
-  }
-
+@media (max-width: 48rem) {
   .shell {
     display: block;
-    margin: 0;
-    min-height: 100vh;
-    border-radius: 0;
-    box-shadow: none;
+  }
+
+  .content {
+    padding-top: 0.5rem;
   }
 }
 

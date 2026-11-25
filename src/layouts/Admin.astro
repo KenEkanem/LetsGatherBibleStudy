@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets';
 import Sidebar from '../components/Sidebar.astro';
 import Icon from '../components/Icon.astro';
+import SidebarState from '../components/SidebarState.astro';
 import type { NavGroup } from '../components/icons.ts';
 import { unreadCount } from '../lib/messages.ts';
 import '../styles/global.css';
@@ -63,7 +64,7 @@ const groups: NavGroup[] = user
     <title>{title} | Admin | Let’s Gather Bible Study</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-display" />
-    <Font cssVariable="--font-sans" />
+    <SidebarState />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

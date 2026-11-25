@@ -12,91 +12,133 @@ interface Props {
 const { home, label, tag, groups } = Astro.props;
 ---
 
-<aside class="sidebar">
+<div class="mobile-bar">
+  <a class="brand" href={home}>
+    <span class="mark"><Icon name="mark" size={32} /></span>
+    <span>Let’s Gather</span>
+  </a>
+  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar">
+    <Icon name="menu" />
+    Menu
+  </button>
+</div>
+
+<aside class="sidebar" id="sidebar">
   <div class="top">
-    <a class="brand" href={home}>
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.5"></circle>
-        <circle cx="21" cy="11" r="6.5"></circle>
-        <circle cx="11" cy="21" r="6.5"></circle>
-        <circle cx="21" cy="21" r="6.5"></circle>
-      </svg>
-      <span>Let’s Gather{tag && <small> {tag}</small>}</span>
+    <a class="brand" href={home} title="Let’s Gather">
+      <span class="mark"><Icon name="mark" size={32} /></span>
+      <span class="label">Let’s Gather{tag && <small> {tag}</small>}</span>
     </a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav">
-      <Icon name="menu" />
-      Menu
+    <button class="collapse-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+      <span class="when-expanded"><Icon name="collapse" /></span>
+      <span class="when-collapsed"><Icon name="expand" /></span>
+    </button>
+    <button class="drawer-close" type="button" aria-controls="sidebar" aria-label="Close menu">
+      <Icon name="close" />
     </button>
   </div>
 
-  <div class="collapsible" id="sidebar-nav">
-    <nav aria-label={label}>
-      {
-        groups.map((group) => (
-          <div class="group">
-            <p class="group-label">{group.label}</p>
-            <ul>
-              {group.links.map((link) => (
-                <li>
-                  <a href={link.href} aria-current={link.current ? 'page' : undefined}>
-                    <Icon name={link.icon} />
-                    <span>{link.label}</span>
-                    {link.badge ? (
-                      <span class="badge" aria-label={`${link.badge} new`}>
-                        {link.badge}
-                      </span>
-                    ) : null}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </nav>
-    <div class="bottom"><slot /></div>
-  </div>
+  <nav aria-label={label}>
+    {
+      groups.map((group) => (
+        <div class="group">
+          <p class="group-label">{group.label}</p>
+          <ul>
+            {group.links.map((link) => (
+              <li>
+                <a href={link.href} aria-current={link.current ? 'page' : undefined} title={link.label}>
+                  <Icon name={link.icon} />
+                  <span class="label">{link.label}</span>
+                  {link.badge ? (
+                    <span class="badge" aria-label={`${link.badge} new`}>
+                      {link.badge}
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </nav>
+  <div class="bottom"><slot /></div>
 </aside>
+<div class="drawer-backdrop" data-close-drawer></div>
 
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
-  const panel = document.getElementById('sidebar-nav');
-  toggle?.addEventListener('click', () => {
-    const open = toggle.getAttribute('aria-expanded') !== 'true';
-    toggle.setAttribute('aria-expanded', String(open));
-    panel?.classList.toggle('open', open);
+  const root = document.documentElement;
+  const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const collapse = document.querySelector<HTMLButtonElement>('.collapse-toggle');
+
+  // Collapse to an icon rail, remembering the choice for this visitor.
+  const showCollapseState = () => {
+    const collapsed = root.dataset.sidebar === 'collapsed';
+    const text = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    collapse?.setAttribute('aria-label', text);
+    collapse?.setAttribute('title', text);
+    collapse?.setAttribute('aria-expanded', String(!collapsed));
+  };
+  collapse?.addEventListener('click', () => {
+    root.dataset.sidebar = root.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
+    try {
+      localStorage.setItem('lg-sidebar', root.dataset.sidebar);
+    } catch {
+      // Storage can be unavailable, e.g. in private windows. The toggle still works on this page.
+    }
+    showCollapseState();
+  });
+  showCollapseState();
+
+  // Phones: the sidebar opens as a drawer over the page.
+  const setDrawer = (open: boolean) => {
+    root.toggleAttribute('data-drawer', open);
+    menu?.setAttribute('aria-expanded', String(open));
+    if (open) document.querySelector<HTMLElement>('#sidebar nav a')?.focus();
+    else menu?.focus();
+  };
+  menu?.addEventListener('click', () => setDrawer(!root.hasAttribute('data-drawer')));
+  document.querySelector('.drawer-close')?.addEventListener('click', () => setDrawer(false));
+  document.querySelector('[data-close-drawer]')?.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && root.hasAttribute('data-drawer')) setDrawer(false);
   });
 </script>
 
 <style>
   .sidebar {
+    width: 16.5rem;
     position: sticky;
-    top: 1.25rem;
+    top: 0.75rem;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 2.5rem);
-    padding: 1.5rem 1rem 1rem;
+    height: calc(100vh - 1.5rem);
+    margin: 0.75rem 0 0.75rem 0.75rem;
+    padding: 1.25rem 0.85rem 0.85rem;
     background: var(--sidebar);
-    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-    border-right: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
   }
 
   .top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 0.5rem;
+    gap: 0.5rem;
+    padding: 0 0.35rem;
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    min-width: 0;
     color: var(--ink);
     text-decoration: none;
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
 
   .brand small {
@@ -108,39 +150,60 @@ const { home, label, tag, groups } = Astro.props;
   }
 
   .mark {
-    width: 2rem;
-    height: 2rem;
-    fill: var(--ink);
+    display: inline-flex;
+    flex: none;
+    color: var(--ink);
   }
 
-  .mark circle:nth-child(4) {
-    fill: var(--gold);
+  .collapse-toggle,
+  .drawer-close,
+  .menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    font: inherit;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-md);
+    cursor: pointer;
   }
 
-  .collapsible {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    margin-top: 2rem;
+  .collapse-toggle,
+  .drawer-close {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .collapse-toggle:hover,
+  .drawer-close:hover {
+    background: rgb(255 255 255 / 0.7);
+    color: var(--ink);
+  }
+
+  .when-collapsed,
+  .drawer-close {
+    display: none;
   }
 
   nav {
     flex: 1;
+    margin-top: 1.75rem;
     overflow-y: auto;
   }
 
   .group + .group {
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
     border-top: 1px solid var(--line);
   }
 
   .group-label {
     padding: 0 0.75rem;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.35rem;
     font-size: 0.8125rem;
     color: var(--muted);
+    white-space: nowrap;
   }
 
   ul {
@@ -150,6 +213,7 @@ const { home, label, tag, groups } = Astro.props;
   }
 
   nav a {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -159,10 +223,15 @@ const { home, label, tag, groups } = Astro.props;
     text-decoration: none;
     font-weight: 500;
     font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  nav a :global(svg) {
+    flex: none;
   }
 
   nav a:hover {
-    background: rgb(255 255 255 / 0.55);
+    background: rgb(255 255 255 / 0.6);
     color: var(--ink);
   }
 
@@ -188,46 +257,144 @@ const { home, label, tag, groups } = Astro.props;
     margin-top: 1rem;
   }
 
-  .menu-toggle {
-    display: none;
-    align-items: center;
-    gap: 0.4rem;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 0.45rem 0.9rem;
-    border-radius: var(--pill);
-    border: 1px solid var(--line-strong);
-    background: var(--panel);
-    color: var(--ink);
-    cursor: pointer;
+  /* Collapsed rail: icons only. Labels stay in the page for screen readers. */
+  :global(html[data-sidebar='collapsed']) .sidebar {
+    width: 4.5rem;
+    padding-inline: 0.6rem;
   }
 
-  @media (max-width: 60rem) {
-    .sidebar {
-      position: static;
-      height: auto;
-      padding: 1rem;
-      border-radius: 0;
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-    }
+  :global(html[data-sidebar='collapsed']) .sidebar :is(.label, .group-label, .bottom) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 
-    .top {
-      padding: 0;
+  :global(html[data-sidebar='collapsed']) .sidebar .top {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  :global(html[data-sidebar='collapsed']) .sidebar nav a {
+    justify-content: center;
+    padding: 0.65rem;
+  }
+
+  :global(html[data-sidebar='collapsed']) .sidebar .badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.15rem;
+    min-width: 1.1rem;
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.1rem;
+  }
+
+  :global(html[data-sidebar='collapsed']) .sidebar .when-expanded {
+    display: none;
+  }
+
+  :global(html[data-sidebar='collapsed']) .sidebar .when-collapsed {
+    display: inline;
+  }
+
+  /* Phones: a top bar with a Menu button. The sidebar slides in as a drawer. */
+  .mobile-bar,
+  .drawer-backdrop {
+    display: none;
+  }
+
+  @media (max-width: 48rem) {
+    .mobile-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: rgb(243 239 233 / 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
     }
 
     .menu-toggle {
       display: inline-flex;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--pill);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 500;
     }
 
-    .collapsible {
+    .sidebar,
+    :global(html[data-sidebar='collapsed']) .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      width: min(20rem, 86vw) !important;
+      height: 100%;
+      margin: 0;
+      padding: 1.25rem 0.85rem 0.85rem;
+      border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition:
+        transform 200ms ease,
+        visibility 0s linear 200ms;
+    }
+
+    /* The drawer always shows labels, whatever the desktop choice was. */
+    :global(html[data-sidebar='collapsed']) .sidebar :is(.label, .group-label, .bottom) {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+
+    :global(html[data-sidebar='collapsed']) .sidebar .top {
+      flex-direction: row;
+    }
+
+    :global(html[data-sidebar='collapsed']) .sidebar nav a {
+      justify-content: flex-start;
+      padding: 0.6rem 0.75rem;
+    }
+
+    :global(html[data-drawer]) .sidebar {
+      transform: none;
+      visibility: visible;
+      transition: transform 200ms ease;
+    }
+
+    .collapse-toggle {
       display: none;
-      margin-top: 1rem;
     }
 
-    .collapsible.open {
-      display: flex;
+    .drawer-close {
+      display: inline-grid;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgb(29 27 24 / 0.35);
+    }
+
+    :global(html[data-drawer]) .drawer-backdrop {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar {
+      transition: none !important;
     }
   }
 </style>
