@@ -1,0 +1,38 @@
+import type { Part, Section, StudyInput } from './studies.ts';
+
+const text = (form: FormData, name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
+
+/**
+ * Reads the study editor. Repeating fields are named like parts[0][questions][1][answer];
+ * the editor renumbers them in page order before submitting.
+ */
+export function parseStudyForm(form: FormData): StudyInput {
+  const parts: Part[] = [];
+  for (const key of form.keys()) {
+    const match = /^parts\[(\d+)\]/.exec(key);
+    if (!match) continue;
+    const p = Number(match[1]);
+    if (p > 50 || parts[p]) continue;
+    const prefix = `parts[${p}]`;
+    const questions = [];
+    for (let q = 0; form.has(`${prefix}[questions][${q}][question]`) && q < 200; q++) {
+      questions.push({ question: text(form, `${prefix}[questions][${q}][question]`), answer: text(form, `${prefix}[questions][${q}][answer]`) });
+    }
+    parts[p] = { title: text(form, `${prefix}[title]`), scripture: text(form, `${prefix}[scripture]`), intro: text(form, `${prefix}[intro]`), context: text(form, `${prefix}[context]`), questions };
+  }
+
+  return {
+    section: text(form, 'section') as Section,
+    title: text(form, 'title'),
+    summary: text(form, 'summary'),
+    sessionDate: text(form, 'sessionDate') || null,
+    references: text(form, 'references')
+      .split(/\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 30),
+    intro: text(form, 'intro'),
+    parts: parts.filter(Boolean),
+    conclusion: text(form, 'conclusion'),
+  };
+}

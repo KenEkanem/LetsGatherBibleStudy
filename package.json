@@ -12,7 +12,10 @@
     "astro": "astro",
     "check": "astro check",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "admin": "node scripts/admin-user.ts",
+    "start": "node dist/server/entry.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",
@@ -25,6 +28,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.7",
     "@types/nodemailer": "^8.0.2",

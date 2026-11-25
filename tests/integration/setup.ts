@@ -1,0 +1,42 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach } from 'vitest';
+import { openDatabase, useDatabase } from '../../src/lib/db.ts';
+import type { StudyInput } from '../../src/lib/studies.ts';
+
+/** Gives each test a fresh in-memory database and an empty upload folder. */
+export function useTestDatabase(): void {
+  let dir = '';
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'lg-test-'));
+    process.env.DATA_DIR = dir;
+    useDatabase(openDatabase(':memory:'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+}
+
+export function studyInput(overrides: Partial<StudyInput> = {}): StudyInput {
+  return {
+    section: 'gathering',
+    title: 'The Name of Jesus Held High',
+    summary: 'What the name of Jesus represents.',
+    sessionDate: '2026-02-11',
+    references: ['Acts 19:13-20'],
+    intro: 'Welcome to another session.',
+    parts: [
+      {
+        title: '',
+        scripture: 'Acts 19:13-20',
+        intro: '',
+        context: '',
+        questions: [
+          { question: 'Why were the people afraid?', answer: 'Because the demon named Jesus.' },
+          { question: 'How was the name of Jesus held high?', answer: 'They turned from witchcraft.' },
+        ],
+      },
+    ],
+    conclusion: '',
+    ...overrides,
+  };
+}
