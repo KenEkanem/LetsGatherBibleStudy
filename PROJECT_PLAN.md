@@ -29,7 +29,7 @@ Source folder: `ErmelindaContent/` (kept out of Git).
 | --- | --- |
 | Bible commentaries, by book | 1 Word document: Genesis Chapter 1 |
 | Bible Studies, by theme or topic | 12 Word documents, 11 distinct studies (Ruach Hakodesh appears twice) |
-| Loose files | A cover image (open Bible above the Earth at night) and two screenshots of other sites used as design references |
+| Loose files | `Website_s cover image.png`: an open Bible above the Earth at night. `design inspo.jpeg`: a warm, cream-coloured site with large serif headings and a gold italic accent. `inspo.jpeg`: a Bible reading app with the Scripture text beside the commentary. |
 
 **Shared pattern.** Every document, including Genesis, follows the same shape:
 
@@ -180,6 +180,7 @@ No service will be purchased or deployed without the owner's approval.
   - Can she send a corrected version of The True Disciple?
   - Should session dates be shown publicly?
   - Should the cover image be used on the home page? It is dark, while both design references are warm and light.
+  - Does `inspo.jpeg` point to the reading layout (Scripture beside commentary), or only the visual feel? Showing Bible text on the site would need a translation licensed for web use.
 - **Contact details:** the Let's Gather email, prayer request email and social media links are still needed.
 - **Owner content:** no About text was supplied. The About page and home introduction are editable in the admin area. Until the owner writes them, they show a short neutral description of the site.
 - **Email notifications:** optional. They need SMTP details from an email account the owner already has.
