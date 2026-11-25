@@ -65,3 +65,4 @@
 - The logo is a shared icon (`src/icons/mark.svg`) instead of three inline copies.
 - The home page opens with the cover image as a full-width hero, with the heading, introduction and buttons laid over it.
 - Cards on phones are compact, with no fixed height, tighter spacing and slightly wider page margins.
+- Let's Gather topics and Devotional books are small cards, designed mobile first. Two cards fit per row on phones, rising to five on wide screens. Each card shows an initial, the name, the main Scripture reference and the question count.
