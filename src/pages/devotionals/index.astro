@@ -12,6 +12,7 @@ const groups = booksByGroup().map((group) => ({
   id: group.name.toLowerCase().replace(/\W+/g, '-'),
   books: group.books.map((book) => ({ ...book, letter: letterOf(book.name), count: counts.get(book.id) ?? 0 })),
 }));
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const letters = [...new Set(groups.flatMap((g) => g.books.map((b) => b.letter)))].sort();
 const testaments = [
   { id: 'old', name: 'Old Testament', groups: groups.filter((g) => g.testament === 'old') },
@@ -38,7 +39,7 @@ const testaments = [
     </div>
     <p class="visually-hidden" role="status" aria-live="polite" id="letter-status"></p>
 
-    <p class="key">Highlighted books have devotionals. Select one to see its chapters.</p>
+    <p class="key">Open a section of the Bible to see its books. Highlighted books have devotionals; select one to see its chapters.</p>
 
     {
       testaments.map((testament) => (
@@ -46,9 +47,17 @@ const testaments = [
           <h2 id={`t-${testament.id}`} class="label">
             {testament.name}
           </h2>
-          {testament.groups.map((group) => (
-            <section class="group" data-section aria-labelledby={`g-${group.id}`}>
-              <h3 id={`g-${group.id}`}>{group.name}</h3>
+          {testament.groups.map((group) => {
+            const withDevotionals = group.books.filter((b) => b.count > 0).length;
+            return (
+            <details class="group" data-section data-start-open={withDevotionals > 0 ? '' : undefined} open={withDevotionals > 0}>
+              <summary>
+                <span class="group-name">{group.name}</span>
+                <span class="group-meta">
+                  {plural(group.books.length, 'book', 'books')}
+                  {withDevotionals > 0 && ` · ${withDevotionals} with devotionals`}
+                </span>
+              </summary>
               <ul class="books">
                 {group.books.map((book) => (
                   <li data-letter={book.letter}>
@@ -63,14 +72,18 @@ const testaments = [
                     ) : (
                       <span class="book">
                         <span class="name">{book.name}</span>
+                        <span class="count" aria-hidden="true">
+                          0
+                        </span>
                         <span class="visually-hidden">: no devotionals yet</span>
                       </span>
                     )}
                   </li>
                 ))}
               </ul>
-            </section>
-          ))}
+            </details>
+            );
+          })}
         </section>
       ))
     }
@@ -90,9 +103,11 @@ const testaments = [
         const letter = button.dataset.letter ?? '';
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
         items.forEach((item) => (item.hidden = Boolean(letter) && item.dataset.letter !== letter));
-        // Groups and testaments with no matching book are hidden too.
+        // Sections with a matching book open; the rest, and testaments with none, are hidden.
+        // "All" brings back every section, open only where there are devotionals.
         document.querySelectorAll<HTMLElement>('[data-section]').forEach((section) => {
           section.hidden = !section.querySelector('li:not([hidden])');
+          if (section instanceof HTMLDetailsElement) section.open = letter ? !section.hidden : section.hasAttribute('data-start-open');
         });
         const shown = items.filter((item) => !item.hidden).map((item) => item.querySelector('.name')?.textContent);
         if (status) status.textContent = letter ? `${shown.length} ${shown.length === 1 ? 'book' : 'books'} starting with ${letter}: ${shown.join(', ')}` : 'All books shown';
@@ -155,16 +170,82 @@ const testaments = [
     margin-bottom: 0.5rem;
   }
 
+  /* Each section of the Bible opens and closes, with its size shown in the row. */
   .group {
-    margin-top: 1.25rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
   }
 
-  h3 {
-    margin-bottom: 0.6rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--ink-soft);
+  .label + .group {
+    margin-top: 0.4rem;
+  }
+
+  /* Neighbouring rows share one border line, whichever rows the letter buttons hide. */
+  .group:not([hidden]) ~ .group {
+    margin-top: -1px;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+    min-height: 3.25rem;
+    padding: 0.7rem 3rem 0.7rem 1rem;
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A small chevron that turns when the section opens. */
+  summary::after {
+    content: '';
+    position: absolute;
+    right: 1.15rem;
+    top: 50%;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform 150ms ease;
+  }
+
+  .group[open] > summary::after {
+    transform: translateY(-30%) rotate(-135deg);
+  }
+
+  summary:hover {
+    background: var(--panel-soft);
+  }
+
+  .group[open] > summary {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .group-name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .group-meta {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .group .books {
+    padding: 1rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    summary::after {
+      transition: none;
+    }
   }
 
   /* Small square chips that wrap across the page, in Bible order. */
@@ -205,6 +286,11 @@ const testaments = [
   .books a:hover {
     background: var(--panel);
     color: var(--ink);
+  }
+
+  .book .count {
+    background: var(--panel-soft);
+    color: var(--muted);
   }
 
   .count {

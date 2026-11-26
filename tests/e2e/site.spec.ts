@@ -204,13 +204,21 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.locator('.books li').last()).toContainText('Revelation');
   await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('no devotionals yet');
   await expect(page.locator('.books li', { hasText: 'Exodus' }).getByRole('link')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['The Law', 'History', 'Poetry and Wisdom', 'Prophets', 'Gospels and Acts', 'Letters', 'Prophecy']);
+  // Each section of the Bible opens and closes; only sections with devotionals start open.
+  await expect(page.locator('summary .group-name')).toHaveText(['The Law', 'History', 'Poetry and Wisdom', 'Prophets', 'Gospels and Acts', 'Letters', 'Prophecy']);
+  await expect(page.locator('details.group[open] .group-name')).toHaveText(['The Law']);
+  await expect(page.locator('details.group', { hasText: 'The Law' }).locator('summary')).toContainText('5 books · 1 with devotionals');
+  await page.locator('summary', { hasText: 'Letters' }).click();
+  await expect(page.getByText('Philemon', { exact: true })).toBeVisible();
+  await page.locator('summary', { hasText: 'Letters' }).click();
   await page.getByRole('button', { name: 'Books starting with J' }).click();
   await expect(page.locator('.books li:visible .name')).toHaveText(['Joshua', 'Judges', 'Job', 'Jeremiah', 'Joel', 'Jonah', 'John', 'James', '1 John', '2 John', '3 John', 'Jude']);
   await page.getByRole('button', { name: 'Books starting with G' }).click();
   await expect(page.locator('.books li:visible .name')).toHaveText(['Genesis', 'Galatians']);
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(page.locator('.books li:visible')).toHaveCount(66);
+  // Every book is back, and the sections return to how the page opened.
+  await expect(page.locator('.books li:not([hidden])')).toHaveCount(66);
+  await expect(page.locator('details.group[open] .group-name')).toHaveText(['The Law']);
   await page.getByRole('link', { name: /^Genesis 1 devotional/ }).click();
   await expect(page).toHaveURL('/devotionals/genesis');
   const chapters = page.getByRole('navigation', { name: 'Chapters of Genesis' });
