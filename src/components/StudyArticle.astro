@@ -6,7 +6,7 @@ import { relatedCards } from '../lib/cards.ts';
 import { formatReference } from '../lib/scripture.ts';
 import { formatSize, type StudyDocument } from '../lib/documents.ts';
 import { devotionsByBook, listGatherings, type Study } from '../lib/studies.ts';
-import { formatDate, renderMarkdown } from '../lib/text.ts';
+import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 interface Props {
   study: Study;
@@ -28,6 +28,7 @@ const parts = study.parts.map((part, p) => ({
   byVerses: part.questions.length > 0 && part.questions.every((q) => q.verses),
 }));
 const hasOutline = parts.some((p) => p.questions.length);
+const minutes = readingMinutes(study);
 const related = relatedCards(study, { gatherings: listGatherings(), devotions: devotionsByBook() });
 ---
 
@@ -35,7 +36,13 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
   <Breadcrumbs trail={crumbs} current={study.title} />
 
   <header class="study-head">
-    {study.sessionDate && <p class="date">{formatDate(study.sessionDate)}</p>}
+    <p class="byline">
+      {study.sessionDate && <span class="date">{formatDate(study.sessionDate)}</span>}
+      <span class="read-time">
+        <Icon name="clock" size={16} />
+        {minutes} min read
+      </span>
+    </p>
     <h1>{study.title}</h1>
     {study.summary && <p class="summary">{study.summary}</p>}
     <div class="chips">
@@ -256,10 +263,25 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     text-align: center;
   }
 
-  .date {
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem 1rem;
     font-size: 0.875rem;
+  }
+
+  .date {
     font-weight: 600;
     color: var(--gold-deep);
+  }
+
+  .read-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--muted);
   }
 
   .study-head h1 {
@@ -622,7 +644,8 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
       margin-inline: 0;
     }
 
-    .study-head .chips {
+    .study-head .chips,
+    .byline {
       justify-content: flex-start;
     }
   }

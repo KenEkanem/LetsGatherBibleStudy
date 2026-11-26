@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, formatDate, plainText, renderMarkdown, slugify, titleCase } from '../../src/lib/text.ts';
+import { excerpt, formatDate, plainText, readingMinutes, renderMarkdown, slugify, titleCase } from '../../src/lib/text.ts';
 import { parseStudyForm } from '../../src/lib/forms.ts';
 
 describe('slugify', () => {
@@ -93,5 +93,20 @@ describe('parseStudyForm', () => {
       { verses: '', question: 'Two Q1', answer: 'Two A1' },
       { verses: '', question: 'Two Q2', answer: '' },
     ]);
+  });
+});
+
+describe('readingMinutes', () => {
+  const study = (answer: string) => ({ topic: '', title: 'Title', summary: '', intro: '', conclusion: '', parts: [{ title: '', scripture: '', intro: '', context: '', questions: [{ verses: '', question: 'Why?', answer }] }] });
+
+  it('counts everything a visitor reads at 200 words a minute, rounded up', () => {
+    expect(readingMinutes(study('word '.repeat(198)))).toBe(1);
+    expect(readingMinutes(study('word '.repeat(199)))).toBe(2);
+    expect(readingMinutes(study('word '.repeat(1598)))).toBe(8);
+  });
+
+  it('never shows less than a minute, and ignores formatting', () => {
+    expect(readingMinutes(study(''))).toBe(1);
+    expect(readingMinutes(study('**bold** _words_ [a link](https://example.org)'))).toBe(1);
   });
 });

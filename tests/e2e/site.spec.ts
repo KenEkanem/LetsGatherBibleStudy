@@ -114,6 +114,7 @@ test('visitors read the study: questions first, each linking to its answer, then
   await expect(page).toHaveURL('/#lets-gather');
   await page.locator('#lets-gather').getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Let’s Gather' })).toBeVisible();
+  await expect(page.locator('.read-time')).toHaveText(/^\d+ min read$/);
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
   const questions = page.locator('.questions li');
