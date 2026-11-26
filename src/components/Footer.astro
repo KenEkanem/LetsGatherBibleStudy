@@ -82,8 +82,8 @@ const year = new Date().getFullYear();
     position: relative;
   }
 
-  /* A faded shepherd and lamb behind the contact links. Each edge fades out softly so it
-     blends into the footer, and multiply drops the white paper on light themes. */
+  /* A faded shepherd and lamb behind the contact links. The image itself is transparent around the
+     figures and fades out towards every edge, so it melts into the footer in any theme. */
   .art {
     position: absolute;
     z-index: -1;
@@ -92,21 +92,15 @@ const year = new Date().getFullYear();
     width: 13rem;
     aspect-ratio: 1;
     transform: translateY(-50%);
-    background: url('/images/shepherd.webp') center / cover no-repeat;
-    mask-image:
-      linear-gradient(to right, transparent, #000 30%, #000 70%, transparent),
-      linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
-    mask-composite: intersect;
-    mix-blend-mode: multiply;
-    opacity: 0.22;
+    background: url('/images/shepherd.webp') center / contain no-repeat;
+    opacity: 0.28;
     pointer-events: none;
   }
 
-  /* In the dark theme the silhouette is inverted to a soft light shape. */
+  /* In the dark theme the silhouette turns into a soft light shape. */
   :global(:root[data-theme='dark']) .art {
     filter: invert(1);
-    mix-blend-mode: screen;
-    opacity: 0.16;
+    opacity: 0.2;
   }
 
   @media (max-width: 40rem) {
