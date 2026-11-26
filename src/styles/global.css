@@ -653,6 +653,11 @@ fieldset {
   padding-inline: var(--gutter);
 }
 
+/* Content pages keep clear space before the footer. The home page's sections bring their own. */
+.site-main > :is(.wrap, .study):not(:has(~ :is(.wrap, .study))) {
+  padding-bottom: clamp(3.5rem, 8vw, 6rem);
+}
+
 .section {
   padding-block: clamp(3.5rem, 8vw, 6rem);
 }

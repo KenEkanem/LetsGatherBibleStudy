@@ -249,10 +249,11 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
 
 <style>
   /* A clean article page: a centred header, then the questions on the left and the reading column beside them. */
+  /* Clear space before the footer, the same as the other content pages. */
   .study {
     max-width: 66rem;
     margin-inline: auto;
-    padding-bottom: 2rem;
+    padding-bottom: clamp(3.5rem, 8vw, 6rem);
   }
 
   .body {
