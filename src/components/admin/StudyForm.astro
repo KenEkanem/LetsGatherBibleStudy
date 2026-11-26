@@ -277,9 +277,10 @@ const field = (name: string) => ({
     gap: 0.6rem;
     padding: 0.6rem;
     border-radius: var(--pill);
-    background: rgb(255 255 255 / 0.92);
+    background: var(--glass);
     backdrop-filter: blur(12px);
-    box-shadow: 0 12px 32px -12px rgb(29 27 24 / 0.35);
+    border: 1px solid var(--card-edge);
+    box-shadow: var(--shadow-raised);
     z-index: 2;
     justify-self: start;
   }
