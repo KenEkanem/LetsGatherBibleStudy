@@ -44,5 +44,15 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['system-ui', 'sans-serif'],
     },
+    {
+      // Only the home page headline uses Andika.
+      provider: fontProviders.google(),
+      name: 'Andika',
+      cssVariable: '--font-hero',
+      weights: [700],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
   ],
 });
