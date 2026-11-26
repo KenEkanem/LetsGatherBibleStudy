@@ -12,40 +12,40 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 ---
 
 <Site>
-  <div class="wrap home">
-    <section class="hero">
-      <img
-        class="hero-image"
-        src="/images/cover-1536.webp"
-        srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w, /images/cover-1536.webp 1536w"
-        sizes="(max-width: 48rem) 100vw, 75vw"
-        width="1536"
-        height="1024"
-        alt="An open Bible above the Earth at night, with the Milky Way behind it."
-        fetchpriority="high"
-      />
-      <div class="hero-text">
-        <p class="kicker">Let’s Gather Bible Study</p>
-        <h1>Gather around <em>the Word</em></h1>
-        <p class="intro">
-          {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
-        </p>
-        <div class="actions">
-          <a class="button button--light" href="/lets-gather">Browse topics</a>
-          <a class="button button--glass" href="/devotionals">Open the devotionals</a>
-        </div>
-        <p class="counts">
-          <span><strong>{topics.length}</strong> {topics.length === 1 ? 'topic' : 'topics'}</span>
-          <span><strong>{books.length}</strong> {books.length === 1 ? 'book' : 'books'} of devotionals</span>
-        </p>
+  <section class="hero" aria-labelledby="hero-title">
+    <img
+      class="hero-image"
+      src="/images/cover-1536.webp"
+      srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w, /images/cover-1536.webp 1536w"
+      sizes="(max-width: 48rem) 100vw, 85vw"
+      width="1536"
+      height="1024"
+      alt="An open Bible above the Earth at night, with the Milky Way behind it."
+      fetchpriority="high"
+    />
+    <div class="hero-text">
+      <p class="kicker">Let’s Gather Bible Study</p>
+      <h1 id="hero-title">Gather around <em>the Word</em></h1>
+      <p class="intro">
+        {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
+      </p>
+      <div class="actions">
+        <a class="button button--light" href="/lets-gather">Browse topics</a>
+        <a class="button button--glass" href="/devotionals">Open the devotionals</a>
       </div>
-    </section>
+      <p class="counts">
+        <span><strong>{topics.length}</strong> {topics.length === 1 ? 'topic' : 'topics'}</span>
+        <span><strong>{books.length}</strong> {books.length === 1 ? 'book' : 'books'} of devotionals</span>
+      </p>
+    </div>
+  </section>
 
+  <div class="wrap home">
     <div class="section-title">
       <h2>Let’s Gather topics</h2>
       <a href="/lets-gather">See all {plural(topics.length, 'topic', 'topics')}</a>
     </div>
-    {topics.length > 0 ? <MiniCards items={topicCards(topics.slice(0, 10))} /> : <p class="empty">The first commentaries are being prepared.</p>}
+    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
 
     <div class="section-title">
       <h2>Devotionals</h2>
@@ -56,17 +56,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 </Site>
 
 <style>
-  .home {
-    padding-top: 0.25rem;
-  }
-
-  /* The cover image is the hero: full width of the page, text laid over it. */
+  /* The cover image is a huge banner: edge to edge across the content area, nearly a full screen tall,
+     with square corners. */
   .hero {
     position: relative;
     display: flex;
     align-items: flex-end;
-    min-height: min(78vh, 44rem);
-    border-radius: var(--radius-xl);
+    min-height: max(34rem, calc(100svh - 4.5rem));
+    margin-inline: calc(-1 * var(--content-pad));
     overflow: hidden;
     background: var(--backdrop);
     color: #fff;
@@ -95,8 +92,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
   }
 
   .hero-text {
-    max-width: 40rem;
-    padding: clamp(1.5rem, 5vw, 3.5rem);
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: clamp(1.5rem, 5vw, 4rem) var(--content-pad);
+  }
+
+  .hero-text > * {
+    max-width: 42rem;
   }
 
   .kicker {
@@ -108,7 +111,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
   .hero h1 {
     margin-top: 0.75rem;
-    font-size: clamp(2.9rem, 8vw, 5.75rem);
+    font-size: clamp(3.2rem, 9vw, 7rem);
     line-height: 0.95;
   }
 
@@ -171,8 +174,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
   @media (max-width: 48rem) {
     .hero {
-      min-height: 32rem;
-      border-radius: var(--radius-lg);
+      min-height: max(32rem, calc(100svh - 7rem));
     }
 
     .hero-image {

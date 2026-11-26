@@ -15,6 +15,6 @@ const topics = gatheringsByTopic();
       <p class="lede">In-depth Bible commentaries, one topic at a time. Topics are listed A to Z. Read the leading questions first, then follow each one to its answer.</p>
     </header>
 
-    {topics.length > 0 ? <MiniCards items={topicCards(topics)} /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
+    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
   </div>
 </Site>

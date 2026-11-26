@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- A plainer website look: the sidebar is narrower and sits flush with the edge of the window, and the home banner fills the screen edge to edge with square corners.
+- Cards are tighter, with firmer outlines that stay visible on the white theme, and no arrow icons.
+- Topics can be searched as you type, and shown as a grid or a list. The choice is remembered.
+
 ### Added
 
 - Public website:

@@ -1,5 +1,4 @@
 ---
-import Icon from './Icon.astro';
 import { formatReference } from '../lib/scripture.ts';
 import { keyVerses, questionCount, SECTIONS, studyPath, type Study } from '../lib/studies.ts';
 import { formatDate } from '../lib/text.ts';
@@ -28,7 +27,6 @@ const meta = [
 <article class="card study-card">
   <div class="top">
     <span class="chip">{label}</span>
-    <span class="round-button" aria-hidden="true"><Icon name="arrow-up-right" size={18} /></span>
   </div>
   <Heading class="title">
     <a class="card-link" href={studyPath(study)}>{heading}</a>
@@ -43,7 +41,7 @@ const meta = [
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    min-height: 12rem;
+    min-height: 0;
   }
 
   .top {
@@ -51,7 +49,7 @@ const meta = [
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.4rem;
   }
 
   .chip {
@@ -104,16 +102,5 @@ const meta = [
     .title {
       font-size: 1.4rem;
     }
-
-    .round-button {
-      width: 2rem;
-      height: 2rem;
-    }
-  }
-
-  .study-card:hover .round-button {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
   }
 </style>

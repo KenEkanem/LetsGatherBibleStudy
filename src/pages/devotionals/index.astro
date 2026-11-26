@@ -1,6 +1,5 @@
 ---
 import Site from '../../layouts/Site.astro';
-import Icon from '../../components/Icon.astro';
 import { BOOKS } from '../../lib/bible.ts';
 import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../lib/studies.ts';
 
@@ -39,13 +38,8 @@ const testaments = [
                   {groups.get(book.id)!.map((study) => (
                     <li>
                       <a href={studyPath(study)}>
-                        <span class="round-button" aria-hidden="true">
-                          <Icon name="arrow-up-right" size={16} />
-                        </span>
-                        <span>
-                          <strong>{chapterLabel(study)}</strong>
-                          {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
-                        </span>
+                        <strong>{chapterLabel(study)}</strong>
+                        {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
                       </a>
                     </li>
                   ))}
@@ -96,10 +90,8 @@ const testaments = [
   }
 
   li a {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.55rem;
+    display: block;
+    padding: 0.6rem 0.8rem;
     border-radius: var(--radius-md);
     background: var(--panel-soft);
     text-decoration: none;
@@ -107,11 +99,6 @@ const testaments = [
 
   li a:hover {
     background: var(--gold-soft);
-  }
-
-  .round-button {
-    width: 2rem;
-    height: 2rem;
   }
 
   strong {

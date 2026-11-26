@@ -1,89 +1,280 @@
 ---
+import Icon from './Icon.astro';
 import type { MiniCard } from '../lib/cards.ts';
 
 interface Props {
   items: MiniCard[];
+  /** Adds a filter field and a grid or list switch above the cards. The name is used in their labels, such as "topics". */
+  tools?: string;
 }
 
-const { items } = Astro.props;
+const { items, tools } = Astro.props;
+const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
 ---
 
-<div class="mini-wrap">
-<ul class="mini-cards">
+<div class="mini-wrap" data-cards={tools}>
   {
-    items.map((item) => (
-      <li>
-        <a href={item.href}>
-          <span class="initial" aria-hidden="true">
-            {item.heading.charAt(0)}
-          </span>
-          <span class="topic">{item.heading}</span>
-          {item.subtitle && <span class="title">{item.subtitle}</span>}
-          <span class="meta">
-            {item.meta.map((line) => (
-              <span>{line}</span>
-            ))}
-          </span>
-        </a>
-      </li>
-    ))
+    tools && (
+      <form class="tools" action="/search" method="get" role="search">
+        <div class="filter">
+          <label for={`${id}-q`} class="visually-hidden">
+            Search {tools}
+          </label>
+          <Icon name="search" size={18} />
+          <input id={`${id}-q`} type="search" name="q" placeholder={`Search ${tools}`} maxlength="120" autocomplete="off" aria-controls={id} />
+        </div>
+        <div class="views" role="group" aria-label="View" hidden>
+          <button type="button" data-view="grid" aria-pressed="true" title="Grid view">
+            <Icon name="grid" size={18} />
+            <span class="visually-hidden">Grid view</span>
+          </button>
+          <button type="button" data-view="list" aria-pressed="false" title="List view">
+            <Icon name="list" size={18} />
+            <span class="visually-hidden">List view</span>
+          </button>
+        </div>
+      </form>
+    )
   }
-</ul>
+  <ul class="mini-cards" id={id}>
+    {
+      items.map((item) => (
+        <li data-text={[item.heading, item.subtitle, ...item.meta].filter(Boolean).join(' ').toLowerCase()}>
+          <a href={item.href}>
+            <span class="initial" aria-hidden="true">
+              {item.heading.charAt(0)}
+            </span>
+            <span class="text">
+              <span class="topic">{item.heading}</span>
+              {item.subtitle && <span class="title">{item.subtitle}</span>}
+              <span class="meta">
+                {item.meta.map((line, i) => (
+                  <>
+                    {i > 0 && ' · '}
+                    <span>{line}</span>
+                  </>
+                ))}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    tools && (
+      <p class="no-match" role="status" aria-live="polite">
+        <span class="count visually-hidden" />
+        <span class="none" hidden>
+          No {tools} match “<span class="term" />”. <a href="/search">Search every study instead</a>.
+        </span>
+      </p>
+    )
+  }
 </div>
 
+<script>
+  // Filters the cards as the visitor types, and switches between a grid and a list.
+  // Without scripts the field still works: it submits to the full search page.
+  const root = document.documentElement;
+
+  document.querySelectorAll<HTMLElement>('[data-cards]').forEach((wrap) => {
+    const form = wrap.querySelector<HTMLFormElement>('.tools');
+    const input = form?.querySelector<HTMLInputElement>('input');
+    const views = wrap.querySelector<HTMLElement>('.views');
+    const items = [...wrap.querySelectorAll<HTMLLIElement>('.mini-cards li')];
+    const none = wrap.querySelector<HTMLElement>('.none');
+    const count = wrap.querySelector<HTMLElement>('.count');
+    const name = wrap.dataset.cards ?? 'items';
+    if (!form || !input) return;
+
+    const filter = () => {
+      const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      items.forEach((item) => {
+        const match = words.every((word) => item.dataset.text?.includes(word));
+        item.hidden = !match;
+        if (match) shown += 1;
+      });
+      if (none) {
+        none.hidden = shown > 0;
+        none.querySelector('.term')!.textContent = input.value.trim();
+        none.querySelector('a')!.href = `/search?q=${encodeURIComponent(input.value.trim())}`;
+      }
+      if (count) count.textContent = words.length && shown ? `${shown} ${shown === 1 ? name.replace(/s$/, '') : name} shown` : '';
+    };
+    input.addEventListener('input', filter);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filter();
+    });
+
+    if (views) views.hidden = false;
+  });
+
+  // One view choice for the whole site, kept in step across every switch on the page.
+  const switches = [...document.querySelectorAll<HTMLButtonElement>('.views button')];
+  const show = () => switches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === (root.dataset.view ?? 'grid'))));
+  switches.forEach((button) =>
+    button.addEventListener('click', () => {
+      root.dataset.view = button.dataset.view;
+      try {
+        localStorage.setItem('lg-view', button.dataset.view ?? 'grid');
+      } catch {
+        // Storage can be unavailable, e.g. in private windows. The switch still works on this page.
+      }
+      show();
+    }),
+  );
+  show();
+</script>
+
 <style>
-  /* Mobile first: two small cards per row, more columns as the space they sit in grows. */
   .mini-wrap {
     container-type: inline-size;
   }
 
+  /* Filter and view switch */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .filter {
+    position: relative;
+    flex: 1;
+    max-width: 22rem;
+    color: var(--muted);
+  }
+
+  .filter :global(svg) {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .filter input {
+    margin: 0;
+    padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+    font-size: 0.9375rem;
+    background: var(--panel);
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-md);
+  }
+
+  .filter input:hover {
+    border-color: var(--line-strong);
+  }
+
+  .views {
+    display: flex;
+    margin-left: auto;
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .views[hidden] {
+    display: none;
+  }
+
+  .views button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.4rem;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .views button + button {
+    border-left: 1px solid var(--card-edge);
+  }
+
+  .views button:hover {
+    color: var(--ink);
+  }
+
+  .views button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .no-match .none {
+    display: block;
+    padding: 1.5rem 0.25rem;
+    color: var(--ink-soft);
+  }
+
+  .no-match .none[hidden] {
+    display: none;
+  }
+
+  /* Grid: mobile first, two small cards per row, more as the space grows. */
   .mini-cards {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+    gap: 0.5rem;
   }
 
-  a {
+  .mini-cards li[hidden] {
+    display: none;
+  }
+
+  .mini-cards a {
     display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    align-items: flex-start;
+    gap: 0.6rem;
     height: 100%;
-    padding: 0.85rem;
+    padding: 0.75rem 0.8rem;
     border-radius: var(--radius-md);
     background: var(--panel);
     border: 1px solid var(--card-edge);
-    box-shadow: var(--shadow-card);
     color: var(--ink);
     text-decoration: none;
     transition:
-      transform 150ms ease,
-      box-shadow 150ms ease;
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
 
-  a:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-raised);
+  .mini-cards a:hover {
+    border-color: var(--ink-soft);
   }
 
   .initial {
     display: grid;
     place-items: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    margin-bottom: 0.25rem;
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
     border-radius: 50%;
     background: var(--gold-soft);
     color: var(--gold-deep);
     font-family: var(--display);
-    font-size: 1.05rem;
+    font-size: 0.95rem;
+    margin-top: 0.05rem;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    flex: 1;
+    min-width: 0;
   }
 
   .topic {
     font-family: var(--display);
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     line-height: 1.15;
     overflow-wrap: anywhere;
   }
@@ -96,13 +287,21 @@ const { items } = Astro.props;
   }
 
   .meta {
-    display: flex;
-    flex-direction: column;
-    margin-top: auto;
-    padding-top: 0.25rem;
+    padding-top: 0.1rem;
     font-size: 0.75rem;
-    line-height: 1.45;
+    line-height: 1.4;
     color: var(--muted);
+  }
+
+  .meta span {
+    white-space: nowrap;
+  }
+
+  /* Small phones: the letter would squeeze the title, so the grid shows text only. */
+  @container (max-width: 31.99rem) {
+    .initial {
+      display: none;
+    }
   }
 
   @container (min-width: 32rem) {
@@ -114,21 +313,60 @@ const { items } = Astro.props;
   @container (min-width: 50rem) {
     .mini-cards {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-
-    a {
-      padding: 1rem;
+      gap: 0.6rem;
     }
 
     .topic {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
     }
   }
 
   @container (min-width: 66rem) {
     .mini-cards {
       grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  /* List: one row per item inside a single outline, for scanning titles quickly. */
+  :global(html[data-view='list']) [data-cards] .mini-cards {
+    grid-template-columns: 1fr;
+    gap: 0;
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  :global(html[data-view='list']) [data-cards] a {
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 0;
+  }
+
+  :global(html[data-view='list']) [data-cards] .initial {
+    display: grid;
+  }
+
+  :global(html[data-view='list']) [data-cards] li:not([hidden]) ~ li a {
+    border-top: 1px solid var(--card-edge);
+  }
+
+  :global(html[data-view='list']) [data-cards] a:hover {
+    background: var(--panel-soft);
+  }
+
+  @container (min-width: 40rem) {
+    :global(html[data-view='list']) [data-cards] .text {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    :global(html[data-view='list']) [data-cards] .meta {
+      margin-left: auto;
+      padding-top: 0;
+      white-space: nowrap;
     }
   }
 </style>

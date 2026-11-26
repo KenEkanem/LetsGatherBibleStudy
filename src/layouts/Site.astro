@@ -60,10 +60,9 @@ const topLinks = [
     <div class="shell">
       <Sidebar home="/" label="Main" tag="Bible Study" groups={groups}>
         <div class="prayer">
-          <span class="round-button round-button--dark"><Icon name="heart" size={18} /></span>
-          <p class="prayer-title">Need prayer?</p>
+          <p class="prayer-title"><Icon name="heart" size={18} /> Need prayer?</p>
           <p class="prayer-text">Share a request in confidence.</p>
-          <a class="button button--quiet" href="/contact?type=prayer">Send a prayer request</a>
+          <a href="/contact?type=prayer">Send a prayer request</a>
         </div>
       </Sidebar>
 
@@ -110,29 +109,31 @@ const topLinks = [
 
 <style>
   .prayer {
-    padding: 1.1rem;
-    border-radius: var(--radius-lg);
-    background: linear-gradient(150deg, var(--gold-soft), var(--panel) 70%);
-    border: 1px solid var(--card-edge);
-    box-shadow: var(--shadow-card);
+    padding: 1rem 0.7rem 0;
+    border-top: 1px solid var(--line);
   }
 
   .prayer-title {
-    margin-top: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
     font-weight: 600;
+    font-size: 0.9375rem;
   }
 
   .prayer-text {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     color: var(--ink-soft);
-    margin-top: 0.15rem;
+    margin-top: 0.1rem;
   }
 
-  .prayer .button {
-    width: 100%;
-    margin-top: 0.9rem;
+  .prayer a {
+    display: inline-block;
+    margin-top: 0.5rem;
     font-size: 0.875rem;
-    padding: 0.55rem 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-underline-offset: 0.25em;
   }
 
   /* About, Contact and search sit in the exact centre; the theme switch keeps to the right. */

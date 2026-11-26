@@ -132,6 +132,36 @@ test('visitors read the study: questions first, each linking to its answer, then
   expect(file.headers()['content-type']).toBe('application/pdf');
 });
 
+test('topics can be searched and shown as a grid or a list', async ({ page }) => {
+  await page.goto('/lets-gather');
+  const cards = page.locator('.mini-cards li');
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(0);
+  const first = (await cards.first().locator('.topic').textContent())!.trim();
+
+  const search = page.getByLabel('Search topics');
+  await search.fill(first.split(' ')[0]);
+  await expect(page.locator('.mini-cards li:visible').first()).toContainText(first.split(' ')[0]);
+  await search.fill('no topic has this word');
+  await expect(page.locator('.mini-cards li:visible')).toHaveCount(0);
+  await expect(page.getByText('No topics match')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Search every study instead' })).toHaveAttribute('href', '/search?q=no%20topic%20has%20this%20word');
+  await search.fill('');
+  await expect(page.locator('.mini-cards li:visible')).toHaveCount(total);
+
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-view', 'grid');
+  await page.getByRole('button', { name: 'List view' }).click();
+  await expect(root).toHaveAttribute('data-view', 'list');
+  await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  await page.reload();
+  await expect(root).toHaveAttribute('data-view', 'list');
+  await page.getByRole('button', { name: 'Grid view' }).click();
+  await expect(root).toHaveAttribute('data-view', 'grid');
+});
+
 test('Devotionals are filed by book and chapter and led by their key verses', async ({ page }) => {
   await signIn(page);
   await createBlankStudy(page, 'Devotionals');
@@ -282,15 +312,15 @@ test('the sidebar collapses to icons and remembers the choice', async ({ page })
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const sidebar = page.locator('#sidebar');
-  await expect(sidebar).toHaveCSS('width', '264px');
+  await expect(sidebar).toHaveCSS('width', '216px');
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(sidebar).toHaveCSS('width', '68px');
   // Labels are hidden visually but still name the links.
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devotionals' })).toBeVisible();
   await page.reload();
-  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(sidebar).toHaveCSS('width', '68px');
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
-  await expect(sidebar).toHaveCSS('width', '264px');
+  await expect(sidebar).toHaveCSS('width', '216px');
 });
 
 test('the theme switch offers white, warm and dark, remembers the choice and keeps text readable', async ({ page }) => {
