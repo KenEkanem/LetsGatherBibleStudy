@@ -202,7 +202,9 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.locator('.books li')).toHaveCount(66);
   await expect(page.locator('.books li').first()).toContainText('Genesis');
   await expect(page.locator('.books li').last()).toContainText('Revelation');
-  await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('No devotionals yet');
+  await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('no devotionals yet');
+  await expect(page.locator('.books li', { hasText: 'Exodus' }).getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['The Law', 'History', 'Poetry and Wisdom', 'Prophets', 'Gospels and Acts', 'Letters', 'Prophecy']);
   await page.getByRole('button', { name: 'Books starting with J' }).click();
   await expect(page.locator('.books li:visible .name')).toHaveText(['Joshua', 'Judges', 'Job', 'Jeremiah', 'Joel', 'Jonah', 'John', 'James', '1 John', '2 John', '3 John', 'Jude']);
   await page.getByRole('button', { name: 'Books starting with G' }).click();

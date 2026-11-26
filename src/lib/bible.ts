@@ -120,3 +120,22 @@ export function getBook(id: string): Book | undefined {
 export function bookOrder(id: string): number {
   return BOOKS.findIndex((book) => book.id === id);
 }
+
+/** The traditional groups of the books of the Bible, each running from its first to its last book. */
+export const BOOK_GROUPS: { name: string; testament: Testament; first: string; last: string }[] = [
+  { name: 'The Law', testament: 'old', first: 'genesis', last: 'deuteronomy' },
+  { name: 'History', testament: 'old', first: 'joshua', last: 'esther' },
+  { name: 'Poetry and Wisdom', testament: 'old', first: 'job', last: 'song-of-solomon' },
+  { name: 'Prophets', testament: 'old', first: 'isaiah', last: 'malachi' },
+  { name: 'Gospels and Acts', testament: 'new', first: 'matthew', last: 'acts' },
+  { name: 'Letters', testament: 'new', first: 'romans', last: 'jude' },
+  { name: 'Prophecy', testament: 'new', first: 'revelation', last: 'revelation' },
+];
+
+/** The books of each group, in Bible order. */
+export function booksByGroup(): { name: string; testament: Testament; books: Book[] }[] {
+  return BOOK_GROUPS.map((group) => ({
+    ...group,
+    books: BOOKS.slice(BOOKS.findIndex((b) => b.id === group.first), BOOKS.findIndex((b) => b.id === group.last) + 1),
+  }));
+}
