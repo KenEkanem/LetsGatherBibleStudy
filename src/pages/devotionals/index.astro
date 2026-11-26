@@ -5,18 +5,17 @@ import { BOOKS } from '../../lib/bible.ts';
 import { chapterLabel, devotionsByBook } from '../../lib/studies.ts';
 
 const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
-// Only books that have devotionals, in Bible order from Genesis to Revelation.
-const books = BOOKS.filter((book) => groups.has(book.id)).map((book) => {
-  const studies = groups.get(book.id)!;
+// Every book, Genesis to Revelation. Books with devotionals link to their chapters.
+const books = BOOKS.map((book) => {
+  const studies = groups.get(book.id) ?? [];
   const letter = book.name.replace(/^\d\s*/, '').charAt(0).toUpperCase();
   return { ...book, letter, studies };
 });
-// Letter buttons help only once books start under more than one letter.
 const letters = [...new Set(books.map((b) => b.letter))].sort();
 const testaments = [
   { id: 'old', name: 'Old Testament', books: books.filter((b) => b.testament === 'old') },
   { id: 'new', name: 'New Testament', books: books.filter((b) => b.testament === 'new') },
-].filter((t) => t.books.length);
+];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 ---
 
@@ -28,24 +27,17 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
       <p class="lede">Genesis to Revelation: studies that work through the Bible chapter by chapter, explaining the key verses of every chapter.</p>
     </header>
 
-    {
-      letters.length > 1 && (
-        <>
-          <div class="letters" role="group" aria-label="Show books starting with" hidden>
-            <button type="button" data-letter="" aria-pressed="true">
-              All
-            </button>
-            {letters.map((letter) => (
-              <button type="button" data-letter={letter} aria-pressed="false" aria-label={`Books starting with ${letter}`}>
-                {letter}
-              </button>
-            ))}
-          </div>
-          <p class="visually-hidden" role="status" aria-live="polite" id="letter-status" />
-        </>
-      )
-    }
-    {books.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
+    <div class="letters" role="group" aria-label="Show books starting with" hidden>
+      <button type="button" data-letter="" aria-pressed="true">All</button>
+      {
+        letters.map((letter) => (
+          <button type="button" data-letter={letter} aria-pressed="false" aria-label={`Books starting with ${letter}`}>
+            {letter}
+          </button>
+        ))
+      }
+    </div>
+    <p class="visually-hidden" role="status" aria-live="polite" id="letter-status"></p>
 
     {
       testaments.map((testament) => (
@@ -55,13 +47,20 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
           </h2>
           <ul class="books">
             {testament.books.map((book) => (
-              <li data-letter={book.letter}>
-                <a href={`/devotionals/${book.id}`}>
-                  <span class="name">{book.name}</span>
-                  <span class="meta">
-                    {plural(book.studies.length, 'devotional', 'devotionals')}: {book.studies.map(chapterLabel).join(', ')}
+              <li data-letter={book.letter} class:list={{ 'no-study': book.studies.length === 0 }}>
+                {book.studies.length > 0 ? (
+                  <a href={`/devotionals/${book.id}`}>
+                    <span class="name">{book.name}</span>
+                    <span class="meta">
+                      {plural(book.studies.length, 'devotional', 'devotionals')}: {book.studies.map(chapterLabel).join(', ')}
+                    </span>
+                  </a>
+                ) : (
+                  <span class="book">
+                    <span class="name">{book.name}</span>
+                    <span class="meta">No devotionals yet</span>
                   </span>
-                </a>
+                )}
               </li>
             ))}
           </ul>
@@ -161,7 +160,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     display: none;
   }
 
-  .books a {
+  .books a,
+  .book {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
@@ -194,5 +194,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     font-size: 0.8125rem;
     line-height: 1.4;
     color: var(--muted);
+  }
+
+  /* Books without devotionals yet stay in their place, quieter and not clickable. */
+  .no-study .book {
+    background: var(--panel-soft);
+  }
+
+  .no-study .name {
+    font-weight: 500;
+    color: var(--ink-soft);
   }
 </style>
