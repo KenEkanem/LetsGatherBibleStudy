@@ -72,3 +72,4 @@
   - Each part's questions or key verses in a box that folds on phones.
   - The reading text directly on the page, with pull quotes.
   - A gold conclusion callout, the download card, and More studies at the end.
+- Study reading text is justified, with hyphenation, on tablets and desktops. On desktop the leading questions or key verses return to a sticky column on the left, with the current one highlighted.
