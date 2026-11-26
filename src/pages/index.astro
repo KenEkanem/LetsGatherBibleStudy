@@ -29,7 +29,6 @@ const [latest] = latestStudies(1);
       fetchpriority="high"
     />
     <div class="wrap banner-text">
-      <p class="banner-label">Let’s Gather Bible Study</p>
       <h1 id="banner-title">God’s word <span class="light">lights</span> up my path</h1>
       <p class="intro">
         {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
@@ -248,18 +247,8 @@ const [latest] = latestStudies(1);
     padding-block: clamp(3rem, 8vw, 5.5rem);
   }
 
-  .banner-label {
-    display: inline-block;
-    padding: 0.3rem 0.7rem;
-    border: 1px solid rgb(255 255 255 / 0.45);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #f1cf72;
-  }
-
   .banner h1 {
     max-width: 17ch;
-    margin-top: 1rem;
     isolation: isolate;
     font-family: var(--font-hero), var(--display);
     font-size: clamp(3rem, 9vw, 6.5rem);
