@@ -247,19 +247,6 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     color: var(--muted);
   }
 
-  /* Justified reading text. Phones stay left-aligned, because a line there holds too few words
-     to justify without large gaps. */
-  @media (min-width: 40rem) {
-    .body .prose {
-      text-align: justify;
-    }
-
-    .body .prose :is(h2, h3, h4) {
-      text-align: left;
-    }
-  }
-
-
   .study > :global(.breadcrumbs) {
     padding-top: 1.5rem;
   }
