@@ -40,8 +40,8 @@ const [latest] = latestStudies(1);
         <button class="button" type="submit">Search</button>
       </form>
       <p class="banner-links">
-        <a href="#lets-gather">Browse the topics</a>
-        <a href="#devotionals">Open the devotionals</a>
+        <a href="/lets-gather">Browse the topics</a>
+        <a href="/devotionals">Open the devotionals</a>
       </p>
     </div>
   </section>
@@ -81,6 +81,9 @@ const [latest] = latestStudies(1);
       </div>
       <CategoryLinks />
       {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
+      <p class="more">
+        <a class="button button--quiet" href="/lets-gather">See all Let’s Gather commentaries</a>
+      </p>
     </div>
   </section>
 
@@ -89,9 +92,12 @@ const [latest] = latestStudies(1);
       <div class="section-head">
         <p class="label">Book by book</p>
         <h2 id="devotionals-title">Devotionals</h2>
-        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter.</p>
+        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter. These are the books with devotionals so far.</p>
       </div>
       {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">The first devotionals are being prepared.</p>}
+      <p class="more">
+        <a class="button button--quiet" href="/devotionals">See all 66 books of the Bible</a>
+      </p>
     </div>
   </section>
 
@@ -208,6 +214,11 @@ const [latest] = latestStudies(1);
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--muted);
+  }
+
+  /* Each preview section ends with a link to its full page. */
+  .more {
+    margin-top: 1.75rem;
   }
 
   .banner-image {

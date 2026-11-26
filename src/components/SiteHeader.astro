@@ -4,12 +4,12 @@ import ThemeSwitch from './ThemeSwitch.astro';
 import type { IconName } from './icons.ts';
 
 const path = Astro.url.pathname;
-// The home page is one long page; these links jump to its sections.
+// Each link opens its full page. The home page shows a short preview of each, linking to the same pages.
 const links: { href: string; label: string; icon: IconName; match: string }[] = [
-  { href: '/#lets-gather', label: 'Let’s Gather', icon: 'topics', match: '/lets-gather' },
-  { href: '/#devotionals', label: 'Devotionals', icon: 'book', match: '/devotionals' },
-  { href: '/#about', label: 'About', icon: 'info', match: '/about' },
-  { href: '/#contact', label: 'Contact', icon: 'mail', match: '/contact' },
+  { href: '/lets-gather', label: 'Let’s Gather', icon: 'topics', match: '/lets-gather' },
+  { href: '/devotionals', label: 'Devotionals', icon: 'book', match: '/devotionals' },
+  { href: '/about', label: 'About', icon: 'info', match: '/about' },
+  { href: '/contact', label: 'Contact', icon: 'mail', match: '/contact' },
 ];
 const isCurrent = (match: string) => path === match || path.startsWith(`${match}/`);
 const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice(0, 120) : '';

@@ -117,10 +117,13 @@ test('visitors read the study: questions first, each linking to its answer, then
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'The Name of Jesus Held High' })).toContainText('Latest study');
   await expect(page.getByRole('navigation', { name: 'Categories' }).getByRole('link')).toHaveText(['Faith 1', 'prayer 1']);
-  // The header jumps to the topics on the home page, where each topic is a tile.
+  // The home page previews the topics and links to the full Let’s Gather page, as the header does.
+  await expect(page.locator('#lets-gather').getByRole('link', { name: 'See all Let’s Gather commentaries' })).toHaveAttribute('href', '/lets-gather');
+  await expect(page.locator('#devotionals').getByRole('link', { name: 'See all 66 books of the Bible' })).toHaveAttribute('href', '/devotionals');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' }).click();
-  await expect(page).toHaveURL('/#lets-gather');
-  await page.locator('#lets-gather').getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
+  await expect(page).toHaveURL('/lets-gather');
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('main').getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Let’s Gather' })).toBeVisible();
   await expect(page.locator('.read-time')).toHaveText(/^\d+ min read$/);
   await page.locator('.study-head').getByRole('link', { name: 'Faith' }).click();
@@ -366,9 +369,8 @@ test('the hamburger menu opens, closes and leads to each section', async ({ page
 
   await menuButton.click();
   await menu.getByRole('link', { name: 'Devotionals' }).click();
-  await expect(page).toHaveURL('/#devotionals');
-  await expect(menu).toBeHidden();
-  await expect(page.locator('#devotionals')).toBeInViewport();
+  await expect(page).toHaveURL('/devotionals');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Let’s Gather Devotionals');
 
   await menuButton.click();
   await menu.getByLabel('Search the studies').fill('scrolls');

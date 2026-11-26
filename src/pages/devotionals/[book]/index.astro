@@ -22,7 +22,10 @@ const chapters = Array.from({ length: book.chapters }, (_, i) => {
     <header class="page-head">
       <Breadcrumbs trail={[{ href: '/devotionals', label: 'Devotionals' }]} current={book.name} />
       <h1>{book.name}</h1>
-      <p class="lede">{book.testament === 'old' ? 'Old Testament' : 'New Testament'}, {book.chapters} {book.chapters === 1 ? 'chapter' : 'chapters'}</p>
+      <p class="lede">
+        Devotionals in {book.name}, chapter by chapter. {book.testament === 'old' ? 'Old Testament' : 'New Testament'}, {book.chapters}{' '}
+        {book.chapters === 1 ? 'chapter' : 'chapters'}.
+      </p>
     </header>
     {
       studies.length > 0 && book.chapters > 1 && (
