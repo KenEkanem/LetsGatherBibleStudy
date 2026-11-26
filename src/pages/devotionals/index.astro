@@ -1,8 +1,10 @@
 ---
 import Site from '../../layouts/Site.astro';
-import Icon from '../../components/Icon.astro';
+import MiniCards from '../../components/MiniCards.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BOOKS } from '../../lib/bible.ts';
-import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../lib/studies.ts';
+import { chapterCards } from '../../lib/cards.ts';
+import { devotionsByBook } from '../../lib/studies.ts';
 
 const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
 const testaments = [
@@ -14,7 +16,7 @@ const testaments = [
 <Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, chapter by chapter, explaining the key verses.">
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">Book by book</p>
+      <Breadcrumbs trail={[]} current="Devotionals" />
       <h1>Let’s Gather <em>Devotionals</em></h1>
       <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
     </header>
@@ -22,37 +24,18 @@ const testaments = [
     {testaments.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
     {
       testaments.map((testament) => (
-        <section aria-labelledby={`t-${testament.name}`}>
-          <h2 class="testament" id={`t-${testament.name}`}>
+        <section class="testament" aria-labelledby={`t-${testament.name}`}>
+          <h2 id={`t-${testament.name}`} class="label">
             {testament.name}
           </h2>
-          <div class="card-grid">
-            {testament.books.map((book) => (
-              <article class="card book">
-                <div class="head">
-                  <h3>
-                    <a href={`/devotionals/${book.id}`}>{book.name}</a>
-                  </h3>
-                  <span class="chip">{book.chapters} chapters</span>
-                </div>
-                <ul>
-                  {groups.get(book.id)!.map((study) => (
-                    <li>
-                      <a href={studyPath(study)}>
-                        <span class="round-button" aria-hidden="true">
-                          <Icon name="arrow-up-right" size={16} />
-                        </span>
-                        <span>
-                          <strong>{chapterLabel(study)}</strong>
-                          {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
+          {testament.books.map((book) => (
+            <section class="book" aria-labelledby={`b-${book.id}`}>
+              <h3 id={`b-${book.id}`}>
+                <a href={`/devotionals/${book.id}`}>{book.name}</a>
+              </h3>
+              <MiniCards items={chapterCards(groups.get(book.id)!)} />
+            </section>
+          ))}
         </section>
       ))
     }
@@ -60,68 +43,26 @@ const testaments = [
 </Site>
 
 <style>
-  .testament {
-    font-size: 2rem;
-    margin: 1.5rem 0 1rem 0.25rem;
+  .testament + .testament {
+    margin-top: 3rem;
   }
 
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+  .book {
+    margin-top: 1.5rem;
   }
 
   h3 {
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: 2.2rem;
-    line-height: 1;
+    font-size: 1.6rem;
+    margin-bottom: 0.9rem;
   }
 
   h3 a {
+    color: var(--ink);
     text-decoration: none;
   }
 
   h3 a:hover {
     text-decoration: underline;
-  }
-
-  ul {
-    list-style: none;
-    margin: 1.25rem 0 0;
-    padding: 0;
-    display: grid;
-    gap: 0.4rem;
-  }
-
-  li a {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.55rem;
-    border-radius: var(--radius-md);
-    background: var(--panel-soft);
-    text-decoration: none;
-  }
-
-  li a:hover {
-    background: var(--gold-soft);
-  }
-
-  .round-button {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  strong {
-    display: block;
-    font-weight: 600;
-  }
-
-  .verses {
-    display: block;
-    font-size: 0.8125rem;
-    color: var(--muted);
+    text-decoration-color: var(--gold);
   }
 </style>

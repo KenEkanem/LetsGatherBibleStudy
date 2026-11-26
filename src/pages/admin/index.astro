@@ -67,9 +67,6 @@ const filters = [
               </p>
             </div>
             {study.status === 'published' ? <span class="chip status live">Published</span> : <span class="chip status">Draft</span>}
-            <span class="round-button" aria-hidden="true">
-              <Icon name="arrow-up-right" size={18} />
-            </span>
           </li>
         ))}
       </ul>
@@ -205,18 +202,10 @@ const filters = [
     color: var(--success);
   }
 
-  .studies li:hover .round-button {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
 
   @media (max-width: 52rem) {
     .welcome {
       grid-template-columns: 1fr;
-    }
-
-    .studies .round-button {
-      display: none;
     }
   }
 </style>

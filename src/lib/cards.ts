@@ -1,6 +1,6 @@
 import { getBook } from './bible.ts';
 import { formatReference } from './scripture.ts';
-import { chapterLabel, questionCount, studyPath, type Study } from './studies.ts';
+import { chapterLabel, keyVerses, questionCount, SECTIONS, studyPath, type Study } from './studies.ts';
 
 /** A small card: a heading with an initial, an optional subtitle and a few short lines of detail. */
 export interface MiniCard {
@@ -44,4 +44,27 @@ export function relatedCards(study: Study, all: { gatherings: Study[]; devotions
     return others.slice(0, limit).map((s) => ({ href: studyPath(s), heading: s.title, meta: [s.references[0] ? formatReference(s.references[0]) : '', questions(s)].filter(Boolean) }));
   }
   return topicCards(all.gatherings.filter((s) => s.id !== study.id).map((s) => ({ topic: s.topic, studies: [s] }))).slice(0, limit);
+}
+
+/** One card per devotional chapter, named by its chapter, with its key verses. */
+export function chapterCards(studies: Study[]): MiniCard[] {
+  return studies.map((study) => {
+    const verses = keyVerses(study);
+    return {
+      href: studyPath(study),
+      heading: chapterLabel(study),
+      subtitle: study.title,
+      meta: [verses.length ? verses.join(', ') : questions(study)],
+    };
+  });
+}
+
+/** Search results from either section, labelled with where they come from. */
+export function resultCards(studies: Study[]): MiniCard[] {
+  return studies.map((study) => ({
+    href: studyPath(study),
+    heading: study.title,
+    subtitle: study.section === 'devotion' ? `${SECTIONS.devotion.name}, ${chapterLabel(study)}` : `${SECTIONS.gathering.name}, ${study.topic}`,
+    meta: [study.references[0] ? formatReference(study.references[0]) : '', questions(study)].filter(Boolean),
+  }));
 }

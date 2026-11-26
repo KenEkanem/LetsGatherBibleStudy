@@ -109,10 +109,11 @@ test('the owner writes, previews and publishes a Let’s Gather study', async ({
 
 test('visitors read the study: questions first, each linking to its answer, then the download', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
-  await expect(page).toHaveURL('/lets-gather');
-  // Each topic is a row showing the topic, then the study title when it differs.
-  await page.getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
+  // The header jumps to the topics on the home page, where each topic is a tile.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' }).click();
+  await expect(page).toHaveURL('/#lets-gather');
+  await page.locator('#lets-gather').getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Let’s Gather' })).toBeVisible();
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
   const questions = page.locator('.questions li');
@@ -259,34 +260,50 @@ test('the owner edits, unpublishes and deletes a study', async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
-test('mobile navigation opens and closes', async ({ page }) => {
+test('the hamburger menu opens, closes and leads to each section', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
-  await menu.click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const menuButton = page.getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(menu).toBeHidden();
+
+  await menuButton.click();
+  await expect(menu).toBeVisible();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  const openMenu = await new AxeBuilder({ page }).include('#site-menu').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(openMenu.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(menuButton).toBeFocused();
+
+  await menuButton.click();
   await page.getByRole('button', { name: 'Close menu' }).click();
-  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
-  await menu.click();
-  await nav.getByRole('link', { name: 'Devotionals' }).click();
-  await expect(page).toHaveURL('/devotionals');
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
-  await expect(page).toHaveURL('/about');
+  await expect(menu).toBeHidden();
+
+  await menuButton.click();
+  await menu.getByRole('link', { name: 'Devotionals' }).click();
+  await expect(page).toHaveURL('/#devotionals');
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#devotionals')).toBeInViewport();
+
+  await menuButton.click();
+  await menu.getByLabel('Search the studies').fill('Genesis 1');
+  await menu.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=Genesis\+1/);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
 
-test('the sidebar collapses to icons and remembers the choice', async ({ page }) => {
+test('the admin sidebar collapses to icons and remembers the choice', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await signIn(page);
   const sidebar = page.locator('#sidebar');
   await expect(sidebar).toHaveCSS('width', '264px');
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(sidebar).toHaveCSS('width', '72px');
-  // Labels are hidden visually but still name the links.
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devotionals' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Messages' })).toBeVisible();
   await page.reload();
   await expect(sidebar).toHaveCSS('width', '72px');
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
@@ -301,14 +318,17 @@ test('the theme switch offers white, warm and dark, remembers the choice and kee
     ['Warm theme', 'warm'],
     ['Dark theme', 'dark'],
   ] as const) {
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('button', { name: label }).click();
     await expect(root).toHaveAttribute('data-theme', theme);
     await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
     const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(results.violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   }
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'White theme' }).click();
 });
 

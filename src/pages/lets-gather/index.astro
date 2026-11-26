@@ -2,6 +2,7 @@
 import Site from '../../layouts/Site.astro';
 import MiniCards from '../../components/MiniCards.astro';
 import { topicCards } from '../../lib/cards.ts';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { gatheringsByTopic } from '../../lib/studies.ts';
 
 const topics = gatheringsByTopic();
@@ -10,9 +11,9 @@ const topics = gatheringsByTopic();
 <Site title="Let’s Gather" description="Let’s Gather Bible commentaries by topic, each with leading questions and full answers.">
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">Bible commentaries by topic</p>
+      <Breadcrumbs trail={[]} current="Let’s Gather" />
       <h1>Let’s <em>Gather</em></h1>
-      <p class="lede">In-depth Bible commentaries, one topic at a time. Topics are listed A to Z. Read the leading questions first, then follow each one to its answer.</p>
+      <p class="lede">In-depth Bible commentaries, one topic at a time, listed A to Z. Each study opens with its leading questions, and every question leads to a full answer.</p>
     </header>
 
     {topics.length > 0 ? <MiniCards items={topicCards(topics)} /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}

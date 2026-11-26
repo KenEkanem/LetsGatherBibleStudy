@@ -1,9 +1,10 @@
 ---
 import Site from '../../../layouts/Site.astro';
-import StudyCard from '../../../components/StudyCard.astro';
-import Icon from '../../../components/Icon.astro';
+import MiniCards from '../../../components/MiniCards.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import { getBook } from '../../../lib/bible.ts';
-import { chapterLabel, devotionsByBook } from '../../../lib/studies.ts';
+import { chapterCards } from '../../../lib/cards.ts';
+import { devotionsByBook } from '../../../lib/studies.ts';
 
 const book = getBook(Astro.params.book ?? '');
 if (!book) return Astro.rewrite('/404');
@@ -12,21 +13,14 @@ const studies = devotionsByBook().find((g) => g.book === book.id)?.studies ?? []
 
 <Site title={`${book.name} | Devotionals`} description={`Let’s Gather Devotionals in ${book.name}, chapter by chapter.`}>
   <div class="wrap">
-    <div class="top">
-      <a class="round-button" href="/devotionals" aria-label="Back to Devotionals"><Icon name="arrow-left" size={18} /></a>
-      <nav aria-label="Breadcrumb" class="crumbs"><a href="/devotionals">Devotionals</a></nav>
-    </div>
     <header class="page-head">
-      <p class="eyebrow">{book.testament === 'old' ? 'Old Testament' : 'New Testament'} · {book.chapters} {book.chapters === 1 ? 'chapter' : 'chapters'}</p>
+      <Breadcrumbs trail={[{ href: '/devotionals', label: 'Devotionals' }]} current={book.name} />
       <h1>{book.name}</h1>
+      <p class="lede">{book.testament === 'old' ? 'Old Testament' : 'New Testament'}, {book.chapters} {book.chapters === 1 ? 'chapter' : 'chapters'}</p>
     </header>
     {
       studies.length > 0 ? (
-        <div class="card-grid">
-          {studies.map((study) => (
-            <StudyCard study={study} label={chapterLabel(study)} headingLevel="h2" />
-          ))}
-        </div>
+        <MiniCards items={chapterCards(studies)} />
       ) : (
         <p class="empty">
           There are no devotionals in {book.name} yet. <a href="/devotionals">See the books with devotionals</a>.
@@ -35,17 +29,3 @@ const studies = devotionsByBook().find((g) => g.book === book.id)?.studies ?? []
     }
   </div>
 </Site>
-
-<style>
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    margin-top: 1.5rem;
-  }
-
-  .top .round-button:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-</style>

@@ -36,8 +36,8 @@
   --notice-error: #fbe9e6;
   --invalid: #fdf4f2;
 
-  --shadow-card: 0 1px 2px rgb(27 26 24 / 0.04);
-  --shadow-raised: 0 1px 2px rgb(27 26 24 / 0.05), 0 14px 28px -14px rgb(27 26 24 / 0.22);
+  --shadow-card: none;
+  --shadow-raised: 0 18px 40px -20px rgb(27 26 24 / 0.3);
   --glow: radial-gradient(110% 100% at 100% 0%, #f3cf6e 0%, rgb(243 207 110 / 0) 60%), linear-gradient(160deg, #fbecc0, #fffaf0);
 }
 
@@ -47,7 +47,7 @@
   --sidebar: #ebe5dc;
   --panel: #ffffff;
   --panel-soft: #f5f1eb;
-  --card-edge: transparent;
+  --card-edge: #e3dbcf;
   --line: #e9e2d8;
   --line-strong: #d9d0c3;
   --hover: rgb(255 255 255 / 0.6);
@@ -59,8 +59,7 @@
   --accent: #1d1b18;
   --accent-hover: #3a3630;
 
-  --shadow-card: 0 1px 2px rgb(29 27 24 / 0.04), 0 10px 30px -14px rgb(29 27 24 / 0.16);
-  --shadow-raised: 0 1px 2px rgb(29 27 24 / 0.05), 0 18px 36px -16px rgb(29 27 24 / 0.24);
+  --shadow-raised: 0 18px 40px -20px rgb(29 27 24 / 0.3);
 }
 
 :root[data-theme='dark'] {
@@ -95,8 +94,7 @@
   --notice-error: #3b2220;
   --invalid: #3b2220;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.6);
+  --shadow-raised: 0 18px 40px -20px rgb(0 0 0 / 0.7);
   --glow: radial-gradient(110% 100% at 100% 0%, rgb(241 207 114 / 0.28) 0%, rgb(241 207 114 / 0) 60%), linear-gradient(160deg, #2a2618, #1f2124);
 }
 
@@ -105,10 +103,11 @@
   /* Fluent's type ramp font: Segoe UI Variable on Windows, the system font elsewhere. */
   --sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
 
-  --radius-xl: 30px;
-  --radius-lg: 22px;
-  --radius-md: 14px;
-  --pill: 999px;
+  /* Square corners everywhere: a plain website, not an app. */
+  --radius-xl: 0;
+  --radius-lg: 0;
+  --radius-md: 0;
+  --pill: 0;
 
   --measure: 42rem;
   --gutter: clamp(1rem, 3vw, 2rem);
@@ -122,7 +121,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 1.5rem;
+  /* Keeps jump targets clear of the sticky header. */
+  scroll-padding-top: 5.75rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -159,16 +159,24 @@ h4 {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: -0.01em;
+  /* Plus Jakarta Sans sets narrow word spaces at bold weights; open them up slightly. */
+  word-spacing: 0.06em;
 }
 
-h3,
 h4 {
   font-weight: 600;
-  letter-spacing: -0.01em;
+}
+
+/* A highlighted word in a heading is coloured, never italic. */
+h1 em,
+h2 em {
+  font-style: normal;
+  color: var(--gold-deep);
 }
 
 p {
@@ -241,14 +249,6 @@ a {
     padding: 1rem 1.1rem;
     border-radius: var(--radius-md);
   }
-
-  .card-grid {
-    gap: 0.6rem;
-  }
-
-  .section-title {
-    margin-top: 2rem;
-  }
 }
 
 /* Width helpers used inside the content area. */
@@ -298,28 +298,16 @@ a.card:hover,
   border-radius: inherit;
 }
 
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: 1rem;
-}
-
 .round-button {
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--ink);
-}
-
-.round-button--dark {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
 }
 
 .chip {
@@ -335,11 +323,6 @@ a.card:hover,
   white-space: nowrap;
 }
 
-.chip--dark {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -352,38 +335,19 @@ a.card:hover,
   color: var(--muted);
 }
 
-.section-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 2.5rem 0 1rem;
-}
-
-.section-title h2 {
-  font-size: clamp(1.7rem, 3vw, 2.1rem);
-}
-
-.section-title a {
-  font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
 /* Page heading block at the top of each section page. */
 .page-head {
   padding: clamp(1.5rem, 4vw, 3rem) 0 2rem;
+}
+
+.page-head > nav + h1 {
+  margin-top: 1.5rem;
 }
 
 .page-head h1 {
   font-size: clamp(2.6rem, 6vw, 4.2rem);
   line-height: 1.02;
   margin-top: 0.35rem;
-}
-
-.page-head h1 em {
-  font-style: italic;
-  color: var(--gold-deep);
 }
 
 .lede {
@@ -682,4 +646,45 @@ fieldset {
 .notice ul {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
+}
+
+/* Public pages: plain full-width sections with a centred content column. */
+.site-main :is(.wrap, .study) {
+  padding-inline: var(--gutter);
+}
+
+.section {
+  padding-block: clamp(3.5rem, 8vw, 6rem);
+}
+
+.section--tint {
+  background: var(--sidebar);
+  border-block: 1px solid var(--line);
+}
+
+.section-head {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+}
+
+.section-head h2 {
+  margin-top: 0.75rem;
+  font-size: clamp(2rem, 4.5vw, 2.9rem);
+  line-height: 1.08;
+}
+
+.section-head p:not(.label) {
+  margin-top: 0.9rem;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+/* A small outlined label above a heading, as in the references. */
+.label {
+  display: inline-block;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }

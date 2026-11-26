@@ -1,8 +1,9 @@
 ---
 import Site from '../layouts/Site.astro';
-import StudyCard from '../components/StudyCard.astro';
+import MiniCards from '../components/MiniCards.astro';
+import { resultCards } from '../lib/cards.ts';
 import { formatReference, parseReference } from '../lib/scripture.ts';
-import { chapterLabel, SECTIONS, searchByReference, searchByText, type Study } from '../lib/studies.ts';
+import { searchByReference, searchByText, type Study } from '../lib/studies.ts';
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 const parsed = parseReference(query);
@@ -21,7 +22,6 @@ if (parsed.ok) {
   heading = `Studies mentioning “${query}”`;
 }
 
-const label = (study: Study) => (study.section === 'devotion' ? `${SECTIONS.devotion.name} · ${chapterLabel(study)}` : study.topic || SECTIONS.gathering.name);
 const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
 ---
 
@@ -30,7 +30,12 @@ const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
     <header class="page-head">
       <p class="eyebrow">Search</p>
       <h1>Find a <em>study</em></h1>
-      <p class="lede">Use the search bar above. Search by Scripture reference or by a word or theme.</p>
+      <p class="lede">Search by Scripture reference, such as Genesis 1 or Acts 19:13-20, or by a word or theme.</p>
+      <form class="search" action="/search" method="get" role="search">
+        <label for="search-q" class="visually-hidden">Scripture reference or word</label>
+        <input id="search-q" type="search" name="q" value={query} placeholder="Genesis 1, Acts 19:13-20 or a word" maxlength="120" autocomplete="off" />
+        <button class="button" type="submit">Search</button>
+      </form>
       <div class="chips examples">
         {
           examples.map((example) => (
@@ -51,11 +56,7 @@ const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
               {heading}: {results.length} {results.length === 1 ? 'result' : 'results'}
             </h2>
             {results.length > 0 ? (
-              <div class="card-grid">
-                {results.map((study) => (
-                  <StudyCard study={study} label={label(study)} />
-                ))}
-              </div>
+              <MiniCards items={resultCards(results)} />
             ) : (
               <p class="empty">
                 {parsed.ok
@@ -72,13 +73,29 @@ const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
 </Site>
 
 <style>
+  .search {
+    display: flex;
+    max-width: 36rem;
+    margin-top: 1.75rem;
+  }
+
+  .search input {
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-right: 0;
+  }
+
+  .search .button {
+    flex: none;
+  }
+
   .examples {
-    margin-top: 1.25rem;
+    margin-top: 1rem;
   }
 
   .examples a {
     background: var(--panel);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line-strong);
     text-decoration: none;
   }
 

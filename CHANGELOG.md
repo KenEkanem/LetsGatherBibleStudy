@@ -73,3 +73,16 @@
   - The reading text directly on the page, with pull quotes.
   - A gold conclusion callout, the download card, and More studies at the end.
 - Study reading text is justified, with hyphenation, on tablets and desktops. On desktop the leading questions or key verses return to a sticky column on the left, with the current one highlighted.
+
+## Branch `one-page` (26 November 2026)
+
+- The public site is a plain website rather than an app. A sticky top header holds the logo, the main links on desktop and a hamburger menu. The menu is a native dialog with navigation, search, prayer requests and the theme switch.
+- The home page is one long page:
+  - A full-width banner with the cover image, headline and search.
+  - Let's Gather topics and Devotionals as hairline-grid tiles.
+  - About.
+  - Contact tiles, after the reference layout.
+- No rounded corners anywhere. Borders replace soft shadows. Headings use bold Plus Jakarta Sans, self-hosted.
+- No decorative arrows on cards or links, and no automatic hyphenation. Breadcrumbs use plain slashes.
+- Study pages gain breadcrumbs and a question icon on the question list. The sticky question column and jump links now clear the sticky header.
+- The admin keeps its collapsible sidebar, restyled square.

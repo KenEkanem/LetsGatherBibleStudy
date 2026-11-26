@@ -1,0 +1,323 @@
+---
+import Icon from './Icon.astro';
+import ThemeSwitch from './ThemeSwitch.astro';
+import type { IconName } from './icons.ts';
+
+const path = Astro.url.pathname;
+// The home page is one long page; these links jump to its sections.
+const links: { href: string; label: string; icon: IconName; match: string }[] = [
+  { href: '/#lets-gather', label: 'Let’s Gather', icon: 'topics', match: '/lets-gather' },
+  { href: '/#devotionals', label: 'Devotionals', icon: 'book', match: '/devotionals' },
+  { href: '/#about', label: 'About', icon: 'info', match: '/about' },
+  { href: '/#contact', label: 'Contact', icon: 'mail', match: '/contact' },
+];
+const isCurrent = (match: string) => path === match || path.startsWith(`${match}/`);
+---
+
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="/">
+      <Icon name="mark" size={28} />
+      <span>Let’s Gather <small>Bible Study</small></span>
+    </a>
+    <nav class="primary" aria-label="Main">
+      {
+        links.map((link) => (
+          <a href={link.href} aria-current={isCurrent(link.match) ? 'page' : undefined}>
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+    <button class="menu-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="site-menu">
+      <Icon name="menu" />
+      <span>Menu</span>
+    </button>
+  </div>
+</header>
+
+<dialog class="menu" id="site-menu" aria-labelledby="menu-title">
+  <div class="menu-head">
+    <p class="menu-title" id="menu-title">Menu</p>
+    <button class="menu-close" type="button" aria-label="Close menu">
+      <Icon name="close" />
+    </button>
+  </div>
+
+  <form class="menu-search" action="/search" method="get" role="search">
+    <label for="menu-q">Search the studies</label>
+    <div class="search-row">
+      <input id="menu-q" type="search" name="q" placeholder="Genesis 1, Acts 19 or a word" maxlength="120" autocomplete="off" />
+      <button class="button" type="submit">Search</button>
+    </div>
+  </form>
+
+  <nav aria-label="Menu">
+    <ul>
+      <li>
+        <a href="/" aria-current={path === '/' ? 'page' : undefined}><Icon name="home" /> Home</a>
+      </li>
+      {
+        links.map((link) => (
+          <li>
+            <a href={link.href} aria-current={isCurrent(link.match) ? 'page' : undefined}>
+              <Icon name={link.icon} /> {link.label}
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a href="/contact?type=prayer"><Icon name="heart" /> Send a prayer request</a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="menu-theme">
+    <p>Theme</p>
+    <ThemeSwitch />
+  </div>
+</dialog>
+
+<script>
+  const menu = document.getElementById('site-menu') as HTMLDialogElement;
+  const button = document.querySelector<HTMLButtonElement>('.menu-button')!;
+
+  button.addEventListener('click', () => {
+    menu.showModal();
+    button.setAttribute('aria-expanded', 'true');
+  });
+  menu.addEventListener('close', () => button.setAttribute('aria-expanded', 'false'));
+  menu.querySelector('.menu-close')!.addEventListener('click', () => menu.close());
+  // A click on the dimmed backdrop lands on the dialog element itself.
+  menu.addEventListener('click', (event) => {
+    if (event.target === menu) menu.close();
+  });
+  // Section links stay on the page, so close the menu before jumping.
+  menu.querySelectorAll<HTMLAnchorElement>('nav a').forEach((link) => link.addEventListener('click', () => menu.close()));
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    max-width: 72rem;
+    min-height: 4.25rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+
+  .brand small {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .primary {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+
+  .primary a {
+    padding: 0.5rem 0.8rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+
+  .primary a:hover {
+    color: var(--ink);
+    border-bottom-color: var(--line-strong);
+  }
+
+  .primary a[aria-current='page'] {
+    color: var(--ink);
+    border-bottom-color: var(--gold);
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .menu-button:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 60rem) {
+    .primary {
+      display: none;
+    }
+
+    .menu-button {
+      margin-left: auto;
+    }
+  }
+
+  /* The menu panel: full height on the right, square, above a dimmed page. */
+  .menu {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(26rem, 100%);
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 1.25rem 1.5rem 1.5rem;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    overflow-y: auto;
+  }
+
+  .menu[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .menu::backdrop {
+    background: var(--overlay);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu[open] {
+      animation: slide-in 180ms ease-out;
+    }
+
+    @keyframes slide-in {
+      from {
+        transform: translateX(2rem);
+        opacity: 0;
+      }
+    }
+  }
+
+  .menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .menu-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.25rem;
+  }
+
+  .menu-close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .menu-close:hover {
+    background: var(--hover);
+  }
+
+  .menu-search label {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+  }
+
+  .search-row {
+    display: flex;
+    margin-top: 0.4rem;
+  }
+
+  .search-row input {
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-right: 0;
+  }
+
+  .search-row .button {
+    flex: none;
+  }
+
+  .menu nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .menu nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.95rem 0.25rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 1.05rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .menu nav a :global(svg) {
+    color: var(--muted);
+  }
+
+  .menu nav a:hover {
+    background: var(--hover);
+  }
+
+  .menu nav a[aria-current='page'] {
+    box-shadow: inset 3px 0 0 var(--gold);
+    padding-left: 0.75rem;
+  }
+
+  .menu-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
+    color: var(--ink-soft);
+  }
+</style>

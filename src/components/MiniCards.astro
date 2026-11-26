@@ -14,9 +14,6 @@ const { items } = Astro.props;
     items.map((item) => (
       <li>
         <a href={item.href}>
-          <span class="initial" aria-hidden="true">
-            {item.heading.charAt(0)}
-          </span>
           <span class="topic">{item.heading}</span>
           {item.subtitle && <span class="title">{item.subtitle}</span>}
           <span class="meta">
@@ -32,7 +29,7 @@ const { items } = Astro.props;
 </div>
 
 <style>
-  /* Mobile first: two small cards per row, more columns as the space they sit in grows. */
+  /* Mobile first: two tiles per row in a hairline grid, more columns as the space allows. */
   .mini-wrap {
     container-type: inline-size;
   }
@@ -43,7 +40,13 @@ const { items } = Astro.props;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+    border-top: 1px solid var(--line-strong);
+    border-left: 1px solid var(--line-strong);
+  }
+
+  li {
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
   }
 
   a {
@@ -51,40 +54,30 @@ const { items } = Astro.props;
     flex-direction: column;
     gap: 0.35rem;
     height: 100%;
-    padding: 0.85rem;
-    border-radius: var(--radius-md);
+    min-height: 8.5rem;
+    padding: 1rem;
     background: var(--panel);
-    border: 1px solid var(--card-edge);
-    box-shadow: var(--shadow-card);
     color: var(--ink);
     text-decoration: none;
-    transition:
-      transform 150ms ease,
-      box-shadow 150ms ease;
   }
 
   a:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-raised);
+    background: var(--panel-soft);
   }
 
-  .initial {
-    display: grid;
-    place-items: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    margin-bottom: 0.25rem;
-    border-radius: 50%;
-    background: var(--gold-soft);
-    color: var(--gold-deep);
-    font-family: var(--display);
-    font-size: 1.05rem;
+  a:hover .topic {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--gold);
+    text-underline-offset: 0.2em;
   }
 
   .topic {
     font-family: var(--display);
-    font-size: 1.15rem;
-    line-height: 1.15;
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.25;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
   }
 
@@ -99,8 +92,8 @@ const { items } = Astro.props;
     display: flex;
     flex-direction: column;
     margin-top: auto;
-    padding-top: 0.25rem;
-    font-size: 0.75rem;
+    padding-top: 0.5rem;
+    font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--muted);
   }
@@ -114,15 +107,15 @@ const { items } = Astro.props;
   @container (min-width: 50rem) {
     .mini-cards {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.75rem;
     }
 
     a {
-      padding: 1rem;
+      padding: 1.25rem;
+      min-height: 9.5rem;
     }
 
     .topic {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
     }
   }
 

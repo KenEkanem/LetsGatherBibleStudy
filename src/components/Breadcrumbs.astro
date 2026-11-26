@@ -1,0 +1,58 @@
+---
+interface Props {
+  /** Links leading to the current page, which is named last without a link. */
+  trail: { href: string; label: string }[];
+  current: string;
+}
+
+const { trail, current } = Astro.props;
+---
+
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/">Home</a></li>
+    {
+      trail.map((crumb) => (
+        <li>
+          <a href={crumb.href}>{crumb.label}</a>
+        </li>
+      ))
+    }
+    <li aria-current="page">{current}</li>
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  /* The slash is decoration only, so screen readers skip it. */
+  li + li::before {
+    content: '/' / '';
+    margin-inline: 0.6rem;
+    color: var(--line-strong);
+  }
+
+  a {
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  [aria-current='page'] {
+    color: var(--ink);
+    font-weight: 500;
+  }
+</style>

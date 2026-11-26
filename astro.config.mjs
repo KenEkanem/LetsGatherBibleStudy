@@ -37,12 +37,12 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: 'Instrument Serif',
+      name: 'Plus Jakarta Sans',
       cssVariable: '--font-display',
-      weights: [400],
-      styles: ['normal', 'italic'],
+      weights: ['500 800'],
+      styles: ['normal'],
       subsets: ['latin'],
-      fallbacks: ['Georgia', 'serif'],
+      fallbacks: ['system-ui', 'sans-serif'],
     },
   ],
 });

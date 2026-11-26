@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { getSettings, socialLinks } from '../lib/site.ts';
 
 const settings = getSettings();
@@ -7,58 +8,128 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <p>© {year} Let’s Gather Bible Study</p>
-  <ul>
+  <div class="columns">
+    <div class="about">
+      <p class="brand"><Icon name="mark" size={26} /> Let’s Gather Bible Study</p>
+      <p class="small">Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.</p>
+    </div>
+    <nav aria-label="Footer">
+      <h2>Read</h2>
+      <ul>
+        <li><a href="/lets-gather">Let’s Gather</a></li>
+        <li><a href="/devotionals">Devotionals</a></li>
+        <li><a href="/search">Search</a></li>
+        <li><a href="/about">About</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h2>Contact</h2>
+      <ul>
+        <li><a href="/contact">Send a message</a></li>
+        <li><a href="/contact?type=prayer">Send a prayer request</a></li>
+        {
+          settings.gatherEmail && (
+            <li>
+              <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
+            </li>
+          )
+        }
+      </ul>
+    </div>
     {
-      settings.gatherEmail && (
-        <li>
-          <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
-        </li>
+      socials.length > 0 && (
+        <div>
+          <h2>Follow</h2>
+          <ul>
+            {socials.map((link) => (
+              <li>
+                <a href={link.url} rel="me noopener noreferrer" target="_blank">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )
     }
-    {
-      settings.prayerEmail && (
-        <li>
-          Prayer: <a href={`mailto:${settings.prayerEmail}`}>{settings.prayerEmail}</a>
-        </li>
-      )
-    }
-    {
-      socials.map((link) => (
-        <li>
-          <a href={link.url} rel="me noopener noreferrer" target="_blank">
-            {link.label}
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+  </div>
+  <p class="legal">© {year} Let’s Gather Bible Study</p>
 </footer>
 
 <style>
   .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.75rem 2rem;
-    margin-top: 3rem;
-    padding: 1.25rem 0.25rem 0;
+    margin-top: 0;
+    padding: 3.5rem var(--gutter) 1.75rem;
     border-top: 1px solid var(--line);
+    background: var(--sidebar);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 2rem;
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  .about {
+    grid-column: span 2;
+  }
+
+  @media (max-width: 40rem) {
+    .about {
+      grid-column: auto;
+    }
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .small {
+    max-width: 22rem;
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+
+  h2 {
     font-size: 0.875rem;
+    letter-spacing: 0;
     color: var(--muted);
+    margin-bottom: 0.75rem;
   }
 
   ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
   }
 
   a {
-    color: var(--ink-soft);
+    color: var(--ink);
+    text-decoration: none;
     overflow-wrap: anywhere;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  .legal {
+    max-width: 72rem;
+    margin: 2.5rem auto 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
 </style>
