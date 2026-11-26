@@ -1,39 +1,212 @@
 ---
+import Icon from './Icon.astro';
 import type { MiniCard } from '../lib/cards.ts';
 
 interface Props {
   items: MiniCard[];
+  /** Adds a filter field and a grid or list switch above the tiles. The name is used in their labels, such as "topics". */
+  tools?: string;
 }
 
-const { items } = Astro.props;
+const { items, tools } = Astro.props;
+const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
 ---
 
-<div class="mini-wrap">
-<ul class="mini-cards">
+<div class="mini-wrap" data-cards={tools}>
   {
-    items.map((item) => (
-      <li>
-        <a href={item.href}>
-          <span class="topic">{item.heading}</span>
-          {item.subtitle && <span class="title">{item.subtitle}</span>}
-          <span class="meta">
-            {item.meta.map((line) => (
-              <span>{line}</span>
-            ))}
-          </span>
-        </a>
-      </li>
-    ))
+    tools && (
+      <form class="tools" action="/search" method="get" role="search">
+        <div class="filter">
+          <label for={`${id}-q`} class="visually-hidden">
+            Search {tools}
+          </label>
+          <Icon name="search" size={18} />
+          <input id={`${id}-q`} type="search" name="q" placeholder={`Search ${tools}`} maxlength="120" autocomplete="off" aria-controls={id} />
+        </div>
+        <div class="views" role="group" aria-label="View" hidden>
+          <button type="button" data-view="grid" aria-pressed="true" title="Grid view">
+            <Icon name="grid" size={18} />
+            <span class="visually-hidden">Grid view</span>
+          </button>
+          <button type="button" data-view="list" aria-pressed="false" title="List view">
+            <Icon name="list" size={18} />
+            <span class="visually-hidden">List view</span>
+          </button>
+        </div>
+      </form>
+    )
   }
-</ul>
+  <ul class="mini-cards" id={id}>
+    {
+      items.map((item) => (
+        <li data-text={[item.heading, item.subtitle, ...item.meta].filter(Boolean).join(' ').toLowerCase()}>
+          <a href={item.href}>
+            <span class="text">
+              <span class="topic">{item.heading}</span>
+              {item.subtitle && <span class="title">{item.subtitle}</span>}
+            </span>
+            <span class="meta">
+              {item.meta.map((line, i) => (
+                <>
+                  {i > 0 && ' · '}
+                  <span>{line}</span>
+                </>
+              ))}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    tools && (
+      <p class="no-match" role="status" aria-live="polite">
+        <span class="count visually-hidden" />
+        <span class="none" hidden>
+          No {tools} match “<span class="term" />”. <a href="/search">Search every study instead</a>.
+        </span>
+      </p>
+    )
+  }
 </div>
 
+<script>
+  // Filters the tiles as the visitor types, and switches between a grid and a list.
+  // Without scripts the field still works: it submits to the full search page.
+  const root = document.documentElement;
+
+  document.querySelectorAll<HTMLElement>('[data-cards]').forEach((wrap) => {
+    const form = wrap.querySelector<HTMLFormElement>('.tools');
+    const input = form?.querySelector<HTMLInputElement>('input');
+    const views = wrap.querySelector<HTMLElement>('.views');
+    const items = [...wrap.querySelectorAll<HTMLLIElement>('.mini-cards li')];
+    const none = wrap.querySelector<HTMLElement>('.none');
+    const count = wrap.querySelector<HTMLElement>('.count');
+    const name = wrap.dataset.cards ?? 'items';
+    if (!form || !input) return;
+
+    const filter = () => {
+      const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      items.forEach((item) => {
+        const match = words.every((word) => item.dataset.text?.includes(word));
+        item.hidden = !match;
+        if (match) shown += 1;
+      });
+      if (none) {
+        none.hidden = shown > 0;
+        none.querySelector('.term')!.textContent = input.value.trim();
+        none.querySelector('a')!.href = `/search?q=${encodeURIComponent(input.value.trim())}`;
+      }
+      if (count) count.textContent = words.length && shown ? `${shown} ${shown === 1 ? name.replace(/s$/, '') : name} shown` : '';
+    };
+    input.addEventListener('input', filter);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filter();
+    });
+    if (views) views.hidden = false;
+  });
+
+  // One view choice for the whole site, kept in step across every switch on the page.
+  const switches = [...document.querySelectorAll<HTMLButtonElement>('.views button')];
+  const show = () => switches.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === (root.dataset.view ?? 'grid'))));
+  switches.forEach((button) =>
+    button.addEventListener('click', () => {
+      root.dataset.view = button.dataset.view;
+      try {
+        localStorage.setItem('lg-view', button.dataset.view ?? 'grid');
+      } catch {
+        // Storage can be unavailable, e.g. in private windows. The switch still works on this page.
+      }
+      show();
+    }),
+  );
+  show();
+</script>
+
 <style>
-  /* Mobile first: two tiles per row in a hairline grid, more columns as the space allows. */
   .mini-wrap {
     container-type: inline-size;
   }
 
+  /* Filter and view switch */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .filter {
+    position: relative;
+    flex: 1;
+    max-width: 22rem;
+    color: var(--muted);
+  }
+
+  .filter :global(svg) {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .filter input {
+    margin: 0;
+    padding: 0.55rem 0.75rem 0.55rem 2.25rem;
+    font-size: 0.9375rem;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+  }
+
+  .views {
+    display: flex;
+    margin-left: auto;
+    border: 1px solid var(--line-strong);
+  }
+
+  .views[hidden] {
+    display: none;
+  }
+
+  .views button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .views button + button {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .views button:hover {
+    color: var(--ink);
+  }
+
+  .views button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .no-match .none {
+    display: block;
+    padding: 1.5rem 0.25rem;
+    color: var(--ink-soft);
+  }
+
+  .no-match .none[hidden] {
+    display: none;
+  }
+
+  /* Grid: mobile first, two tiles per row in a hairline grid, more columns as the space allows.
+     Each tile is only as tall as its row needs, with the details straight under the title. */
   .mini-cards {
     list-style: none;
     margin: 0;
@@ -44,32 +217,42 @@ const { items } = Astro.props;
     border-left: 1px solid var(--line-strong);
   }
 
-  li {
+  .mini-cards li {
     border-right: 1px solid var(--line-strong);
     border-bottom: 1px solid var(--line-strong);
   }
 
-  a {
+  .mini-cards li[hidden] {
+    display: none;
+  }
+
+  .mini-cards a {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
     height: 100%;
-    min-height: 8.5rem;
-    padding: 1rem;
+    padding: 0.85rem 0.9rem;
     background: var(--panel);
     color: var(--ink);
     text-decoration: none;
   }
 
-  a:hover {
+  .mini-cards a:hover {
     background: var(--panel-soft);
   }
 
-  a:hover .topic {
+  .mini-cards a:hover .topic {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-decoration-color: var(--gold);
     text-underline-offset: 0.2em;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
   }
 
   .topic {
@@ -89,13 +272,13 @@ const { items } = Astro.props;
   }
 
   .meta {
-    display: flex;
-    flex-direction: column;
-    margin-top: auto;
-    padding-top: 0.5rem;
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--muted);
+  }
+
+  .meta span {
+    white-space: nowrap;
   }
 
   @container (min-width: 32rem) {
@@ -109,9 +292,8 @@ const { items } = Astro.props;
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    a {
-      padding: 1.25rem;
-      min-height: 9.5rem;
+    .mini-cards a {
+      padding: 1rem 1.1rem;
     }
 
     .topic {
@@ -122,6 +304,35 @@ const { items } = Astro.props;
   @container (min-width: 66rem) {
     .mini-cards {
       grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  /* List: one row per item, for scanning titles quickly. */
+  :global(html[data-view='list']) [data-cards] .mini-cards {
+    grid-template-columns: 1fr;
+  }
+
+  :global(html[data-view='list']) [data-cards] .mini-cards a {
+    padding: 0.75rem 1rem;
+    gap: 0.15rem;
+  }
+
+  @container (min-width: 40rem) {
+    :global(html[data-view='list']) [data-cards] .mini-cards a {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    :global(html[data-view='list']) [data-cards] .text {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    :global(html[data-view='list']) [data-cards] .meta {
+      margin-left: auto;
+      white-space: nowrap;
     }
   }
 </style>
