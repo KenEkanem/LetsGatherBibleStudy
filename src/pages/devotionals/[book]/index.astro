@@ -9,12 +9,12 @@ import { devotionsByBook, studyPath } from '../../../lib/studies.ts';
 const book = getBook(Astro.params.book ?? '');
 if (!book) return Astro.rewrite('/404');
 const studies = devotionsByBook().find((g) => g.book === book.id)?.studies ?? [];
-// Every chapter of the book, linked to the devotional that covers it, if there is one yet.
+// The chapters that have a devotional, each linked to it.
 const chapters = Array.from({ length: book.chapters }, (_, i) => {
   const number = i + 1;
   const study = studies.find((s) => s.references[0] && s.references[0].startChapter <= number && s.references[0].endChapter >= number);
   return { number, href: study ? studyPath(study) : null };
-});
+}).filter((chapter) => chapter.href);
 ---
 
 <Site title={`${book.name} | Devotionals`} description={`Let’s Gather Devotionals in ${book.name}, chapter by chapter.`}>
@@ -28,24 +28,16 @@ const chapters = Array.from({ length: book.chapters }, (_, i) => {
       </p>
     </header>
     {
-      studies.length > 0 && book.chapters > 1 && (
+      chapters.length > 1 && (
         <nav class="chapters" aria-label={`Chapters of ${book.name}`}>
           <p class="label">Chapters</p>
           <ol>
             {chapters.map((chapter) => (
               <li>
-                {chapter.href ? (
-                  <a href={chapter.href}>
-                    <span class="visually-hidden">Chapter </span>
-                    {chapter.number}
-                  </a>
-                ) : (
-                  <span class="soon">
-                    <span class="visually-hidden">Chapter </span>
-                    {chapter.number}
-                    <span class="visually-hidden"> (no devotional yet)</span>
-                  </span>
-                )}
+                <a href={chapter.href!}>
+                  <span class="visually-hidden">Chapter </span>
+                  {chapter.number}
+                </a>
               </li>
             ))}
           </ol>
@@ -82,16 +74,12 @@ const chapters = Array.from({ length: book.chapters }, (_, i) => {
     gap: 0.3rem;
   }
 
-  ol a,
-  .soon {
+  ol a {
     display: grid;
     place-items: center;
     height: 2.75rem;
     font-weight: 600;
     font-size: 0.9375rem;
-  }
-
-  ol a {
     border: 1px solid var(--accent);
     background: var(--accent);
     color: var(--accent-ink);
@@ -101,10 +89,5 @@ const chapters = Array.from({ length: book.chapters }, (_, i) => {
   ol a:hover {
     background: var(--panel);
     color: var(--ink);
-  }
-
-  .soon {
-    border: 1px solid var(--line);
-    color: var(--muted);
   }
 </style>

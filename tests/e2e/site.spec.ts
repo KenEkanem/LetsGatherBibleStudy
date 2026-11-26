@@ -119,7 +119,7 @@ test('visitors read the study: questions first, each linking to its answer, then
   await expect(page.getByRole('navigation', { name: 'Categories' }).getByRole('link')).toHaveText(['Faith 1', 'prayer 1']);
   // The home page previews the topics and links to the full Let’s Gather page, as the header does.
   await expect(page.locator('#lets-gather').getByRole('link', { name: 'See all Let’s Gather commentaries' })).toHaveAttribute('href', '/lets-gather');
-  await expect(page.locator('#devotionals').getByRole('link', { name: 'See all 66 books of the Bible' })).toHaveAttribute('href', '/devotionals');
+  await expect(page.locator('#devotionals').getByRole('link', { name: 'See all devotionals' })).toHaveAttribute('href', '/devotionals');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' }).click();
   await expect(page).toHaveURL('/lets-gather');
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' })).toHaveAttribute('aria-current', 'page');
@@ -198,23 +198,14 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByText('The study is now published')).toBeVisible();
 
   await page.goto('/devotionals');
-  // Every book is listed, Genesis to Revelation; the letters narrow the list.
-  await expect(page.locator('.books li')).toHaveCount(66);
-  await expect(page.locator('.books li').first()).toContainText('Genesis');
-  await expect(page.locator('.books li').last()).toContainText('Revelation');
-  await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('No devotionals yet');
-  await page.getByRole('button', { name: 'Books starting with J' }).click();
-  await expect(page.locator('.books li:visible .name')).toHaveText(['Joshua', 'Judges', 'Job', 'Jeremiah', 'Joel', 'Jonah', 'John', 'James', '1 John', '2 John', '3 John', 'Jude']);
-  await page.getByRole('button', { name: 'Books starting with G' }).click();
-  await expect(page.locator('.books li:visible .name')).toHaveText(['Genesis', 'Galatians']);
-  await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(page.locator('.books li:visible')).toHaveCount(66);
+  // Only books with devotionals are listed, and letters appear once there are books under two letters.
+  await expect(page.locator('.books li .name')).toHaveText(['Genesis']);
+  await expect(page.getByRole('group', { name: 'Show books starting with' })).toHaveCount(0);
   await page.getByRole('link', { name: /^Genesis 1 devotional/ }).click();
   await expect(page).toHaveURL('/devotionals/genesis');
-  const chapters = page.getByRole('navigation', { name: 'Chapters of Genesis' });
-  await expect(chapters.getByRole('listitem')).toHaveCount(50);
-  await expect(chapters.getByRole('link')).toHaveCount(1);
-  await chapters.getByRole('link', { name: 'Chapter 1' }).click();
+  // A chapter grid would only repeat the single devotional below it.
+  await expect(page.getByRole('navigation', { name: 'Chapters of Genesis' })).toHaveCount(0);
+  await page.getByRole('main').getByRole('link', { name: /^Chapter 1/ }).click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
   await expect(page.locator('.questions h2')).toHaveText('Key verses');
   await page.locator('.outline').getByRole('link', { name: /Verses 26–28/ }).click();
@@ -235,6 +226,9 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await page.getByLabel('Answer', { exact: true }).fill('To bless the seventh day.');
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByText('The study is now published')).toBeVisible();
+  await page.goto('/devotionals/genesis');
+  const chapters = page.getByRole('navigation', { name: 'Chapters of Genesis' });
+  await expect(chapters.getByRole('link')).toHaveText(['Chapter 1', 'Chapter 2']);
   await page.goto('/devotionals/genesis/genesis-chapter-1');
   const pager = page.getByRole('navigation', { name: 'Devotionals in Bible order' });
   await expect(pager.getByRole('link')).toHaveText(['Next Genesis Chapter 2']);

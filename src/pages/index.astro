@@ -92,11 +92,11 @@ const [latest] = latestStudies(1);
       <div class="section-head">
         <p class="label">Book by book</p>
         <h2 id="devotionals-title">Devotionals</h2>
-        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter. These are the books with devotionals so far.</p>
+        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter.</p>
       </div>
       {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">The first devotionals are being prepared.</p>}
       <p class="more">
-        <a class="button button--quiet" href="/devotionals">See all 66 books of the Bible</a>
+        <a class="button button--quiet" href="/devotionals">See all devotionals</a>
       </p>
     </div>
   </section>
