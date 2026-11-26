@@ -38,10 +38,6 @@ const [latest] = latestStudies(1);
         <input id="search-q" type="search" list="search-suggestions" name="q" placeholder="Search a passage, such as Genesis 1, or a word" maxlength="120" autocomplete="off" />
         <button class="button" type="submit">Search</button>
       </form>
-      <p class="banner-links">
-        <a href="/lets-gather">Browse the topics</a>
-        <a href="/devotionals">Open the devotionals</a>
-      </p>
     </div>
   </section>
 
@@ -334,23 +330,6 @@ const [latest] = latestStudies(1);
 
   .banner-search .button:hover {
     background: #fbf0cf;
-  }
-
-  .banner-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.75rem;
-    margin-top: 1.25rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-
-  .banner-links a {
-    color: #fff;
-  }
-
-  .banner-links a:hover {
-    color: #f1cf72;
   }
 
   .banner :focus-visible {
