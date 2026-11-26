@@ -3,7 +3,7 @@ import Site from '../layouts/Site.astro';
 import MiniCards from '../components/MiniCards.astro';
 import { resultCards } from '../lib/cards.ts';
 import { formatReference, parseReference } from '../lib/scripture.ts';
-import { searchByReference, searchByText, type Study } from '../lib/studies.ts';
+import { answerForVerses, searchByReference, searchByText, studyPath, type Study } from '../lib/studies.ts';
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 const parsed = parseReference(query);
@@ -14,6 +14,11 @@ let problem = '';
 
 if (parsed.ok) {
   results = searchByReference(parsed.ref);
+  // One study covers the passage: open it, at the answer for those verses when there is one.
+  if (results.length === 1) {
+    const answer = answerForVerses(results[0], parsed.ref);
+    return Astro.redirect(`${studyPath(results[0])}${answer ? `#${answer.id}` : ''}`, 303);
+  }
   heading = `Studies covering ${formatReference(parsed.ref)}`;
 } else if (parsed.reason === 'format' || parsed.reason === 'range') {
   problem = parsed.error;
@@ -33,7 +38,7 @@ const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
       <p class="lede">Search by Scripture reference, such as Genesis 1 or Acts 19:13-20, or by a word or theme.</p>
       <form class="search" action="/search" method="get" role="search">
         <label for="search-q" class="visually-hidden">Scripture reference or word</label>
-        <input id="search-q" type="search" name="q" value={query} placeholder="Genesis 1, Acts 19:13-20 or a word" maxlength="120" autocomplete="off" />
+        <input id="search-q" type="search" list="search-suggestions" name="q" value={query} placeholder="Genesis 1, Acts 19:13-20 or a word" maxlength="120" autocomplete="off" />
         <button class="button" type="submit">Search</button>
       </form>
       <div class="chips examples">
@@ -56,7 +61,7 @@ const examples = ['Genesis 1', 'Acts 19:13-20', '1 Kings 19', 'anxiety'];
               {heading}: {results.length} {results.length === 1 ? 'result' : 'results'}
             </h2>
             {results.length > 0 ? (
-              <MiniCards items={resultCards(results)} />
+              <MiniCards items={resultCards(results, parsed.ok ? parsed.ref : undefined)} />
             ) : (
               <p class="empty">
                 {parsed.ok

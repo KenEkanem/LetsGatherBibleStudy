@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseReference } from '../../src/lib/scripture.ts';
 import {
+  answerForVerses,
   createStudy,
+  knownCategories,
+  listCategories,
+  studiesInCategory,
   deleteStudy,
   devotionsByBook,
   getPublishedStudy,
@@ -227,5 +231,65 @@ describe('Scripture search', () => {
     expect(searchByText('answer')).toEqual([]);
     expect(searchByText('scripture context')).toEqual([]);
     expect(getStudy(draft)!.status).toBe('draft');
+  });
+});
+
+describe('opening the answer for a searched verse', () => {
+  const genesis = () => {
+    const input = studyInput({ section: 'devotion', title: 'Genesis Chapter 1', references: ['Genesis 1'] });
+    input.parts[0].questions = [
+      { verses: 'Verses 1–2', question: 'In the beginning?', answer: 'God created.' },
+      { verses: 'Verses 26–28', question: 'Made in His image?', answer: 'Rulers over the earth.' },
+      { verses: 'Verse 31', question: 'Very good?', answer: '' },
+    ];
+    return getStudy(create(input))!;
+  };
+  const ref = (text: string) => {
+    const result = parseReference(text);
+    if (!result.ok) throw new Error(result.error);
+    return result.ref;
+  };
+
+  it('finds the answer whose verses cover the search', () => {
+    const study = genesis();
+    expect(answerForVerses(study, ref('Genesis 1:27'))).toEqual({ id: 'p1-q2', verses: 'Verses 26–28' });
+    expect(answerForVerses(study, ref('Genesis 1:2-4'))).toEqual({ id: 'p1-q1', verses: 'Verses 1–2' });
+  });
+
+  it('finds nothing for whole chapters, other chapters, uncovered verses or answers not written yet', () => {
+    const study = genesis();
+    expect(answerForVerses(study, ref('Genesis 1'))).toBeNull();
+    expect(answerForVerses(study, ref('Genesis 2:1'))).toBeNull();
+    expect(answerForVerses(study, ref('Genesis 1:10'))).toBeNull();
+    expect(answerForVerses(study, ref('Genesis 1:31'))).toBeNull();
+  });
+});
+
+describe('categories', () => {
+  it('saves categories without blanks or repeats in different capitals', () => {
+    const id = create({ categories: [' Faith ', 'prayer', 'faith', '', 'Prayer'] });
+    expect(getStudy(id)!.categories).toEqual(['Faith', 'prayer']);
+  });
+
+  it('limits how many categories a study has and how long each one is', () => {
+    expect(createStudy(studyInput({ categories: ['x'.repeat(41)] })).errors.categories).toMatch(/under 40 characters/);
+    expect(createStudy(studyInput({ categories: Array.from({ length: 9 }, (_, i) => `Category ${i}`) })).errors.categories).toMatch(/up to 8/);
+  });
+
+  it('lists categories of published studies with counts, and the studies in each, Let’s Gather first', () => {
+    publishStudy(create({ title: 'Heaviness of Heart', categories: ['Prayer', 'Faith'] }));
+    publishStudy(create({ section: 'devotion', title: 'Genesis Chapter 1', references: ['Genesis 1'], categories: ['Faith'] }));
+    create({ title: 'Draft study', categories: ['Hope'] });
+    expect(listCategories()).toEqual([
+      { name: 'Faith', slug: 'faith', count: 2 },
+      { name: 'Prayer', slug: 'prayer', count: 1 },
+    ]);
+    expect(studiesInCategory('faith').map((s) => s.title)).toEqual(['Heaviness of Heart', 'Genesis Chapter 1']);
+    expect(knownCategories()).toEqual(['Faith', 'Hope', 'Prayer']);
+  });
+
+  it('lets word search find studies by category', () => {
+    publishStudy(create({ title: 'Heaviness of Heart', categories: ['Spiritual Growth'] }));
+    expect(searchByText('spiritual growth').map((s) => s.title)).toEqual(['Heaviness of Heart']);
   });
 });

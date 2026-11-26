@@ -1,6 +1,6 @@
 import { getBook } from './bible.ts';
-import { formatReference } from './scripture.ts';
-import { chapterLabel, keyVerses, questionCount, SECTIONS, studyPath, type Study } from './studies.ts';
+import { formatReference, type ScriptureRef } from './scripture.ts';
+import { answerForVerses, chapterLabel, keyVerses, questionCount, SECTIONS, studyPath, type Study } from './studies.ts';
 
 /** A small card: a heading with an initial, an optional subtitle and a few short lines of detail. */
 export interface MiniCard {
@@ -12,7 +12,8 @@ export interface MiniCard {
 
 const questions = (study: Study) => {
   const count = questionCount(study);
-  return `${count} ${count === 1 ? 'question' : 'questions'}`;
+  // A non-breaking space keeps the number with its word when a line wraps.
+  return `${count}\u00a0${count === 1 ? 'question' : 'questions'}`;
 };
 
 /** One card per Let’s Gather study. A topic with several studies shows each study title under the topic. */
@@ -60,11 +61,20 @@ export function chapterCards(studies: Study[]): MiniCard[] {
 }
 
 /** Search results from either section, labelled with where they come from. */
-export function resultCards(studies: Study[]): MiniCard[] {
-  return studies.map((study) => ({
-    href: studyPath(study),
-    heading: study.title,
-    subtitle: study.section === 'devotion' ? `${SECTIONS.devotion.name}, ${chapterLabel(study)}` : `${SECTIONS.gathering.name}, ${study.topic}`,
-    meta: [study.references[0] ? formatReference(study.references[0]) : '', questions(study)].filter(Boolean),
-  }));
+/** Search results. For a verse search, each result links straight to the answer covering those verses. */
+export function resultCards(studies: Study[], query?: ScriptureRef): MiniCard[] {
+  return studies.map((study) => {
+    const answer = query ? answerForVerses(study, query) : null;
+    return {
+      href: answer ? `${studyPath(study)}#${answer.id}` : studyPath(study),
+      heading: study.title,
+      subtitle:
+        study.section === 'devotion'
+          ? `${SECTIONS.devotion.name}, ${chapterLabel(study)}`
+          : study.topic && study.topic !== study.title
+            ? `${SECTIONS.gathering.name}, ${study.topic}`
+            : SECTIONS.gathering.name,
+      meta: answer ? [`Covers ${answer.verses.charAt(0).toLowerCase()}${answer.verses.slice(1)}`] : [study.references[0] ? formatReference(study.references[0]) : '', questions(study)].filter(Boolean),
+    };
+  });
 }

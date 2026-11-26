@@ -38,6 +38,7 @@ export function studyInput(overrides: Partial<StudyInput> = {}): StudyInput {
       },
     ],
     conclusion: '',
+    categories: [],
     ...overrides,
   };
 }

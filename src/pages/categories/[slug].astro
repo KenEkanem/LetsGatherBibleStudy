@@ -1,0 +1,36 @@
+---
+import Site from '../../layouts/Site.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import MiniCards from '../../components/MiniCards.astro';
+import CategoryLinks from '../../components/CategoryLinks.astro';
+import { resultCards } from '../../lib/cards.ts';
+import { listCategories, studiesInCategory } from '../../lib/studies.ts';
+
+const category = listCategories().find((c) => c.slug === Astro.params.slug);
+if (!category) return Astro.rewrite('/404');
+const studies = studiesInCategory(category.slug);
+---
+
+<Site title={`${category.name} | Categories`} description={`Let’s Gather Bible studies about ${category.name}.`}>
+  <div class="wrap">
+    <header class="page-head">
+      <Breadcrumbs trail={[]} current={category.name} />
+      <h1>{category.name}</h1>
+      <p class="lede">
+        {studies.length} {studies.length === 1 ? 'study' : 'studies'} about {category.name}, from Let’s Gather and the Devotionals.
+      </p>
+    </header>
+    <MiniCards items={resultCards(studies)} />
+    <div class="others">
+      <CategoryLinks />
+    </div>
+  </div>
+</Site>
+
+<style>
+  .others {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+</style>

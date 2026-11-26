@@ -1,0 +1,13 @@
+---
+import { BOOKS } from '../lib/bible.ts';
+import { gatheringsByTopic, listCategories } from '../lib/studies.ts';
+
+// Offered as the visitor types in any search box: books of the Bible, then topics and categories.
+const suggestions = [...BOOKS.map((b) => b.name), ...gatheringsByTopic().map((t) => t.topic), ...listCategories().map((c) => c.name)].filter(
+  (name, i, list) => list.indexOf(name) === i,
+);
+---
+
+<datalist id="search-suggestions">
+  {suggestions.map((name) => <option value={name} />)}
+</datalist>

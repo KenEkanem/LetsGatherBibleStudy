@@ -87,8 +87,8 @@ export function readingMinutes(study: Pick<StudyInput, 'topic' | 'title' | 'summ
   return Math.max(1, Math.ceil(words / 200));
 }
 
-/** Lower-case plain text of everything a visitor can read in a study, stored for word search. */
-export function searchText(study: Pick<StudyInput, 'topic' | 'title' | 'summary' | 'intro' | 'parts' | 'conclusion'>): string {
+/** Lower-case plain text of everything a visitor can read in a study, and its categories, stored for word search. */
+export function searchText(study: Pick<StudyInput, 'topic' | 'title' | 'summary' | 'intro' | 'parts' | 'conclusion'> & { categories?: string[] }): string {
   const parts = study.parts.flatMap((p) => [p.title, p.scripture, p.intro, p.context, ...p.questions.flatMap((q) => [q.verses ?? '', q.question, q.answer])]);
-  return plainText([study.topic, study.title, study.summary, study.intro, ...parts, study.conclusion].join('\n\n')).toLowerCase();
+  return plainText([study.topic, ...(study.categories ?? []), study.title, study.summary, study.intro, ...parts, study.conclusion].join('\n\n')).toLowerCase();
 }

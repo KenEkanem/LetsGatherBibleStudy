@@ -84,6 +84,8 @@ const MIGRATIONS: Migration[] = [
   ALTER TABLE studies ADD COLUMN topic TEXT NOT NULL DEFAULT '';
   UPDATE studies SET topic = title WHERE section = 'gathering';
   `,
+  // Broad categories such as Faith or Prayer, stored as a JSON list of names.
+  `ALTER TABLE studies ADD COLUMN categories TEXT NOT NULL DEFAULT '[]';`,
 ];
 
 export function dataDir(): string {

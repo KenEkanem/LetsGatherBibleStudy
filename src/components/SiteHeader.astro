@@ -32,7 +32,7 @@ const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice
     </nav>
     <form class="header-search" action="/search" method="get" role="search">
       <label for="header-q" class="visually-hidden">Search the studies</label>
-      <input id="header-q" type="search" name="q" value={query} placeholder="Search the studies" maxlength="120" autocomplete="off" />
+      <input id="header-q" type="search" list="search-suggestions" name="q" value={query} placeholder="Search the studies" maxlength="120" autocomplete="off" />
       <button type="submit" aria-label="Search" title="Search">
         <Icon name="search" size={18} />
       </button>
@@ -56,7 +56,7 @@ const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice
   <form class="menu-search" action="/search" method="get" role="search">
     <label for="menu-q">Search the studies</label>
     <div class="search-row">
-      <input id="menu-q" type="search" name="q" placeholder="Genesis 1, Acts 19 or a word" maxlength="120" autocomplete="off" />
+      <input id="menu-q" type="search" list="search-suggestions" name="q" placeholder="Genesis 1, Acts 19 or a word" maxlength="120" autocomplete="off" />
       <button class="button" type="submit">Search</button>
     </div>
   </form>

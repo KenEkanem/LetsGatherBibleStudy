@@ -688,3 +688,67 @@ fieldset {
   font-weight: 600;
   color: var(--ink-soft);
 }
+
+/* Search boxes offer suggestions as you type; the browser's dropdown arrow is not needed. */
+input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+/* Printing a study gives just the study: no header, menus, footer or links to other pages,
+   in black on white whatever theme is chosen. */
+@media print {
+  :root {
+    --canvas: #fff;
+    --panel: #fff;
+    --panel-soft: #fff;
+    --sidebar: #fff;
+    --ink: #000;
+    --ink-soft: #222;
+    --muted: #444;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .breadcrumbs,
+  .to-questions,
+  .pager,
+  .related,
+  .downloads,
+  dialog {
+    display: none !important;
+  }
+
+  .study-body {
+    display: block !important;
+  }
+
+  /* The questions print first, as a plain list, as they are read in a group. */
+  .outline {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-bottom: 1.5rem;
+  }
+
+  .outline summary::after {
+    display: none !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid-page;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

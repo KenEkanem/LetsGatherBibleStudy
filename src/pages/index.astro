@@ -1,16 +1,19 @@
 ---
 import Site from '../layouts/Site.astro';
 import MiniCards from '../components/MiniCards.astro';
+import CategoryLinks from '../components/CategoryLinks.astro';
 import Icon from '../components/Icon.astro';
 import { bookCards, topicCards } from '../lib/cards.ts';
-import { devotionsByBook, gatheringsByTopic } from '../lib/studies.ts';
+import { devotionsByBook, gatheringsByTopic, latestStudies, SECTIONS, studyPath } from '../lib/studies.ts';
+import { formatReference } from '../lib/scripture.ts';
 import { getSettings, socialLinks } from '../lib/site.ts';
-import { renderMarkdown } from '../lib/text.ts';
+import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 const settings = getSettings();
 const topics = gatheringsByTopic();
 const books = devotionsByBook();
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
+const [latest] = latestStudies(1);
 ---
 
 <Site>
@@ -33,7 +36,7 @@ const socials = socialLinks(settings.socials).filter((link) => link.valid);
       </p>
       <form class="banner-search" action="/search" method="get" role="search">
         <label for="search-q" class="visually-hidden">Scripture reference or word</label>
-        <input id="search-q" type="search" name="q" placeholder="Search a passage, such as Genesis 1, or a word" maxlength="120" autocomplete="off" />
+        <input id="search-q" type="search" list="search-suggestions" name="q" placeholder="Search a passage, such as Genesis 1, or a word" maxlength="120" autocomplete="off" />
         <button class="button" type="submit">Search</button>
       </form>
       <p class="banner-links">
@@ -43,6 +46,32 @@ const socials = socialLinks(settings.socials).filter((link) => link.valid);
     </div>
   </section>
 
+  {
+    latest && (
+      <section class="latest" aria-labelledby="latest-title">
+        <div class="wrap latest-inner">
+          <p class="label">Latest study</p>
+          <div class="latest-text">
+            <h2 id="latest-title">{latest.title}</h2>
+            <p class="latest-meta">
+              {[
+                SECTIONS[latest.section].name,
+                latest.references[0] && formatReference(latest.references[0]),
+                formatDate(latest.sessionDate ?? latest.publishedAt),
+                `${readingMinutes(latest)} min read`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+          <a class="button" href={studyPath(latest)}>
+            Read the study<span class="visually-hidden">: {latest.title}</span>
+          </a>
+        </div>
+      </section>
+    )
+  }
+
   <section class="section" id="lets-gather" aria-labelledby="lets-gather-title">
     <div class="wrap">
       <div class="section-head">
@@ -50,6 +79,7 @@ const socials = socialLinks(settings.socials).filter((link) => link.valid);
         <h2 id="lets-gather-title">Let’s Gather</h2>
         <p>In-depth commentaries, one topic at a time. Each study opens with its leading questions, and every question leads to a full answer.</p>
       </div>
+      <CategoryLinks />
       {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
     </div>
   </section>
@@ -148,6 +178,36 @@ const socials = socialLinks(settings.socials).filter((link) => link.valid);
     color: #fff;
     isolation: isolate;
     overflow: hidden;
+  }
+
+  /* The newest study, straight under the banner, as in "today we are looking at Jeremiah 33". */
+  .latest {
+    border-bottom: 1px solid var(--line);
+    background: var(--sidebar);
+  }
+
+  .latest-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding-block: 1.5rem;
+  }
+
+  .latest-text {
+    flex: 1;
+    min-width: min(100%, 16rem);
+  }
+
+  .latest h2 {
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+    line-height: 1.25;
+  }
+
+  .latest-meta {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--muted);
   }
 
   .banner-image {

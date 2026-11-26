@@ -118,3 +118,14 @@ export function formatReference(ref: ScriptureRef): string {
   if (sc === ec && sv !== null) return `${label} ${start}${ev === sv ? '' : `-${ev}`}`;
   return `${label} ${start}-${ec}${ev === null ? '' : `:${ev}`}`;
 }
+
+/**
+ * Reads the verse numbers in a free-text label such as "Verses 1–2", "Verse 5" or
+ * "Verses 11–12 and verse 28", as [first, last] pairs. A chapter written before a colon is ignored.
+ */
+export function versesInLabel(label: string): [number, number][] {
+  const text = label.replace(/\d+\s*:\s*(?=\d)/g, '');
+  return [...text.matchAll(/(\d+)(?:\s*[-‐-―]\s*(\d+))?/g)]
+    .map((m): [number, number] => [Number(m[1]), Number(m[2] ?? m[1])])
+    .filter(([a, b]) => a >= 1 && b >= a && b <= MAX_VERSE);
+}

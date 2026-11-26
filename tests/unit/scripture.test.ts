@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOOKS, findBook, normalizeBookName } from '../../src/lib/bible.ts';
-import { formatReference, overlaps, parseReference, rangeKeys, type ScriptureRef } from '../../src/lib/scripture.ts';
+import { formatReference, overlaps, parseReference, rangeKeys, versesInLabel, type ScriptureRef } from '../../src/lib/scripture.ts';
 
 function parse(input: string): ScriptureRef {
   const result = parseReference(input);
@@ -138,5 +138,20 @@ describe('formatReference', () => {
     'Psalms',
   ])('round-trips %s', (text) => {
     expect(formatReference(parse(text))).toBe(text);
+  });
+});
+
+describe('versesInLabel', () => {
+  it('reads the verses in the labels written above devotional answers', () => {
+    expect(versesInLabel('Verses 26–28')).toEqual([[26, 28]]);
+    expect(versesInLabel('Verse 5')).toEqual([[5, 5]]);
+    expect(versesInLabel('Verses 11–12 and verse 28')).toEqual([[11, 12], [28, 28]]);
+    expect(versesInLabel('vv. 3-4, 7')).toEqual([[3, 4], [7, 7]]);
+    expect(versesInLabel('Genesis 1:26-28')).toEqual([[26, 28]]);
+  });
+
+  it('ignores labels without verse numbers and ranges that run backwards', () => {
+    expect(versesInLabel('Introduction')).toEqual([]);
+    expect(versesInLabel('Verses 9–3')).toEqual([]);
   });
 });

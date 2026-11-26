@@ -5,7 +5,7 @@ import Breadcrumbs from './Breadcrumbs.astro';
 import { relatedCards } from '../lib/cards.ts';
 import { formatReference } from '../lib/scripture.ts';
 import { formatSize, type StudyDocument } from '../lib/documents.ts';
-import { devotionsByBook, listGatherings, type Study } from '../lib/studies.ts';
+import { answerId, categorySlug, devotionsByBook, listGatherings, studyPath, type Study } from '../lib/studies.ts';
 import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 interface Props {
@@ -23,13 +23,19 @@ const parts = study.parts.map((part, p) => ({
   ...part,
   key: `part-${p + 1}`,
   heading: part.title || (study.parts.length > 1 ? `Part ${p + 1}` : ''),
-  questions: part.questions.map((q, i) => ({ ...q, id: `p${p + 1}-q${i + 1}`, number: i + 1 })),
+  questions: part.questions.map((q, i) => ({ ...q, id: answerId(p, i), number: i + 1 })),
   // Devotionals are led by the verses each question explains.
   byVerses: part.questions.length > 0 && part.questions.every((q) => q.verses),
 }));
 const hasOutline = parts.some((p) => p.questions.length);
 const minutes = readingMinutes(study);
-const related = relatedCards(study, { gatherings: listGatherings(), devotions: devotionsByBook() });
+const devotions = devotionsByBook();
+const related = relatedCards(study, { gatherings: listGatherings(), devotions });
+// Devotionals read in Bible order, Genesis to Revelation, so each one links to the one before and after.
+const sequence = study.section === 'devotion' ? devotions.flatMap((g) => g.studies) : [];
+const position = sequence.findIndex((s) => s.id === study.id);
+const previous = position > 0 ? sequence[position - 1] : undefined;
+const next = position >= 0 ? sequence[position + 1] : undefined;
 ---
 
 <article class="study">
@@ -48,6 +54,11 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     <div class="chips">
       {study.section === 'gathering' && study.topic && study.topic !== study.title && <span class="chip">{study.topic}</span>}
       {study.references.map((ref) => <span class="chip chip--ref">{formatReference(ref)}</span>)}
+      {study.categories.map((name) => (
+        <a class="chip chip--category" href={`/categories/${categorySlug(name)}`}>
+          {name}
+        </a>
+      ))}
     </div>
   </header>
 
@@ -116,7 +127,11 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
             .filter((q) => q.answer)
             .map((q) => (
               <section class="answer" id={q.id} aria-labelledby={`${q.id}-title`}>
-                {q.verses && <p class="answer-verses">{q.verses}</p>}
+                {q.verses && (
+                  <p class="answer-verses">
+                    <a href={`#${q.id}`} title="Link to these verses">{q.verses}</a>
+                  </p>
+                )}
                 <h3 id={`${q.id}-title`}>
                   <span class="number">{q.number}</span>
                   {q.question}
@@ -171,6 +186,25 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     }
   </div>
   </div>
+
+  {
+    (previous || next) && (
+      <nav class="pager" aria-label="Devotionals in Bible order">
+        {previous && (
+          <a class="previous" href={studyPath(previous)} rel="prev">
+            <span class="direction">Previous</span>{' '}
+            <span class="pager-title">{previous.title}</span>
+          </a>
+        )}
+        {next && (
+          <a class="next" href={studyPath(next)} rel="next">
+            <span class="direction">Next</span>{' '}
+            <span class="pager-title">{next.title}</span>
+          </a>
+        )}
+      </nav>
+    )
+  }
 
   {
     related.length > 0 && (
@@ -263,6 +297,71 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     text-align: center;
   }
 
+  /* An answer opened from a search or a shared link is briefly highlighted, so the eye finds it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .answer:target {
+      animation: found 2.4s ease-out;
+    }
+
+    @keyframes found {
+      0%,
+      35% {
+        background: var(--gold-soft);
+        box-shadow: 0 0 0 0.75rem var(--gold-soft);
+      }
+    }
+  }
+
+  .answer:target .answer-verses {
+    color: var(--gold-deep);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    max-width: 46rem;
+    margin: 3rem auto 0;
+  }
+
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .pager a:hover {
+    border-color: var(--ink-soft);
+  }
+
+  .pager a:hover .pager-title {
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .pager .next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .direction {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .pager-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
   .byline {
     display: flex;
     flex-wrap: wrap;
@@ -300,6 +399,17 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
   .study-head .chips {
     justify-content: center;
     margin-top: 1.25rem;
+  }
+
+  .chip--category {
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    text-decoration: none;
+  }
+
+  .chip--category:hover {
+    border-color: var(--ink-soft);
+    color: var(--ink);
   }
 
   .chip--ref {
@@ -492,6 +602,15 @@ const related = relatedCards(study, { gatherings: listGatherings(), devotions: d
     font-weight: 600;
     color: var(--gold-deep);
     margin-bottom: 0.75rem;
+  }
+
+  .answer-verses a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .answer-verses a:hover {
+    text-decoration: underline;
   }
 
   .answer h3 {
