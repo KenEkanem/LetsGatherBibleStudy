@@ -182,7 +182,18 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByText('The study is now published')).toBeVisible();
 
   await page.goto('/devotionals');
-  await page.getByRole('link', { name: 'Genesis', exact: true }).click();
+  // Every book is listed, Genesis to Revelation; the letters narrow the list.
+  await expect(page.locator('.books li')).toHaveCount(66);
+  await expect(page.locator('.books li').first()).toContainText('Genesis');
+  await expect(page.locator('.books li').last()).toContainText('Revelation');
+  await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('No devotionals yet');
+  await page.getByRole('button', { name: 'Books starting with J' }).click();
+  await expect(page.locator('.books li:visible .name')).toHaveText(['Joshua', 'Judges', 'Job', 'Jeremiah', 'Joel', 'Jonah', 'John', 'James', '1 John', '2 John', '3 John', 'Jude']);
+  await page.getByRole('button', { name: 'Books starting with G' }).click();
+  await expect(page.locator('.books li:visible .name')).toHaveText(['Genesis', 'Galatians']);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page.locator('.books li:visible')).toHaveCount(66);
+  await page.getByRole('link', { name: /^Genesis 1 devotional/ }).click();
   await expect(page).toHaveURL('/devotionals/genesis');
   await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
@@ -198,7 +209,7 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
 test('Scripture search finds matching studies and explains invalid references', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Scripture reference or word').fill('Acts 19:15');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('Studies covering Acts 19:15: 1 result')).toBeVisible();
   await expect(page.getByRole('link', { name: 'The Name of Jesus Held High' })).toBeVisible();
 
@@ -348,18 +359,36 @@ test('the theme switch offers white, warm and dark, remembers the choice and kee
     ['Warm theme', 'warm'],
     ['Dark theme', 'dark'],
   ] as const) {
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('button', { name: label }).click();
     await expect(root).toHaveAttribute('data-theme', theme);
     await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Escape');
     const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(results.violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   }
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'White theme' }).click();
+});
+
+test('on desktop everything is in the header, and on phones everything is in the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const header = page.locator('.site-header');
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
+  for (const name of ['Let’s Gather', 'Devotionals', 'About', 'Contact']) {
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })).toBeVisible();
+  }
+  await expect(header.getByRole('button', { name: 'Dark theme' })).toBeVisible();
+  await header.getByLabel('Search the studies').fill('Genesis 1');
+  await header.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=Genesis\+1/);
+  await expect(header.getByLabel('Search the studies')).toHaveValue('Genesis 1');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(header.getByLabel('Search the studies')).toBeHidden();
+  await expect(header.getByRole('button', { name: 'Dark theme' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
 });
 
 test('unknown pages return a helpful 404', async ({ page }) => {
