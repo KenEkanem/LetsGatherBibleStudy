@@ -10,8 +10,11 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
   <div class="columns">
     <div class="about">
-      <p class="brand"><Icon name="mark" size={26} /> Let’s Gather Bible Study</p>
-      <p class="small">Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.</p>
+      <div>
+        <p class="brand"><Icon name="mark" size={26} /> Let’s Gather Bible Study</p>
+        <p class="small">Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.</p>
+      </div>
+      <div class="art" aria-hidden="true"></div>
     </div>
     <nav aria-label="Footer">
       <h2>Read</h2>
@@ -72,13 +75,43 @@ const year = new Date().getFullYear();
     margin-inline: auto;
   }
 
+
   .about {
     grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* A faded shepherd and lamb beside the footer text, its edges blended into the footer.
+     Multiply drops the white paper so only the silhouette shows on light themes. */
+  .art {
+    flex: none;
+    width: 13rem;
+    aspect-ratio: 1;
+    margin-block: -1.5rem;
+    margin-left: auto;
+    background: url('/images/shepherd.webp') center / cover no-repeat;
+    mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+    mix-blend-mode: multiply;
+    opacity: 0.3;
+  }
+
+  /* In the dark theme the silhouette is inverted to a soft light shape. */
+  :global(:root[data-theme='dark']) .art {
+    filter: invert(1);
+    mix-blend-mode: screen;
+    opacity: 0.22;
   }
 
   @media (max-width: 40rem) {
     .about {
       grid-column: auto;
+    }
+
+    .art {
+      width: 8rem;
+      margin-block: -1rem;
     }
   }
 
