@@ -2,7 +2,8 @@
 import { Font } from 'astro:assets';
 import Sidebar from '../components/Sidebar.astro';
 import Icon from '../components/Icon.astro';
-import SidebarState from '../components/SidebarState.astro';
+import PageState from '../components/PageState.astro';
+import ThemeSwitch from '../components/ThemeSwitch.astro';
 import type { NavGroup } from '../components/icons.ts';
 import { unreadCount } from '../lib/messages.ts';
 import '../styles/global.css';
@@ -64,7 +65,7 @@ const groups: NavGroup[] = user
     <title>{title} | Admin | Let’s Gather Bible Study</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-display" />
-    <SidebarState />
+    <PageState />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -91,6 +92,7 @@ const groups: NavGroup[] = user
             </div>
           </Sidebar>
           <div class="content">
+            <div class="admin-top"><ThemeSwitch /></div>
             <main id="main" class:list={['wrap', 'admin-main', { 'wrap--narrow': !wide }]}>
               {notice && NOTICES[notice] && (
                 <p class="notice" role="status">
@@ -110,6 +112,7 @@ const groups: NavGroup[] = user
         </div>
       ) : (
         <main id="main" class="lone">
+          <div class="lone-theme"><ThemeSwitch /></div>
           <slot />
         </main>
       )
@@ -140,6 +143,7 @@ const groups: NavGroup[] = user
     padding: 0.9rem;
     border-radius: var(--radius-lg);
     background: var(--panel);
+    border: 1px solid var(--card-edge);
     box-shadow: var(--shadow-card);
   }
 
@@ -150,6 +154,7 @@ const groups: NavGroup[] = user
     height: 2.5rem;
     border-radius: 50%;
     background: linear-gradient(145deg, var(--gold), #e7a83b);
+    color: #1b1a18;
     font-weight: 600;
   }
 
@@ -183,6 +188,17 @@ const groups: NavGroup[] = user
 
   .profile form {
     justify-self: end;
+  }
+
+  .admin-top {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .lone-theme {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
   }
 
   .lone {

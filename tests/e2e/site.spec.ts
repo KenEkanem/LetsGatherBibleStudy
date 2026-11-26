@@ -293,6 +293,25 @@ test('the sidebar collapses to icons and remembers the choice', async ({ page })
   await expect(sidebar).toHaveCSS('width', '264px');
 });
 
+test('the theme switch offers white, warm and dark, remembers the choice and keeps text readable', async ({ page }) => {
+  await page.goto('/devotionals/genesis/genesis-chapter-1');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', 'white');
+  for (const [label, theme] of [
+    ['Warm theme', 'warm'],
+    ['Dark theme', 'dark'],
+  ] as const) {
+    await page.getByRole('button', { name: label }).click();
+    await expect(root).toHaveAttribute('data-theme', theme);
+    await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+    const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
+    expect(results.violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  }
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'White theme' }).click();
+});
+
 test('unknown pages return a helpful 404', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);

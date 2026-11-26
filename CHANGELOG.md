@@ -66,3 +66,9 @@
 - The home page opens with the cover image as a full-width hero, with the heading, introduction and buttons laid over it.
 - Cards on phones are compact, with no fixed height, tighter spacing and slightly wider page margins.
 - Let's Gather topics and Devotional books are small cards, designed mobile first. Two cards fit per row on phones, rising to five on wide screens. Each card shows an initial, the name, the main Scripture reference and the question count.
+- A theme switch in the top bar offers White (the default, or Dark when the device prefers it), Warm (the earlier cream) and Dark. The choice is remembered and applied before the page paints. Every colour now comes from theme tokens.
+- Study pages follow a clean article layout, based on the slothUI reference:
+  - A centred header with the date, title, summary and Scripture pills.
+  - Each part's questions or key verses in a box that folds on phones.
+  - The reading text directly on the page, with pull quotes.
+  - A gold conclusion callout, the download card, and More studies at the end.

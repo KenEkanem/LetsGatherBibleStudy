@@ -1,27 +1,106 @@
-:root {
-  /* Surfaces: a warm canvas with a soft sidebar panel and white cards. */
+/*
+  Three themes, chosen with the theme switch and stored per visitor:
+  white (default, clean), warm (cream) and dark. Every colour on the site comes from these tokens.
+*/
+:root,
+:root[data-theme='white'] {
+  color-scheme: light;
   --backdrop: #141a26;
-  --canvas: #f4f1ec;
-  --sidebar: #ebe5dc;
+  --canvas: #ffffff;
+  --sidebar: #f6f5f3;
   --panel: #ffffff;
-  --panel-soft: #f5f1eb;
-  --line: #e9e2d8;
-  --line-strong: #d9d0c3;
+  --panel-soft: #f5f4f2;
+  --card-edge: #ecebe8;
+  --line: #ecebe8;
+  --line-strong: #dcdad5;
+  --hover: rgb(27 26 24 / 0.04);
+  --glass: rgb(255 255 255 / 0.88);
+  --overlay: rgb(20 18 16 / 0.35);
 
-  /* Text */
-  --ink: #1d1b18;
-  --ink-soft: #46413b;
-  --muted: #6b645c;
+  --ink: #1b1a18;
+  --ink-soft: #45423d;
+  --muted: #66625b;
 
-  /* Accents: black pills for actions, a warm gold glow for highlights. */
-  --accent: #1d1b18;
+  --accent: #1b1a18;
   --accent-ink: #ffffff;
+  --accent-hover: #3b3833;
   --gold-soft: #fbf0cf;
   --gold: #f1cf72;
   --gold-deep: #8a5d12;
   --error: #a42b1d;
+  --error-ink: #ffffff;
+  --error-hover: #84221a;
   --success: #2f6a35;
+  --success-soft: #e3f0e0;
+  --notice: #e9f2e7;
+  --notice-error: #fbe9e6;
+  --invalid: #fdf4f2;
 
+  --shadow-card: 0 1px 2px rgb(27 26 24 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(27 26 24 / 0.05), 0 14px 28px -14px rgb(27 26 24 / 0.22);
+  --glow: radial-gradient(110% 100% at 100% 0%, #f3cf6e 0%, rgb(243 207 110 / 0) 60%), linear-gradient(160deg, #fbecc0, #fffaf0);
+}
+
+:root[data-theme='warm'] {
+  color-scheme: light;
+  --canvas: #f4f1ec;
+  --sidebar: #ebe5dc;
+  --panel: #ffffff;
+  --panel-soft: #f5f1eb;
+  --card-edge: transparent;
+  --line: #e9e2d8;
+  --line-strong: #d9d0c3;
+  --hover: rgb(255 255 255 / 0.6);
+  --glass: rgb(243 239 233 / 0.92);
+
+  --ink: #1d1b18;
+  --ink-soft: #46413b;
+  --muted: #6b645c;
+  --accent: #1d1b18;
+  --accent-hover: #3a3630;
+
+  --shadow-card: 0 1px 2px rgb(29 27 24 / 0.04), 0 10px 30px -14px rgb(29 27 24 / 0.16);
+  --shadow-raised: 0 1px 2px rgb(29 27 24 / 0.05), 0 18px 36px -16px rgb(29 27 24 / 0.24);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #141517;
+  --sidebar: #1b1c1f;
+  --panel: #1f2124;
+  --panel-soft: #27292d;
+  --card-edge: #2c2e33;
+  --line: #303237;
+  --line-strong: #41444a;
+  --hover: rgb(255 255 255 / 0.06);
+  --glass: rgb(20 21 23 / 0.88);
+  --overlay: rgb(0 0 0 / 0.55);
+
+  --ink: #ecedef;
+  --ink-soft: #c4c7cc;
+  --muted: #9da2aa;
+
+  --accent: #ecedef;
+  --accent-ink: #141517;
+  --accent-hover: #d2d4d8;
+  --gold-soft: #3a3220;
+  --gold: #f1cf72;
+  --gold-deep: #f1cf72;
+  --error: #ff8f80;
+  --error-ink: #141517;
+  --error-hover: #ffb0a5;
+  --success: #86d08f;
+  --success-soft: #1f3322;
+  --notice: #1f3322;
+  --notice-error: #3b2220;
+  --invalid: #3b2220;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.6);
+  --glow: radial-gradient(110% 100% at 100% 0%, rgb(241 207 114 / 0.28) 0%, rgb(241 207 114 / 0) 60%), linear-gradient(160deg, #2a2618, #1f2124);
+}
+
+:root {
   --display: var(--font-display), Georgia, serif;
   /* Fluent's type ramp font: Segoe UI Variable on Windows, the system font elsewhere. */
   --sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
@@ -30,7 +109,6 @@
   --radius-lg: 22px;
   --radius-md: 14px;
   --pill: 999px;
-  --shadow-card: 0 1px 2px rgb(29 27 24 / 0.04), 0 10px 30px -14px rgb(29 27 24 / 0.16);
 
   --measure: 42rem;
   --gutter: clamp(1rem, 3vw, 2rem);
@@ -188,6 +266,7 @@ a {
 .panel {
   background: var(--panel);
   border-radius: var(--radius-lg);
+  border: 1px solid var(--card-edge);
   box-shadow: var(--shadow-card);
   padding: clamp(1.25rem, 3vw, 2.25rem);
 }
@@ -197,6 +276,7 @@ a {
   position: relative;
   background: var(--panel);
   border-radius: var(--radius-lg);
+  border: 1px solid var(--card-edge);
   box-shadow: var(--shadow-card);
   padding: 1.25rem 1.35rem;
   color: inherit;
@@ -207,7 +287,7 @@ a {
 a.card:hover,
 .card:has(a.card-link:hover) {
   transform: translateY(-2px);
-  box-shadow: 0 1px 2px rgb(29 27 24 / 0.05), 0 18px 36px -16px rgb(29 27 24 / 0.24);
+  box-shadow: var(--shadow-raised);
 }
 
 /* Makes a whole card clickable through its main link while keeping one link per card. */
@@ -388,12 +468,13 @@ a.card:hover,
 }
 
 .prose blockquote {
-  margin: 1.6em 0;
-  padding: 1.1rem 1.35rem;
-  border-radius: var(--radius-md);
-  background: var(--gold-soft);
+  margin: 1.8em 0;
+  padding: 0.2rem 0 0.2rem 1.25rem;
+  border-left: 3px solid var(--gold);
   color: var(--ink);
-  font-style: italic;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .prose hr {
@@ -478,7 +559,7 @@ select:focus {
 input[aria-invalid='true'],
 textarea[aria-invalid='true'] {
   border-color: var(--error);
-  background: #fdf4f2;
+  background: var(--invalid);
 }
 
 textarea {
@@ -556,7 +637,7 @@ fieldset {
 }
 
 .button:hover {
-  background: #3a3630;
+  background: var(--accent-hover);
 }
 
 .button:active {
@@ -576,21 +657,22 @@ fieldset {
 .button--danger {
   background: var(--error);
   border-color: var(--error);
+  color: var(--error-ink);
 }
 
 .button--danger:hover {
-  background: #84221a;
+  background: var(--error-hover);
 }
 
 .notice {
   padding: 0.9rem 1.15rem;
   border-radius: var(--radius-md);
-  background: #e9f2e7;
+  background: var(--notice);
   color: var(--ink);
 }
 
 .notice--error {
-  background: #fbe9e6;
+  background: var(--notice-error);
 }
 
 .notice + * {

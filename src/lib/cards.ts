@@ -35,3 +35,13 @@ export function bookCards(books: { book: string; studies: Study[] }[]): MiniCard
     meta: [studies.map(chapterLabel).join(', '), `${studies.length} ${studies.length === 1 ? 'devotional' : 'devotionals'}`],
   }));
 }
+
+/** Other published studies to read next: the same book for a devotional, otherwise the latest Let’s Gather studies. */
+export function relatedCards(study: Study, all: { gatherings: Study[]; devotions: { book: string; studies: Study[] }[] }, limit = 4): MiniCard[] {
+  if (study.section === 'devotion') {
+    const book = all.devotions.find((g) => g.book === study.references[0]?.book);
+    const others = [...(book?.studies ?? []), ...all.devotions.flatMap((g) => g.studies)].filter((s, i, list) => s.id !== study.id && list.indexOf(s) === i);
+    return others.slice(0, limit).map((s) => ({ href: studyPath(s), heading: s.title, meta: [s.references[0] ? formatReference(s.references[0]) : '', questions(s)].filter(Boolean) }));
+  }
+  return topicCards(all.gatherings.filter((s) => s.id !== study.id).map((s) => ({ topic: s.topic, studies: [s] }))).slice(0, limit);
+}

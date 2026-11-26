@@ -8,6 +8,7 @@ interface Props {
 const { items } = Astro.props;
 ---
 
+<div class="mini-wrap">
 <ul class="mini-cards">
   {
     items.map((item) => (
@@ -28,9 +29,14 @@ const { items } = Astro.props;
     ))
   }
 </ul>
+</div>
 
 <style>
-  /* Mobile first: two small cards per row, more columns as the screen grows. */
+  /* Mobile first: two small cards per row, more columns as the space they sit in grows. */
+  .mini-wrap {
+    container-type: inline-size;
+  }
+
   .mini-cards {
     list-style: none;
     margin: 0;
@@ -48,6 +54,7 @@ const { items } = Astro.props;
     padding: 0.85rem;
     border-radius: var(--radius-md);
     background: var(--panel);
+    border: 1px solid var(--card-edge);
     box-shadow: var(--shadow-card);
     color: var(--ink);
     text-decoration: none;
@@ -58,7 +65,7 @@ const { items } = Astro.props;
 
   a:hover {
     transform: translateY(-2px);
-    box-shadow: 0 1px 2px rgb(29 27 24 / 0.05), 0 14px 28px -14px rgb(29 27 24 / 0.25);
+    box-shadow: var(--shadow-raised);
   }
 
   .initial {
@@ -98,13 +105,13 @@ const { items } = Astro.props;
     color: var(--muted);
   }
 
-  @media (min-width: 36rem) {
+  @container (min-width: 32rem) {
     .mini-cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 64rem) {
+  @container (min-width: 50rem) {
     .mini-cards {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.75rem;
@@ -119,7 +126,7 @@ const { items } = Astro.props;
     }
   }
 
-  @media (min-width: 90rem) {
+  @container (min-width: 66rem) {
     .mini-cards {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }

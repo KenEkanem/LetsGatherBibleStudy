@@ -85,9 +85,8 @@ const filters = [
     align-items: end;
     padding: clamp(1.5rem, 4vw, 2.5rem);
     border-radius: var(--radius-lg);
-    background:
-      radial-gradient(110% 100% at 100% 0%, #f3cf6e 0%, rgb(243 207 110 / 0) 60%),
-      linear-gradient(160deg, #fbecc0, #fffaf0);
+    background: var(--glow);
+    border: 1px solid var(--card-edge);
     box-shadow: var(--shadow-card);
   }
 
@@ -121,7 +120,7 @@ const filters = [
   .stats div {
     padding: 0.9rem 1rem;
     border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.85);
+    background: var(--panel);
   }
 
   .stats dt {
@@ -202,7 +201,7 @@ const filters = [
   }
 
   .status.live {
-    background: #e2efdf;
+    background: var(--success-soft);
     color: var(--success);
   }
 
