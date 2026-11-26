@@ -1,68 +1,208 @@
 ---
 import Site from '../../layouts/Site.astro';
-import MiniCards from '../../components/MiniCards.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BOOKS } from '../../lib/bible.ts';
-import { chapterCards } from '../../lib/cards.ts';
-import { devotionsByBook } from '../../lib/studies.ts';
+import { chapterLabel, devotionsByBook } from '../../lib/studies.ts';
 
 const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
+// Every book, Genesis to Revelation. Books with devotionals link to their chapters.
+const books = BOOKS.map((book) => {
+  const studies = groups.get(book.id) ?? [];
+  const letter = book.name.replace(/^\d\s*/, '').charAt(0).toUpperCase();
+  return { ...book, letter, studies };
+});
+const letters = [...new Set(books.map((b) => b.letter))].sort();
 const testaments = [
-  { name: 'Old Testament', books: BOOKS.filter((b) => b.testament === 'old' && groups.has(b.id)) },
-  { name: 'New Testament', books: BOOKS.filter((b) => b.testament === 'new' && groups.has(b.id)) },
-].filter((t) => t.books.length);
+  { id: 'old', name: 'Old Testament', books: books.filter((b) => b.testament === 'old') },
+  { id: 'new', name: 'New Testament', books: books.filter((b) => b.testament === 'new') },
+];
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 ---
 
-<Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, chapter by chapter, explaining the key verses.">
+<Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, Genesis to Revelation, chapter by chapter, explaining the key verses.">
   <div class="wrap">
     <header class="page-head">
       <Breadcrumbs trail={[]} current="Devotionals" />
       <h1>Let’s Gather <em>Devotionals</em></h1>
-      <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
+      <p class="lede">Genesis to Revelation: studies that work through the Bible chapter by chapter, explaining the key verses of every chapter.</p>
     </header>
 
-    {testaments.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
+    <div class="letters" role="group" aria-label="Show books starting with" hidden>
+      <button type="button" data-letter="" aria-pressed="true">All</button>
+      {
+        letters.map((letter) => (
+          <button type="button" data-letter={letter} aria-pressed="false" aria-label={`Books starting with ${letter}`}>
+            {letter}
+          </button>
+        ))
+      }
+    </div>
+    <p class="visually-hidden" role="status" aria-live="polite" id="letter-status"></p>
+
     {
       testaments.map((testament) => (
-        <section class="testament" aria-labelledby={`t-${testament.name}`}>
-          <h2 id={`t-${testament.name}`} class="label">
+        <section class="testament" data-testament aria-labelledby={`t-${testament.id}`}>
+          <h2 id={`t-${testament.id}`} class="label">
             {testament.name}
           </h2>
-          {testament.books.map((book) => (
-            <section class="book" aria-labelledby={`b-${book.id}`}>
-              <h3 id={`b-${book.id}`}>
-                <a href={`/devotionals/${book.id}`}>{book.name}</a>
-              </h3>
-              <MiniCards items={chapterCards(groups.get(book.id)!)} />
-            </section>
-          ))}
+          <ul class="books">
+            {testament.books.map((book) => (
+              <li data-letter={book.letter} class:list={{ 'no-study': book.studies.length === 0 }}>
+                {book.studies.length > 0 ? (
+                  <a href={`/devotionals/${book.id}`}>
+                    <span class="name">{book.name}</span>
+                    <span class="meta">
+                      {plural(book.studies.length, 'devotional', 'devotionals')}: {book.studies.map(chapterLabel).join(', ')}
+                    </span>
+                  </a>
+                ) : (
+                  <span class="book">
+                    <span class="name">{book.name}</span>
+                    <span class="meta">No devotionals yet</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       ))
     }
   </div>
 </Site>
 
+<script>
+  // Letter buttons narrow the books to those starting with that letter, such as G for Genesis and Galatians.
+  const bar = document.querySelector<HTMLElement>('.letters');
+  const status = document.getElementById('letter-status');
+  if (bar) {
+    bar.hidden = false;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>('button')];
+    const items = [...document.querySelectorAll<HTMLLIElement>('.books li')];
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const letter = button.dataset.letter ?? '';
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        items.forEach((item) => (item.hidden = Boolean(letter) && item.dataset.letter !== letter));
+        document.querySelectorAll<HTMLElement>('[data-testament]').forEach((section) => {
+          section.hidden = !section.querySelector('li:not([hidden])');
+        });
+        const shown = items.filter((item) => !item.hidden).map((item) => item.querySelector('.name')?.textContent);
+        if (status) status.textContent = letter ? `${shown.length} ${shown.length === 1 ? 'book' : 'books'} starting with ${letter}: ${shown.join(', ')}` : 'All books shown';
+      }),
+    );
+  }
+</script>
+
 <style>
+  .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .letters[hidden] {
+    display: none;
+  }
+
+  .letters button {
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .letters button:hover {
+    border-color: var(--ink-soft);
+  }
+
+  .letters button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
   .testament + .testament {
-    margin-top: 3rem;
+    margin-top: 2.5rem;
   }
 
-  .book {
-    margin-top: 1.5rem;
+  .testament[hidden] {
+    display: none;
   }
 
-  h3 {
-    font-size: 1.6rem;
+  .label {
     margin-bottom: 0.9rem;
   }
 
-  h3 a {
+  /* A hairline grid of books, in Bible order. */
+  .books {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+    border-top: 1px solid var(--line-strong);
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .books li {
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .books li[hidden] {
+    display: none;
+  }
+
+  .books a,
+  .book {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    height: 100%;
+    padding: 0.8rem 0.9rem;
+    background: var(--panel);
     color: var(--ink);
     text-decoration: none;
   }
 
-  h3 a:hover {
+  .books a:hover {
+    background: var(--panel-soft);
+  }
+
+  .books a:hover .name {
     text-decoration: underline;
+    text-decoration-thickness: 2px;
     text-decoration-color: var(--gold);
+    text-underline-offset: 0.2em;
+  }
+
+  .name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .meta {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* Books without devotionals yet stay in their place, quieter and not clickable. */
+  .no-study .book {
+    background: var(--panel-soft);
+  }
+
+  .no-study .name {
+    font-weight: 500;
+    color: var(--ink-soft);
   }
 </style>
