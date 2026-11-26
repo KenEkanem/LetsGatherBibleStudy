@@ -80,12 +80,11 @@ const topLinks = [
             }
           </nav>
           <form class="search" action="/search" method="get" role="search">
+            <label for="search-q" class="visually-hidden">Scripture reference or word</label>
+            <input id="search-q" type="search" name="q" value={query} placeholder="Search a passage or word" maxlength="120" autocomplete="off" />
             <button class="search-submit" type="submit" aria-label="Search" title="Search">
               <Icon name="search" size={18} />
             </button>
-            <label for="search-q" class="visually-hidden">Scripture reference or word</label>
-            <input id="search-q" type="search" name="q" value={query} placeholder="Search a passage or word" maxlength="120" autocomplete="off" />
-            <kbd aria-hidden="true">/</kbd>
           </form>
           </div>
           <div class="theme"><ThemeSwitch /></div>
@@ -186,7 +185,7 @@ const topLinks = [
     align-items: center;
     gap: 0.25rem;
     width: min(100%, 22rem);
-    padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+    padding: 0.2rem 0.2rem 0.2rem 1rem;
     border-radius: var(--pill);
     background: var(--panel);
     border: 1px solid var(--line-strong);
@@ -230,15 +229,6 @@ const topLinks = [
     background: transparent;
   }
 
-  kbd {
-    font: inherit;
-    font-size: 0.75rem;
-    padding: 0.1rem 0.5rem;
-    border-radius: 0.4rem;
-    background: var(--panel-soft);
-    color: var(--muted);
-  }
-
   @media (max-width: 64rem) {
     .topbar {
       display: flex;
@@ -255,10 +245,6 @@ const topLinks = [
     .search {
       width: 100%;
       order: 2;
-    }
-
-    kbd {
-      display: none;
     }
   }
 </style>
