@@ -67,7 +67,7 @@ const [latest] = latestStudies(1);
     )
   }
 
-  <section class="section" id="lets-gather" aria-labelledby="lets-gather-title">
+  <section class="section section--photo" id="lets-gather" aria-labelledby="lets-gather-title">
     <div class="wrap">
       <div class="section-head">
         <p class="label">Bible commentaries by topic</p>
@@ -117,7 +117,21 @@ const [latest] = latestStudies(1);
     </div>
   </section>
 
-  <section class="section section--tint" id="contact" aria-labelledby="contact-title">
+  <section class="section section--sunrise" id="contact" aria-labelledby="contact-title">
+    <svg class="dunes" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="dune-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="dune-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.75" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0.1" />
+        </linearGradient>
+      </defs>
+      <path d="M0 150 C 260 90 420 120 640 140 S 1060 60 1440 40 L 1440 260 L 0 260 Z" fill="url(#dune-far)" />
+      <path d="M0 210 C 300 150 560 150 820 175 S 1240 150 1440 120 L 1440 260 L 0 260 Z" fill="url(#dune-near)" />
+    </svg>
     <div class="wrap split">
       <div class="section-head">
         <p class="label">Reach out</p>
@@ -211,6 +225,48 @@ const [latest] = latestStudies(1);
     color: var(--muted);
   }
 
+  /* Let’s Gather sits over a very faint, softly blurred photo of an open Bible. The tiles and controls
+     become frosted glass, so the photo shows through them without getting in the way of reading. */
+  .section--photo {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .section--photo::before {
+    content: '';
+    position: absolute;
+    inset: -2rem;
+    z-index: -1;
+    background: url('/images/lets-gather-bg.webp') center / cover no-repeat;
+    filter: blur(5px) saturate(0.85);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  :global(:root[data-theme='dark']) .section--photo::before {
+    opacity: 0.12;
+  }
+
+  /* The frosted search box would otherwise cover its magnifying glass. */
+  .section--photo :global(.filter svg) {
+    z-index: 1;
+  }
+
+  .section--photo :global(:is(.mini-cards a, .tools input, .views button, .categories a, .button--quiet)) {
+    background-color: color-mix(in srgb, var(--panel) 72%, transparent);
+    backdrop-filter: blur(10px) saturate(1.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  }
+
+  .section--photo :global(.mini-cards a:hover) {
+    background-color: color-mix(in srgb, var(--panel) 88%, transparent);
+  }
+
+  .section--photo :global(.views button[aria-pressed='true']) {
+    background-color: var(--accent);
+  }
+
   /* Each preview section ends with a link to its full page. */
   .more {
     margin-top: 1.75rem;
@@ -244,13 +300,12 @@ const [latest] = latestStudies(1);
   }
 
   .banner h1 {
-    max-width: 17ch;
+    max-width: 14ch;
     isolation: isolate;
-    font-family: var(--font-hero), var(--display);
     font-size: clamp(3rem, 9vw, 6.5rem);
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -0.01em;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.015em;
   }
 
   /* "lights" carries a warm glow, as if lit from within, with a soft halo of light behind it.
@@ -367,6 +422,48 @@ const [latest] = latestStudies(1);
     border-right: 1px solid var(--line-strong);
     border-bottom: 1px solid var(--line-strong);
     background: var(--panel);
+  }
+
+  /* The last section before the footer: a soft sunrise of peach, pink and lavender over gentle dunes,
+     settling into the footer colour so the two run together. The tiles become frosted glass. */
+  .section--sunrise {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: clamp(6rem, 14vw, 10rem);
+    background: linear-gradient(180deg, var(--canvas) 0%, #fbe5cd 24%, #f8d2c7 48%, #ebdcef 72%, var(--sidebar) 100%);
+  }
+
+  :global(:root[data-theme='warm']) .section--sunrise {
+    background: linear-gradient(180deg, var(--canvas) 0%, #f8dcc0 24%, #f3c9bd 48%, #e3d5e6 72%, var(--sidebar) 100%);
+  }
+
+  :global(:root[data-theme='dark']) .section--sunrise {
+    background: linear-gradient(180deg, var(--canvas) 0%, #33261f 24%, #36222c 48%, #2a2536 72%, var(--sidebar) 100%);
+  }
+
+  /* The sunrise runs straight into the footer, without the footer's top line. */
+  :global(.site-main:has(.section--sunrise) + .site-footer) {
+    border-top-color: transparent;
+  }
+
+  .dunes {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    width: 100%;
+    height: clamp(7rem, 16vw, 13rem);
+    filter: blur(1px);
+  }
+
+  :global(:root[data-theme='dark']) .dunes {
+    opacity: 0.12;
+  }
+
+  .section--sunrise .contact-tiles li {
+    background-color: color-mix(in srgb, var(--panel) 70%, transparent);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
   }
 
   .contact-tiles :global(svg) {

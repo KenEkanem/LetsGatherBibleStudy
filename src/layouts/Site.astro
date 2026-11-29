@@ -33,7 +33,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
     <Font cssVariable="--font-display" preload />
-    <Font cssVariable="--font-hero" preload={Astro.url.pathname === '/'} />
     <PageState />
   </head>
   <body>

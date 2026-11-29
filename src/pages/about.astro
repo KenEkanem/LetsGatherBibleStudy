@@ -4,22 +4,58 @@ import { getSettings } from '../lib/site.ts';
 import { renderMarkdown } from '../lib/text.ts';
 
 const about = getSettings().about;
+// The four circles of the Let’s Gather mark, drawn large and cut into thin vertical slats.
+const circles = [
+  { x: 110, y: 110, fill: 'url(#about-warm)' },
+  { x: 210, y: 110, fill: 'url(#about-warm)' },
+  { x: 110, y: 210, fill: 'url(#about-warm)' },
+  { x: 210, y: 210, fill: 'url(#about-gold)' },
+];
 ---
 
-<Site title="About" description="About Let’s Gather Bible Study.">
-  <div class="wrap wrap--narrow">
-    <header class="page-head">
-      <p class="eyebrow">About</p>
-      <h1>About Let’s <em>Gather</em></h1>
-    </header>
+<Site title="About" description="About Let’s Gather Bible Study: Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.">
+  <section class="about-banner" aria-labelledby="about-title">
+    <div class="wrap banner-inner">
+      <div class="text">
+        <p class="kicker">About Let’s Gather</p>
+        <h1 id="about-title">Read, discuss and pray through the Bible together.</h1>
+        <p class="intro">
+          Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key
+          verses of each chapter.
+        </p>
+      </div>
+      <svg class="mark" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="about-warm" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff4d6" />
+            <stop offset="1" stop-color="#c99a3e" />
+          </linearGradient>
+          <linearGradient id="about-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe08a" />
+            <stop offset="1" stop-color="#e0a832" />
+          </linearGradient>
+          <pattern id="about-slats" width="9" height="320" patternUnits="userSpaceOnUse">
+            <rect width="5.5" height="320" fill="#fff" />
+          </pattern>
+          <mask id="about-slat-mask">
+            <rect width="320" height="320" fill="url(#about-slats)" />
+          </mask>
+        </defs>
+        <g mask="url(#about-slat-mask)">
+          {circles.map((c) => <circle cx={c.x} cy={c.y} r="66" fill={c.fill} />)}
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="wrap wrap--narrow body">
     {
       about ? (
-        <div class="panel prose" set:html={renderMarkdown(about)} />
+        <div class="prose" set:html={renderMarkdown(about)} />
       ) : (
-        <div class="panel prose">
+        <div class="prose">
           <p>
-            Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key
-            verses of each chapter. Every study opens with its leading questions or key verses, each linked to a full explanation.
+            Every study opens with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.
           </p>
           <p>
             Read the <a href="/lets-gather">Let’s Gather commentaries</a> by topic, or the <a href="/devotionals">Devotionals</a> by book of the Bible.
@@ -29,3 +65,74 @@ const about = getSettings().about;
     }
   </div>
 </Site>
+
+<style>
+  /* A dark banner in every theme: the statement on the left, the slatted mark on the right. */
+  .about-banner {
+    background:
+      radial-gradient(ellipse 40% 55% at 72% 50%, rgb(241 207 114 / 0.12), transparent 70%),
+      #0e0f12;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .banner-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 2rem;
+    min-height: min(72vh, 40rem);
+    padding-block: clamp(3rem, 8vw, 5rem);
+  }
+
+  .kicker {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #f1cf72;
+  }
+
+  h1 {
+    max-width: 14ch;
+    margin-top: 0.9rem;
+    font-size: clamp(2.4rem, 5.5vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .intro {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    font-size: clamp(1.02rem, 1.6vw, 1.15rem);
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .mark {
+    justify-self: center;
+    width: min(100%, 26rem);
+    height: auto;
+  }
+
+  .body {
+    padding-top: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  @media (max-width: 48rem) {
+    .about-banner {
+      background:
+        radial-gradient(ellipse 60% 30% at 25% 18%, rgb(241 207 114 / 0.12), transparent 70%),
+        #0e0f12;
+    }
+
+    .banner-inner {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .mark {
+      order: -1;
+      width: min(60%, 14rem);
+      justify-self: start;
+    }
+  }
+</style>
