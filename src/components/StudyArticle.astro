@@ -69,7 +69,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
           {parts.map(
             (part) =>
             part.questions.length > 0 && (
-            <details class="questions" id={`${part.key}-questions`} open>
+            <details class="questions" id={`${part.key}-questions`} data-key-verses={part.byVerses ? '' : undefined} open>
               <summary>
                 <Icon name={part.byVerses ? 'book' : 'question'} />
                 <h2>
@@ -217,10 +217,11 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
 </article>
 
 <script>
-  // Below desktop width the question list sits above the reading and starts folded.
+  // Below desktop width the lists sit above the reading: leading questions start folded to save space.
   const narrow = matchMedia('(max-width: 68rem)').matches;
   const lists = document.querySelectorAll<HTMLDetailsElement>('details.questions');
-  if (narrow) lists.forEach((list) => (list.open = false));
+  // Key verses always start open, so readers see the passage outline straight away.
+  if (narrow) lists.forEach((list) => (list.open = list.hasAttribute('data-key-verses')));
   lists.forEach((list) =>
     list.addEventListener('click', (event) => {
       if ((event.target as HTMLElement).closest('a') && matchMedia('(max-width: 68rem)').matches) list.open = false;

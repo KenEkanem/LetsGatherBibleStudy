@@ -396,6 +396,9 @@ export function studyPath(study: Pick<Study, 'section' | 'slug' | 'references'>)
   return `${SECTIONS.gathering.path}/${study.slug}`;
 }
 
+/** The Devotionals page with a book already chosen in the book dropdown. */
+export const bookPath = (bookId: string) => `${SECTIONS.devotion.path}?book=${bookId}`;
+
 /** The page anchor of an answer, e.g. "p1-q3" for the third question of the first part. */
 export const answerId = (part: number, question: number) => `p${part + 1}-q${question + 1}`;
 

@@ -2,7 +2,7 @@
 import Site from '../../../layouts/Site.astro';
 import StudyArticle from '../../../components/StudyArticle.astro';
 import { getBook } from '../../../lib/bible.ts';
-import { getPublishedStudy, SECTIONS, studyBook, studyPath } from '../../../lib/studies.ts';
+import { bookPath, getPublishedStudy, SECTIONS, studyBook, studyPath } from '../../../lib/studies.ts';
 import { listDocuments } from '../../../lib/documents.ts';
 import { excerpt, plainText } from '../../../lib/text.ts';
 
@@ -19,7 +19,7 @@ const book = getBook(studyBook(study)!)!;
     documents={listDocuments(study.id)}
     crumbs={[
       { href: SECTIONS.devotion.path, label: SECTIONS.devotion.name },
-      { href: `${SECTIONS.devotion.path}/${book.id}`, label: book.name },
+      { href: bookPath(book.id), label: book.name },
     ]}
   />
 </Site>
