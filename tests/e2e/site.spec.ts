@@ -166,6 +166,18 @@ test('topics can be searched and shown as a grid or a list', async ({ page }) =>
   await search.fill('');
   await expect(page.locator('.mini-cards li:visible')).toHaveCount(total);
 
+  // Paging under the list: a count, a choice of page size, and Previous and Next.
+  const pages = page.getByRole('navigation', { name: 'Pages of topics' });
+  await expect(pages).toContainText(`Showing 1–${Math.min(total, 10)} of ${total}`);
+  await expect(pages.getByRole('button', { name: '10 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(pages.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  if (total <= 10) await expect(pages.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await pages.getByRole('button', { name: '50 per page' }).click();
+  await expect(pages.getByRole('button', { name: '50 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Pages of topics' }).getByRole('button', { name: '50 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('navigation', { name: 'Pages of topics' }).getByRole('button', { name: '10 per page' }).click();
+
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-view', 'grid');
   await page.getByRole('button', { name: 'List view' }).click();
@@ -198,34 +210,44 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByText('The study is now published')).toBeVisible();
 
   await page.goto('/devotionals');
-  // Every book is listed, Genesis to Revelation; the letters narrow the list.
-  await expect(page.locator('.books li')).toHaveCount(66);
-  await expect(page.locator('.books li').first()).toContainText('Genesis');
-  await expect(page.locator('.books li').last()).toContainText('Revelation');
-  await expect(page.locator('.books li', { hasText: 'Exodus' })).toContainText('no devotionals yet');
-  await expect(page.locator('.books li', { hasText: 'Exodus' }).getByRole('link')).toHaveCount(0);
-  // Each section of the Bible opens and closes; only sections with devotionals start open.
-  await expect(page.locator('summary .group-name')).toHaveText(['The Law', 'History', 'Poetry and Wisdom', 'Prophets', 'Gospels and Acts', 'Letters', 'Prophecy']);
-  await expect(page.locator('details.group[open] .group-name')).toHaveText(['The Law']);
-  await expect(page.locator('details.group', { hasText: 'The Law' }).locator('summary')).toContainText('5 books · 1 with devotionals');
-  await page.locator('summary', { hasText: 'Letters' }).click();
-  await expect(page.getByText('Philemon', { exact: true })).toBeVisible();
-  await page.locator('summary', { hasText: 'Letters' }).click();
-  await page.getByRole('button', { name: 'Books starting with J' }).click();
-  await expect(page.locator('.books li:visible .name')).toHaveText(['Joshua', 'Judges', 'Job', 'Jeremiah', 'Joel', 'Jonah', 'John', 'James', '1 John', '2 John', '3 John', 'Jude']);
-  await page.getByRole('button', { name: 'Books starting with G' }).click();
-  await expect(page.locator('.books li:visible .name')).toHaveText(['Genesis', 'Galatians']);
-  await page.getByRole('button', { name: 'All', exact: true }).click();
-  // Every book is back, and the sections return to how the page opened.
-  await expect(page.locator('.books li:not([hidden])')).toHaveCount(66);
-  await expect(page.locator('details.group[open] .group-name')).toHaveText(['The Law']);
-  await page.getByRole('link', { name: /^Genesis 1 devotional/ }).click();
-  await expect(page).toHaveURL('/devotionals/genesis');
-  const chapters = page.getByRole('navigation', { name: 'Chapters of Genesis' });
-  await expect(chapters.getByRole('listitem')).toHaveCount(50);
-  await expect(chapters.getByRole('link')).toHaveCount(1);
-  await chapters.getByRole('link', { name: 'Chapter 1' }).click();
+  // Book, chapter and verses dropdowns, each filled once the one before is chosen.
+  const book = page.getByLabel('Book', { exact: true });
+  const chapter = page.getByLabel('Chapter', { exact: true });
+  const verses = page.getByLabel('Verses', { exact: true });
+  const open = page.getByRole('button', { name: 'Open devotional' });
+  await expect(book.locator('option')).toHaveCount(67);
+  await expect(book.locator('option').nth(1)).toHaveText('Genesis (1)');
+  await expect(book.locator('option').last()).toHaveText('Revelation');
+  await expect(chapter).toBeDisabled();
+  await expect(open).toBeDisabled();
+
+  await book.selectOption('exodus');
+  await expect(page.getByRole('status').filter({ hasText: 'Exodus' })).toHaveText('There are no devotionals in Exodus yet.');
+  await book.selectOption('genesis');
+  await expect(chapter.locator('option')).toHaveCount(51);
+  await expect(chapter.locator('option').nth(1)).toHaveText('Chapter 1 Devotional');
+  await expect(chapter.locator('option').nth(1).locator('.badge')).toHaveText('Devotional');
+  await chapter.selectOption('2');
+  await expect(page.getByRole('status').filter({ hasText: 'Genesis 2' })).toHaveText('There is no devotional for Genesis 2 yet.');
+  await expect(open).toBeDisabled();
+  await chapter.selectOption('1');
+  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verses 26–28']);
+  await verses.selectOption({ label: 'Verses 26–28' });
+  await open.click();
+  await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
+
+  // A link with a book, such as the breadcrumb, opens the dropdowns with that book chosen.
+  await page.goto('/devotionals?book=genesis');
+  await expect(book).toHaveValue('genesis');
+  await expect(chapter).toBeEnabled();
+  await chapter.selectOption('1');
+  await open.click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
+  // The book in the breadcrumb leads back to the dropdowns, and old book addresses still work.
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Genesis' })).toHaveAttribute('href', '/devotionals?book=genesis');
+  const oldBookPage = await page.request.get('/devotionals/genesis', { maxRedirects: 0 });
+  expect(oldBookPage.status()).toBe(301);
+  expect(oldBookPage.headers()['location']).toBe('/devotionals?book=genesis');
   await expect(page.locator('.questions h2')).toHaveText('Key verses');
   await page.locator('.outline').getByRole('link', { name: /Verses 26–28/ }).click();
   await expect(page.locator('.answer-verses')).toHaveText('Verses 26–28');
@@ -251,6 +273,13 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await pager.getByRole('link').click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-2');
   await expect(pager.getByRole('link')).toHaveText(['Previous Genesis Chapter 1']);
+
+  // On phones the key verses are open when the page loads, unlike leading questions.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devotionals/genesis/genesis-chapter-1');
+  await expect(page.locator('details.questions')).toHaveAttribute('open', '');
+  await page.goto('/lets-gather/the-name-of-jesus-held-high');
+  await expect(page.locator('details.questions')).not.toHaveAttribute('open');
 });
 
 test('Scripture search finds matching studies and explains invalid references', async ({ page }) => {

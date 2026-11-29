@@ -18,6 +18,6 @@ const topics = gatheringsByTopic();
     </header>
 
     <CategoryLinks />
-    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
+    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" paged /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
   </div>
 </Site>

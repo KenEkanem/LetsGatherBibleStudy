@@ -6,13 +6,16 @@ interface Props {
   items: MiniCard[];
   /** Adds a filter field and a grid or list switch above the tiles. The name is used in their labels, such as "topics". */
   tools?: string;
+  /** Splits the tiles into pages, with Previous and Next buttons and a choice of 10, 50 or 100 per page. */
+  paged?: boolean;
 }
 
-const { items, tools } = Astro.props;
+const { items, tools, paged = false } = Astro.props;
+const PAGE_SIZES = [10, 50, 100];
 const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
 ---
 
-<div class="mini-wrap" data-cards={tools}>
+<div class="mini-wrap" data-cards={tools} data-paged={paged ? '' : undefined}>
   {
     tools && (
       <form class="tools" action="/search" method="get" role="search">
@@ -68,6 +71,31 @@ const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
       </p>
     )
   }
+  {
+    paged && (
+      <nav class="pager" aria-label={`Pages of ${tools ?? 'items'}`} hidden>
+        <p class="range" />
+        <div class="per" role="group" aria-label="Per page">
+          <span class="per-label" aria-hidden="true">
+            Per page
+          </span>
+          {PAGE_SIZES.map((size, i) => (
+            <button type="button" data-per={size} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`${size} per page`}>
+              {size}
+            </button>
+          ))}
+        </div>
+        <div class="steps">
+          <button type="button" data-step="-1">
+            Previous
+          </button>
+          <button type="button" data-step="1">
+            Next
+          </button>
+        </div>
+      </nav>
+    )
+  }
 </div>
 
 <script>
@@ -85,14 +113,42 @@ const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
     const name = wrap.dataset.cards ?? 'items';
     if (!form || !input) return;
 
+    // Paging: the tiles that match the search are shown a page at a time.
+    const pager = wrap.querySelector<HTMLElement>('.pager');
+    const range = pager?.querySelector<HTMLElement>('.range');
+    const sizes = [...(pager?.querySelectorAll<HTMLButtonElement>('[data-per]') ?? [])];
+    const [previous, next] = [...(pager?.querySelectorAll<HTMLButtonElement>('[data-step]') ?? [])];
+    let matches = items;
+    let page = 1;
+    let per = Number(sizes[0]?.dataset.per ?? items.length);
+    try {
+      const saved = Number(localStorage.getItem('lg-per-page'));
+      if (sizes.some((b) => Number(b.dataset.per) === saved)) per = saved;
+    } catch {
+      // Storage can be unavailable, e.g. in private windows. The first page size is used.
+    }
+
+    const render = () => {
+      const pages = pager ? Math.max(1, Math.ceil(matches.length / per)) : 1;
+      page = Math.min(Math.max(page, 1), pages);
+      const start = pager ? (page - 1) * per : 0;
+      const end = pager ? start + per : matches.length;
+      const onPage = new Set(matches.slice(start, end));
+      items.forEach((item) => (item.hidden = !onPage.has(item)));
+      if (!pager || !range) return;
+      pager.hidden = matches.length === 0;
+      range.textContent = `Showing ${start + 1}–${Math.min(end, matches.length)} of ${matches.length} ${matches.length === 1 ? name.replace(/s$/, '') : name}`;
+      previous.disabled = page <= 1;
+      next.disabled = page >= pages;
+      sizes.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.per) === per)));
+    };
+
     const filter = () => {
       const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      let shown = 0;
-      items.forEach((item) => {
-        const match = words.every((word) => item.dataset.text?.includes(word));
-        item.hidden = !match;
-        if (match) shown += 1;
-      });
+      matches = items.filter((item) => words.every((word) => item.dataset.text?.includes(word)));
+      const shown = matches.length;
+      page = 1;
+      render();
       if (none) {
         none.hidden = shown > 0;
         none.querySelector('.term')!.textContent = input.value.trim();
@@ -101,6 +157,30 @@ const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
       if (count) count.textContent = words.length && shown ? `${shown} ${shown === 1 ? name.replace(/s$/, '') : name} shown` : '';
     };
     input.addEventListener('input', filter);
+
+    sizes.forEach((button) =>
+      button.addEventListener('click', () => {
+        per = Number(button.dataset.per);
+        page = 1;
+        try {
+          localStorage.setItem('lg-per-page', String(per));
+        } catch {
+          // The choice still applies on this page.
+        }
+        render();
+      }),
+    );
+    [previous, next].forEach((button) =>
+      button?.addEventListener('click', () => {
+        page += Number(button.dataset.step);
+        render();
+        if (count) count.textContent = range?.textContent ?? '';
+        // Bring the top of the list back into view for the new page.
+        const smooth = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+        wrap.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      }),
+    );
+    render();
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       filter();
@@ -193,6 +273,76 @@ const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
   .views button[aria-pressed='true'] {
     background: var(--accent);
     color: var(--accent-ink);
+  }
+
+  /* Paging under the tiles: the count on the left, page size and Previous and Next on the right. */
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+  }
+
+  .pager[hidden] {
+    display: none;
+  }
+
+  .range {
+    margin-right: auto;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .per,
+  .steps {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Previous and Next stay at the right edge, even when they wrap onto their own line. */
+  .steps {
+    margin-left: auto;
+  }
+
+  .per-label {
+    margin-right: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .pager button {
+    min-width: 2.75rem;
+    height: 2.5rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pager button + button {
+    margin-left: -1px;
+  }
+
+  .pager button:hover:not(:disabled) {
+    background: var(--panel-soft);
+  }
+
+  .pager button[aria-pressed='true'] {
+    position: relative;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .pager button:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 
   .no-match .none {
