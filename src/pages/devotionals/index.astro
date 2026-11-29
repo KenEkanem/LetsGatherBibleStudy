@@ -2,6 +2,7 @@
 import Site from '../../layouts/Site.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BOOKS } from '../../lib/bible.ts';
+import { versesInLabel } from '../../lib/scripture.ts';
 import { answerId, devotionsByBook, studyPath } from '../../lib/studies.ts';
 
 const groups = devotionsByBook();
@@ -9,8 +10,8 @@ const groups = devotionsByBook();
 const selected = BOOKS.find((b) => b.id === Astro.url.searchParams.get('book'))?.id;
 const byBook = new Map(groups.map((g) => [g.book, g.studies]));
 
-// What the three dropdowns offer: every book, every chapter of it, and the key verse sections
-// of the devotional for that chapter, each with the address it opens.
+// Every book and chapter, plus the individual verses named in published key verse fields.
+// Each verse points to the answer that includes it.
 const picker = BOOKS.map((book) => {
   const studies = byBook.get(book.id) ?? [];
   const chapters: Record<number, { href: string; sections: { label: string; href: string }[] }> = {};
@@ -18,13 +19,26 @@ const picker = BOOKS.map((book) => {
     const ref = study.references[0];
     if (!ref) continue;
     const href = studyPath(study);
-    const sections =
-      ref.startChapter === ref.endChapter
-        ? study.parts.flatMap((part, p) =>
-            part.questions.flatMap((q, i) => (q.verses && q.answer ? [{ label: q.verses, href: `${href}#${answerId(p, i)}` }] : [])),
-          )
-        : [];
-    for (let chapter = ref.startChapter; chapter <= ref.endChapter; chapter++) chapters[chapter] ??= { href, sections };
+    const sections = new Map<number, { label: string; href: string }>();
+    if (ref.startChapter === ref.endChapter) {
+      for (const [p, part] of study.parts.entries()) {
+        for (const [i, question] of part.questions.entries()) {
+          if (!question.answer.trim()) continue;
+          const answer = `${href}#${answerId(p, i)}`;
+          for (const [first, last] of versesInLabel(question.verses)) {
+            for (let verse = first; verse <= last; verse++) {
+              if (!sections.has(verse)) sections.set(verse, { label: `Verse ${verse}`, href: answer });
+            }
+          }
+        }
+      }
+    }
+    for (let chapter = ref.startChapter; chapter <= ref.endChapter; chapter++) {
+      const entry = (chapters[chapter] ??= { href, sections: [] });
+      for (const section of sections.values()) {
+        if (!entry.sections.some((existing) => existing.label === section.label)) entry.sections.push(section);
+      }
+    }
   }
   return { id: book.id, name: book.name, chapters: book.chapters, count: studies.length, devotionals: chapters };
 });
@@ -100,17 +114,22 @@ const picker = BOOKS.map((book) => {
       button.append(document.createElement('selectedcontent'));
       return button;
     };
-    const option = ([text, value, badge]: [string, string, string?]) => {
+    const option = ([text, value, available]: [string, string, boolean?]) => {
       const item = new Option(text, value);
-      if (badge) {
-        const mark = document.createElement('span');
-        mark.className = 'badge';
-        mark.textContent = badge;
-        item.append(' ', mark);
+      if (available) {
+        item.setAttribute('aria-label', `${text}, available`);
+        if (!styled) item.text = `${text} ✓`;
+        else {
+          const mark = document.createElement('span');
+          mark.className = 'badge';
+          mark.textContent = '✓';
+          mark.setAttribute('aria-hidden', 'true');
+          item.append(' ', mark);
+        }
       }
       return item;
     };
-    const fill = (select: HTMLSelectElement, first: string, options: [string, string, string?][], enabled = options.length > 0) => {
+    const fill = (select: HTMLSelectElement, first: string, options: [string, string, boolean?][], enabled = options.length > 0) => {
       select.replaceChildren(...(styled ? [shown()] : []), new Option(first, ''), ...options.map(option));
       select.disabled = !enabled;
     };
@@ -128,11 +147,11 @@ const picker = BOOKS.map((book) => {
 
     bookSelect.addEventListener('change', () => {
       const chosen = book();
-      // Chapters with a devotional carry a small "Devotional" badge.
-      const chapters: [string, string, string?][] = chosen
+      // Chapters with a published study carry a check badge.
+      const chapters: [string, string, boolean?][] = chosen
         ? Array.from({ length: chosen.chapters }, (_, i) => {
             const n = String(i + 1);
-            return [`Chapter ${n}`, n, chosen.devotionals[n] ? 'Devotional' : undefined];
+            return [`Chapter ${n}`, n, Boolean(chosen.devotionals[n])];
           })
         : [];
       fill(chapterSelect, chosen ? 'Choose a chapter' : 'Choose a book first', chapters);
@@ -140,11 +159,11 @@ const picker = BOOKS.map((book) => {
       update();
     });
 
-    // A chapter with a devotional offers its key verse sections, or the whole chapter.
+    // A chapter offers the verses recorded in its key verse fields, or the whole chapter.
     chapterSelect.addEventListener('change', () => {
       const chosen = devotional();
       const sections = chosen?.sections ?? [];
-      fill(versesSelect, chosen ? 'The whole chapter' : 'Choose a chapter first', sections.map((s) => [s.label, s.href]), Boolean(chosen));
+      fill(versesSelect, chosen ? 'The whole chapter' : 'Choose a chapter first', sections.map((s) => [s.label, s.href, true]), Boolean(chosen));
       update();
     });
 

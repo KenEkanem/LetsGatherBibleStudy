@@ -225,14 +225,14 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByRole('status').filter({ hasText: 'Exodus' })).toHaveText('There are no devotionals in Exodus yet.');
   await book.selectOption('genesis');
   await expect(chapter.locator('option')).toHaveCount(51);
-  await expect(chapter.locator('option').nth(1)).toHaveText('Chapter 1 Devotional');
-  await expect(chapter.locator('option').nth(1).locator('.badge')).toHaveText('Devotional');
+  await expect(chapter.locator('option').nth(1)).toHaveText('Chapter 1 ✓');
+  await expect(chapter.locator('option').nth(1)).toHaveAttribute('aria-label', 'Chapter 1, available');
   await chapter.selectOption('2');
   await expect(page.getByRole('status').filter({ hasText: 'Genesis 2' })).toHaveText('There is no devotional for Genesis 2 yet.');
   await expect(open).toBeDisabled();
   await chapter.selectOption('1');
-  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verses 26–28']);
-  await verses.selectOption({ label: 'Verses 26–28' });
+  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26 ✓', 'Verse 27 ✓', 'Verse 28 ✓']);
+  await verses.selectOption({ label: 'Verse 27 ✓' });
   await open.click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
 
