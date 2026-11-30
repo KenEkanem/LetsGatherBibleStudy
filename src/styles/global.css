@@ -24,9 +24,18 @@
   --accent: #1b1a18;
   --accent-ink: #ffffff;
   --accent-hover: #3b3833;
-  --gold-soft: #fbf0cf;
-  --gold: #f1cf72;
-  --gold-deep: #8a5d12;
+  /* Accent ("brand") colours: the colour itself, a soft tint for backgrounds, a deep shade for text,
+     a light shade that glows on dark photos, a darker shade for gradients, and the text colour on the accent. */
+  --brand-soft: #fbf0cf;
+  --brand: #f1cf72;
+  --brand-deep: #8a5d12;
+  --brand-light: #ffe3a0;
+  --brand-shade: #e0a832;
+  --brand-ink: #1b1a18;
+  /* The soft sunrise above the home page footer: three bands between the page and footer colours. */
+  --dawn-1: #fbe5cd;
+  --dawn-2: #f8d2c7;
+  --dawn-3: #ebdcef;
   --error: #a42b1d;
   --error-ink: #ffffff;
   --error-hover: #84221a;
@@ -58,6 +67,9 @@
   --muted: #6b645c;
   --accent: #1d1b18;
   --accent-hover: #3a3630;
+  --dawn-1: #f8dcc0;
+  --dawn-2: #f3c9bd;
+  --dawn-3: #e3d5e6;
 
   --shadow-raised: 0 18px 40px -20px rgb(29 27 24 / 0.3);
 }
@@ -82,9 +94,12 @@
   --accent: #ecedef;
   --accent-ink: #141517;
   --accent-hover: #d2d4d8;
-  --gold-soft: #3a3220;
-  --gold: #f1cf72;
-  --gold-deep: #f1cf72;
+  --brand-soft: #3a3220;
+  --brand: #f1cf72;
+  --brand-deep: #f1cf72;
+  --dawn-1: #33261f;
+  --dawn-2: #36222c;
+  --dawn-3: #2a2536;
   --error: #ff8f80;
   --error-ink: #141517;
   --error-hover: #ffb0a5;
@@ -176,7 +191,7 @@ h4 {
 h1 em,
 h2 em {
   font-style: normal;
-  color: var(--gold-deep);
+  color: var(--brand-deep);
 }
 
 p {
@@ -434,7 +449,7 @@ a.card:hover,
 .prose blockquote {
   margin: 1.8em 0;
   padding: 0.2rem 0 0.2rem 1.25rem;
-  border-left: 3px solid var(--gold);
+  border-left: 3px solid var(--brand);
   color: var(--ink);
   font-size: 1.2rem;
   font-weight: 600;
