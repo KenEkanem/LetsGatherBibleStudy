@@ -433,14 +433,17 @@ test('the admin sidebar collapses to icons and remembers the choice', async ({ p
   await expect(sidebar).toHaveCSS('width', '264px');
 });
 
-test('the theme switch offers white, warm, Baby Blue and dark, remembers the choice and keeps text readable', async ({ page }) => {
+test('Baby Blue is the main theme, the switch offers Warm and Dark too, and the choice is remembered', async ({ page }) => {
   await page.goto('/devotionals/genesis/genesis-chapter-1');
   const root = page.locator('html');
-  await expect(root).toHaveAttribute('data-theme', 'white');
+  await expect(root).toHaveAttribute('data-theme', 'blue');
+  await expect(page.getByRole('button', { name: 'White theme' })).toHaveCount(0);
+  // Study pages read on white in Baby Blue.
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   for (const [label, theme] of [
     ['Warm theme', 'warm'],
-    ['Baby Blue theme', 'blue'],
     ['Dark theme', 'dark'],
+    ['Baby Blue theme', 'blue'],
   ] as const) {
     await page.getByRole('button', { name: label }).click();
     await expect(root).toHaveAttribute('data-theme', theme);
@@ -448,16 +451,17 @@ test('the theme switch offers white, warm, Baby Blue and dark, remembers the cho
     const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(results.violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   }
+  await page.getByRole('button', { name: 'Warm theme' }).click();
   await page.reload();
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Baby Blue theme' }).click();
-  await page.reload();
-  await expect(root).toHaveAttribute('data-theme', 'blue');
-  await expect(page.getByRole('button', { name: 'Baby Blue theme' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(root).toHaveAttribute('data-theme', 'warm');
   // The chosen theme follows the visitor to other pages.
   await page.goto('/');
+  await expect(root).toHaveAttribute('data-theme', 'warm');
+  // A visitor who had chosen the old White theme now gets Baby Blue.
+  await page.evaluate(() => localStorage.setItem('lg-theme', 'white'));
+  await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'blue');
-  await page.getByRole('button', { name: 'White theme' }).click();
+  await page.getByRole('button', { name: 'Baby Blue theme' }).click();
 });
 
 test('the Baby Blue theme passes accessibility checks on every main page and in the admin area', async ({ page }) => {

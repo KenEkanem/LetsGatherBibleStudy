@@ -1,86 +1,10 @@
 /*
-  Four themes, chosen with the theme switch and stored per visitor:
-  white (default, clean), warm (cream), Baby Blue (the owner's colour) and dark.
-  Every colour on the site comes from these tokens; a theme only sets the ones that differ from white.
+  Three themes, chosen with the theme switch and stored per visitor:
+  Baby Blue (the default, built on the owner's colour #95B9C7), Warm (bright yellow with a Baby Blue accent)
+  and Dark. Every colour on the site comes from these tokens. Baby Blue defines every one;
+  Warm and Dark set their own palettes on top. See docs/THEMES.md.
 */
 :root,
-:root[data-theme='white'] {
-  color-scheme: light;
-  --backdrop: #141a26;
-  --canvas: #ffffff;
-  --sidebar: #f6f5f3;
-  --panel: #ffffff;
-  --panel-soft: #f5f4f2;
-  --card-edge: #ecebe8;
-  --line: #ecebe8;
-  --line-strong: #dcdad5;
-  --hover: rgb(27 26 24 / 0.04);
-  --glass: rgb(255 255 255 / 0.88);
-  --overlay: rgb(20 18 16 / 0.35);
-
-  --ink: #1b1a18;
-  --ink-soft: #45423d;
-  --muted: #66625b;
-
-  --accent: #1b1a18;
-  --accent-ink: #ffffff;
-  --accent-hover: #3b3833;
-  /* Accent ("brand") colours: the colour itself, a soft tint for backgrounds, a deep shade for text,
-     a light shade that glows on dark photos, a darker shade for gradients, and the text colour on the accent. */
-  --brand-soft: #fbf0cf;
-  --brand: #f1cf72;
-  --brand-deep: #8a5d12;
-  --brand-light: #ffe3a0;
-  --brand-shade: #e0a832;
-  --brand-ink: #1b1a18;
-  /* The soft sunrise above the home page footer: three bands between the page and footer colours. */
-  --dawn-1: #fbe5cd;
-  --dawn-2: #f8d2c7;
-  --dawn-3: #ebdcef;
-  --error: #a42b1d;
-  --error-ink: #ffffff;
-  --error-hover: #84221a;
-  --success: #2f6a35;
-  --success-soft: #e3f0e0;
-  --notice: #e9f2e7;
-  --notice-error: #fbe9e6;
-  --invalid: #fdf4f2;
-
-  --shadow-card: none;
-  --shadow-raised: 0 18px 40px -20px rgb(27 26 24 / 0.3);
-  --glow: radial-gradient(110% 100% at 100% 0%, #f3cf6e 0%, rgb(243 207 110 / 0) 60%), linear-gradient(160deg, #fbecc0, #fffaf0);
-}
-
-:root[data-theme='warm'] {
-  color-scheme: light;
-  --canvas: #f4f1ec;
-  --sidebar: #ebe5dc;
-  --panel: #ffffff;
-  --panel-soft: #f5f1eb;
-  --card-edge: #e3dbcf;
-  --line: #e9e2d8;
-  --line-strong: #d9d0c3;
-  --hover: rgb(255 255 255 / 0.6);
-  --glass: rgb(243 239 233 / 0.92);
-
-  --ink: #1d1b18;
-  --ink-soft: #46413b;
-  --muted: #6b645c;
-  --accent: #1d1b18;
-  --accent-hover: #3a3630;
-  --dawn-1: #f8dcc0;
-  --dawn-2: #f3c9bd;
-  --dawn-3: #e3d5e6;
-
-  --shadow-raised: 0 18px 40px -20px rgb(29 27 24 / 0.3);
-}
-
-/*
-  Baby Blue: the owner's colour (#95B9C7) as a calm, light theme. Blue tints carry the backgrounds,
-  a deep blue-slate carries the text and buttons, and Baby Blue itself is the accent (tags, highlights,
-  the banner glow). Every text pair meets WCAG AA: body text 15:1, muted text 5:1, button text 7.8:1,
-  accent text 7:1. The logo keeps its gold dot as the one fixed brand detail.
-*/
 :root[data-theme='blue'] {
   color-scheme: light;
   --canvas: #f4f8fa;
@@ -113,6 +37,44 @@
 
   --shadow-raised: 0 18px 40px -20px rgb(18 35 43 / 0.3);
   --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #d9e9ef, #f6fafc);
+
+  /* Shared by every theme unless it sets its own. */
+  --backdrop: #141a26;
+  --error: #a42b1d;
+  --error-ink: #ffffff;
+  --error-hover: #84221a;
+  --success: #2f6a35;
+  --success-soft: #e3f0e0;
+  --notice: #e9f2e7;
+  --notice-error: #fbe9e6;
+  --invalid: #fdf4f2;
+  --shadow-card: none;
+}
+
+:root[data-theme='warm'] {
+  /* Bright, sunny yellow pages with the Baby Blue accent. */
+  color-scheme: light;
+  --canvas: #fff6d6;
+  --sidebar: #fbe8a6;
+  --panel: #fffdf4;
+  --panel-soft: #fdf1c6;
+  --card-edge: #f0da8e;
+  --line: #f3e3a8;
+  --line-strong: #dcc271;
+  --hover: rgb(120 90 10 / 0.07);
+  --glass: rgb(255 246 214 / 0.92);
+  --overlay: rgb(42 33 16 / 0.4);
+
+  --ink: #2a2110;
+  --ink-soft: #4a3c1c;
+  --muted: #665630;
+
+  --dawn-1: #ffe8a8;
+  --dawn-2: #fcd98a;
+  --dawn-3: #f2e4c4;
+
+  --shadow-raised: 0 18px 40px -20px rgb(42 33 16 / 0.3);
+  --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #fde9a6, #fffaf0);
 }
 
 :root[data-theme='dark'] {
@@ -138,6 +100,9 @@
   --brand-soft: #3a3220;
   --brand: #f1cf72;
   --brand-deep: #f1cf72;
+  --brand-light: #ffe3a0;
+  --brand-shade: #e0a832;
+  --brand-ink: #1b1a18;
   --dawn-1: #33261f;
   --dawn-2: #36222c;
   --dawn-3: #2a2536;

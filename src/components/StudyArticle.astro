@@ -770,4 +770,10 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
       justify-content: flex-start;
     }
   }
+
+  /* In Baby Blue, study pages read on pure white, easy on the eyes, with the blue kept for accents. */
+  :global(:root[data-theme='blue'] body:has(.study)) {
+    --canvas: #ffffff;
+    --glass: rgb(255 255 255 / 0.9);
+  }
 </style>

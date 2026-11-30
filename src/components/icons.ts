@@ -27,7 +27,6 @@ export const ICONS = {
   people: 'fluent:people-24-regular',
   chat: 'fluent:chat-24-regular',
   sun: 'fluent:weather-sunny-24-regular',
-  warm: 'fluent:drink-coffee-24-regular',
   moon: 'fluent:weather-moon-24-regular',
   drop: 'fluent:drop-24-regular',
   /** The Let’s Gather logo, from src/icons/mark.svg. */
