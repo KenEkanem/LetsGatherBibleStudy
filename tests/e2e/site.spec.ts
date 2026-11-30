@@ -433,12 +433,13 @@ test('the admin sidebar collapses to icons and remembers the choice', async ({ p
   await expect(sidebar).toHaveCSS('width', '264px');
 });
 
-test('the theme switch offers white, warm and dark, remembers the choice and keeps text readable', async ({ page }) => {
+test('the theme switch offers white, warm, Baby Blue and dark, remembers the choice and keeps text readable', async ({ page }) => {
   await page.goto('/devotionals/genesis/genesis-chapter-1');
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-theme', 'white');
   for (const [label, theme] of [
     ['Warm theme', 'warm'],
+    ['Baby Blue theme', 'blue'],
     ['Dark theme', 'dark'],
   ] as const) {
     await page.getByRole('button', { name: label }).click();
@@ -449,7 +450,40 @@ test('the theme switch offers white, warm and dark, remembers the choice and kee
   }
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Baby Blue theme' }).click();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'blue');
+  await expect(page.getByRole('button', { name: 'Baby Blue theme' })).toHaveAttribute('aria-pressed', 'true');
+  // The chosen theme follows the visitor to other pages.
+  await page.goto('/');
+  await expect(root).toHaveAttribute('data-theme', 'blue');
   await page.getByRole('button', { name: 'White theme' }).click();
+});
+
+test('the Baby Blue theme passes accessibility checks on every main page and in the admin area', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lg-theme', 'blue'));
+  const check = async (label: string) => {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue');
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(results.violations.map((v) => `${label}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  };
+  for (const path of ['/', '/lets-gather', '/devotionals', '/devotionals/genesis/genesis-chapter-1', '/search?q=Genesis', '/about', '/contact', '/no-such-page']) {
+    await page.goto(path);
+    await check(path);
+  }
+  // A Let’s Gather study, whichever is published at this point.
+  await page.goto('/lets-gather');
+  const study = page.getByRole('main').locator('.mini-cards a').first();
+  if (await study.count()) {
+    await study.click();
+    await check(page.url());
+  }
+  await signIn(page);
+  await check('/admin');
+  await page.goto('/admin/messages');
+  await check('/admin/messages');
+  await page.goto('/admin/settings');
+  await check('/admin/settings');
 });
 
 test('on desktop everything is in the header, and on phones everything is in the menu', async ({ page }) => {
