@@ -29,6 +29,7 @@ export const ICONS = {
   sun: 'fluent:weather-sunny-24-regular',
   warm: 'fluent:drink-coffee-24-regular',
   moon: 'fluent:weather-moon-24-regular',
+  drop: 'fluent:drop-24-regular',
   /** The Let’s Gather logo, from src/icons/mark.svg. */
   mark: 'mark',
 } as const;

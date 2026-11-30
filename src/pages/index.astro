@@ -248,6 +248,16 @@ const [latest] = latestStudies(1);
     opacity: 0.12;
   }
 
+  /* In the Baby Blue theme the photo takes a soft blue wash, so the section sits in the same palette. */
+  :global(:root[data-theme='blue']) .section--photo {
+    background: var(--canvas);
+  }
+
+  :global(:root[data-theme='blue']) .section--photo::before {
+    filter: blur(5px) grayscale(1) sepia(0.35) hue-rotate(160deg) saturate(1.4);
+    opacity: 0.13;
+  }
+
   /* The frosted search box would otherwise cover its magnifying glass. */
   .section--photo :global(.filter svg) {
     z-index: 1;

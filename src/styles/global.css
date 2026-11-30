@@ -1,6 +1,7 @@
 /*
-  Three themes, chosen with the theme switch and stored per visitor:
-  white (default, clean), warm (cream) and dark. Every colour on the site comes from these tokens.
+  Four themes, chosen with the theme switch and stored per visitor:
+  white (default, clean), warm (cream), Baby Blue (the owner's colour) and dark.
+  Every colour on the site comes from these tokens; a theme only sets the ones that differ from white.
 */
 :root,
 :root[data-theme='white'] {
@@ -72,6 +73,46 @@
   --dawn-3: #e3d5e6;
 
   --shadow-raised: 0 18px 40px -20px rgb(29 27 24 / 0.3);
+}
+
+/*
+  Baby Blue: the owner's colour (#95B9C7) as a calm, light theme. Blue tints carry the backgrounds,
+  a deep blue-slate carries the text and buttons, and Baby Blue itself is the accent (tags, highlights,
+  the banner glow). Every text pair meets WCAG AA: body text 15:1, muted text 5:1, button text 7.8:1,
+  accent text 7:1. The logo keeps its gold dot as the one fixed brand detail.
+*/
+:root[data-theme='blue'] {
+  color-scheme: light;
+  --canvas: #f4f8fa;
+  --sidebar: #e4eef2;
+  --panel: #ffffff;
+  --panel-soft: #ecf3f6;
+  --card-edge: #cfdee5;
+  --line: #d9e5ea;
+  --line-strong: #a9c2cc;
+  --hover: rgb(44 88 105 / 0.06);
+  --glass: rgb(244 248 250 / 0.9);
+  --overlay: rgb(18 35 43 / 0.4);
+
+  --ink: #12232b;
+  --ink-soft: #2f4752;
+  --muted: #4f6873;
+
+  --accent: #2c5869;
+  --accent-ink: #ffffff;
+  --accent-hover: #214756;
+  --brand-soft: #d9e9ef;
+  --brand: #95b9c7;
+  --brand-deep: #2b5a6c;
+  --brand-light: #cfe4ec;
+  --brand-shade: #6a97a9;
+  --brand-ink: #12232b;
+  --dawn-1: #dceaf0;
+  --dawn-2: #cfe1e9;
+  --dawn-3: #e2e6f3;
+
+  --shadow-raised: 0 18px 40px -20px rgb(18 35 43 / 0.3);
+  --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #d9e9ef, #f6fafc);
 }
 
 :root[data-theme='dark'] {

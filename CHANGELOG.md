@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- A fourth colour theme, Baby Blue, built on the owner's colour #95B9C7, available from every theme switch. Its colours are listed in docs/THEMES.md.
+- All theme colours now come from one set of named colours, so the home and About banners, the admin avatar and the footer sunrise follow the chosen theme.
+
 ### Added
 
 - Public website:
