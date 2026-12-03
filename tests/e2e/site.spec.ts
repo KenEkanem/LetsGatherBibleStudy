@@ -215,12 +215,16 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   const chapter = page.getByLabel('Chapter', { exact: true });
   const verses = page.getByLabel('Verses', { exact: true });
   const open = page.getByRole('button', { name: 'Open devotional' });
+  // Every book is listed; books with devotionals carry a count badge, and the first line says how many there are.
   await expect(book.locator('option')).toHaveCount(67);
-  await expect(book.locator('option').nth(1)).toHaveText('Genesis (1)');
-  await expect(book.locator('option').last()).toHaveText('Revelation');
+  await expect(book.locator('option').first()).toHaveAttribute('aria-label', 'Choose a book, 1 book with devotionals');
+  await expect(book.locator('option').first().locator('.badge')).toHaveText('1 available');
+  await expect(book.locator('option').nth(1)).toHaveAttribute('aria-label', 'Genesis, 1 devotional');
+  await expect(book.locator('option').nth(1).locator('.badge')).toHaveText('1');
   await expect(chapter).toBeDisabled();
   await expect(open).toBeDisabled();
 
+  await expect(book.locator('option', { hasText: 'Exodus' }).locator('.badge')).toHaveCount(0);
   await book.selectOption('exodus');
   await expect(page.getByRole('status').filter({ hasText: 'Exodus' })).toHaveText('There are no devotionals in Exodus yet.');
   await book.selectOption('genesis');
@@ -231,8 +235,8 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByRole('status').filter({ hasText: 'Genesis 2' })).toHaveText('There is no devotional for Genesis 2 yet.');
   await expect(open).toBeDisabled();
   await chapter.selectOption('1');
-  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26 ✓', 'Verse 27 ✓', 'Verse 28 ✓']);
-  await verses.selectOption({ label: 'Verse 27 ✓' });
+  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26', 'Verse 27', 'Verse 28']);
+  await verses.selectOption({ label: 'Verse 27' });
   await open.click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
 

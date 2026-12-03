@@ -61,7 +61,6 @@ const picker = BOOKS.map((book) => {
             picker.map((book) => (
               <option value={book.id} selected={book.id === selected}>
                 {book.name}
-                {book.count > 0 ? ` (${book.count})` : ''}
               </option>
             ))
           }
@@ -114,26 +113,42 @@ const picker = BOOKS.map((book) => {
       button.append(document.createElement('selectedcontent'));
       return button;
     };
-    const option = ([text, value, available]: [string, string, boolean?]) => {
+    // A total badge only shows in the open list, not in the closed box.
+    type Badge = boolean | { text: string; spoken: string; total?: boolean };
+    const option = ([text, value, badge]: [string, string, Badge?]) => {
       const item = new Option(text, value);
-      if (available) {
-        item.setAttribute('aria-label', `${text}, available`);
-        if (!styled) item.text = `${text} ✓`;
+      if (badge) {
+        const mark = badge === true ? { text: '✓', spoken: 'available' } : badge;
+        item.setAttribute('aria-label', `${text}, ${mark.spoken}`);
+        if (!styled) item.text = badge === true ? `${text} ✓` : 'total' in mark && mark.total ? text : `${text} (${mark.text})`;
         else {
-          const mark = document.createElement('span');
-          mark.className = 'badge';
-          mark.textContent = '✓';
-          mark.setAttribute('aria-hidden', 'true');
-          item.append(' ', mark);
+          const span = document.createElement('span');
+          span.className = 'total' in mark && mark.total ? 'badge badge--total' : 'badge';
+          span.textContent = mark.text;
+          span.setAttribute('aria-hidden', 'true');
+          item.append(' ', span);
         }
       }
       return item;
     };
-    const fill = (select: HTMLSelectElement, first: string, options: [string, string, boolean?][], enabled = options.length > 0) => {
-      select.replaceChildren(...(styled ? [shown()] : []), new Option(first, ''), ...options.map(option));
+    const fill = (select: HTMLSelectElement, first: string | [string, string, Badge?], options: [string, string, Badge?][], enabled = options.length > 0) => {
+      const placeholder = typeof first === 'string' ? new Option(first, '') : option(first);
+      select.replaceChildren(...(styled ? [shown()] : []), placeholder, ...options.map(option));
       select.disabled = !enabled;
     };
-    if (styled) [bookSelect, chapterSelect, versesSelect].forEach((select) => select.prepend(shown()));
+    if (styled) [chapterSelect, versesSelect].forEach((select) => select.prepend(shown()));
+
+    // Every book, Genesis to Revelation. Books with devotionals show how many as a badge,
+    // and the first line shows how many books have devotionals.
+    const active = books.filter((b) => b.count > 0);
+    const chosenBook = bookSelect.value;
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    fill(
+      bookSelect,
+      ['Choose a book', '', { text: `${active.length} available`, spoken: `${plural(active.length, 'book')} with devotionals`, total: true }],
+      books.map((b) => [b.name, b.id, b.count ? { text: String(b.count), spoken: plural(b.count, 'devotional') } : undefined]),
+    );
+    bookSelect.value = chosenBook;
     const book = () => books.find((b) => b.id === bookSelect.value);
     const devotional = () => book()?.devotionals[chapterSelect.value];
 
@@ -148,7 +163,7 @@ const picker = BOOKS.map((book) => {
     bookSelect.addEventListener('change', () => {
       const chosen = book();
       // Chapters with a published study carry a check badge.
-      const chapters: [string, string, boolean?][] = chosen
+      const chapters: [string, string, Badge?][] = chosen
         ? Array.from({ length: chosen.chapters }, (_, i) => {
             const n = String(i + 1);
             return [`Chapter ${n}`, n, Boolean(chosen.devotionals[n])];
@@ -163,7 +178,7 @@ const picker = BOOKS.map((book) => {
     chapterSelect.addEventListener('change', () => {
       const chosen = devotional();
       const sections = chosen?.sections ?? [];
-      fill(versesSelect, chosen ? 'The whole chapter' : 'Choose a chapter first', sections.map((s) => [s.label, s.href, true]), Boolean(chosen));
+      fill(versesSelect, chosen ? 'The whole chapter' : 'Choose a chapter first', sections.map((s) => [s.label, s.href]), Boolean(chosen));
       update();
     });
 
@@ -317,6 +332,10 @@ const picker = BOOKS.map((book) => {
     /* In the closed dropdown the badge sits right after the chapter. */
     .picker :global(selectedcontent .badge) {
       margin-left: 0.5rem;
+    }
+
+    .picker :global(selectedcontent .badge--total) {
+      display: none;
     }
   }
 
