@@ -1,7 +1,7 @@
 /*
   Three themes, chosen with the theme switch and stored per visitor:
-  Baby Blue (the default, built on the owner's colour #95B9C7), Warm (bright yellow with a Baby Blue accent)
-  and Dark. Every colour on the site comes from these tokens. Baby Blue defines every one;
+  Baby Blue (the default, built on the owner's colour #95B9C7), Warm (soft cream with Baby Blue accents)
+  and Dark (Baby Blue accents on dark). Every colour on the site comes from these tokens. Baby Blue defines every one;
   Warm and Dark set their own palettes on top. See docs/THEMES.md.
 */
 :root,
@@ -31,9 +31,13 @@
   --brand-light: #cfe4ec;
   --brand-shade: #6a97a9;
   --brand-ink: #12232b;
-  --dawn-1: #dceaf0;
-  --dawn-2: #cfe1e9;
-  --dawn-3: #e2e6f3;
+  /* The glowing word "lights" on the home banner: a bright, clear blue. */
+  --lights: #c8ecff;
+  --lights-glow: #4fb6f0;
+  /* The sunrise above the footer keeps its original peach, pink and lavender. */
+  --dawn-1: #fbe5cd;
+  --dawn-2: #f8d2c7;
+  --dawn-3: #ebdcef;
 
   --shadow-raised: 0 18px 40px -20px rgb(18 35 43 / 0.3);
   --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #d9e9ef, #f6fafc);
@@ -52,29 +56,40 @@
 }
 
 :root[data-theme='warm'] {
-  /* Bright, sunny yellow pages with the Baby Blue accent. */
+  /* Soft cream pages with Baby Blue accents. Buttons stay dark. */
   color-scheme: light;
-  --canvas: #fff6d6;
-  --sidebar: #fbe8a6;
-  --panel: #fffdf4;
-  --panel-soft: #fdf1c6;
-  --card-edge: #f0da8e;
-  --line: #f3e3a8;
-  --line-strong: #dcc271;
-  --hover: rgb(120 90 10 / 0.07);
-  --glass: rgb(255 246 214 / 0.92);
-  --overlay: rgb(42 33 16 / 0.4);
+  --canvas: #f4f1ec;
+  --sidebar: #ebe5dc;
+  --panel: #ffffff;
+  --panel-soft: #f5f1eb;
+  --card-edge: #e3dbcf;
+  --line: #e9e2d8;
+  --line-strong: #d9d0c3;
+  --hover: rgb(255 255 255 / 0.6);
+  --glass: rgb(243 239 233 / 0.92);
+  --overlay: rgb(20 18 16 / 0.35);
 
-  --ink: #2a2110;
-  --ink-soft: #4a3c1c;
-  --muted: #665630;
+  --ink: #1d1b18;
+  --ink-soft: #46413b;
+  --muted: #6b645c;
 
-  --dawn-1: #ffe8a8;
-  --dawn-2: #fcd98a;
-  --dawn-3: #f2e4c4;
+  --accent: #1d1b18;
+  --accent-ink: #ffffff;
+  --accent-hover: #3a3630;
+  --brand-soft: #d9e9ef;
+  --brand: #95b9c7;
+  --brand-deep: #2b5a6c;
+  --brand-light: #cfe4ec;
+  --brand-shade: #6a97a9;
+  --brand-ink: #12232b;
+  --lights: #c8ecff;
+  --lights-glow: #4fb6f0;
+  --dawn-1: #f8dcc0;
+  --dawn-2: #f3c9bd;
+  --dawn-3: #e3d5e6;
 
-  --shadow-raised: 0 18px 40px -20px rgb(42 33 16 / 0.3);
-  --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #fde9a6, #fffaf0);
+  --shadow-raised: 0 18px 40px -20px rgb(29 27 24 / 0.3);
+  --glow: radial-gradient(110% 100% at 100% 0%, #95b9c7 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #e3edf0, #faf8f4);
 }
 
 :root[data-theme='dark'] {
@@ -97,12 +112,15 @@
   --accent: #ecedef;
   --accent-ink: #141517;
   --accent-hover: #d2d4d8;
-  --brand-soft: #3a3220;
-  --brand: #f1cf72;
-  --brand-deep: #f1cf72;
-  --brand-light: #ffe3a0;
-  --brand-shade: #e0a832;
-  --brand-ink: #1b1a18;
+  /* Baby Blue accents on dark: light enough to read (8.7:1 on the page), soft tinted badges. */
+  --brand-soft: #1f3239;
+  --brand: #95b9c7;
+  --brand-deep: #b4d0db;
+  --brand-light: #cfe4ec;
+  --brand-shade: #6a97a9;
+  --brand-ink: #12232b;
+  --lights: #c8ecff;
+  --lights-glow: #4fb6f0;
   --dawn-1: #33261f;
   --dawn-2: #36222c;
   --dawn-3: #2a2536;
@@ -116,7 +134,7 @@
   --invalid: #3b2220;
 
   --shadow-raised: 0 18px 40px -20px rgb(0 0 0 / 0.7);
-  --glow: radial-gradient(110% 100% at 100% 0%, rgb(241 207 114 / 0.28) 0%, rgb(241 207 114 / 0) 60%), linear-gradient(160deg, #2a2618, #1f2124);
+  --glow: radial-gradient(110% 100% at 100% 0%, rgb(149 185 199 / 0.28) 0%, rgb(149 185 199 / 0) 60%), linear-gradient(160deg, #1d2a30, #1f2124);
 }
 
 :root {

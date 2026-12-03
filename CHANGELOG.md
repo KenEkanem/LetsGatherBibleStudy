@@ -5,7 +5,7 @@
 ### Changed
 
 - Baby Blue, built on the owner's colour #95B9C7, is now the main theme. Study pages read on white with Baby Blue accents.
-- Warm is now a bright, sunny yellow theme with Baby Blue as its accent. The White theme was retired; visitors who had chosen it get Baby Blue. Colours are listed in docs/THEMES.md.
+- The White theme was retired; visitors who had chosen it get Baby Blue. Warm keeps its soft cream pages and Dark its dark pages, both with Baby Blue accents. Colours are listed in docs/THEMES.md.
 - All theme colours now come from one set of named colours, so the home and About banners, the admin avatar and the footer sunrise follow the chosen theme.
 
 ### Added

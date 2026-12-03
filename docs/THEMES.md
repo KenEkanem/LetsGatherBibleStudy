@@ -5,8 +5,8 @@ The site has three colour themes. Visitors choose one with the theme switch in t
 | Theme | Setting | Character |
 |---|---|---|
 | Baby Blue | `blue` (main theme, the default) | The owner's chosen colour, Baby Blue `#95B9C7`, as a calm light theme. Study pages read on pure white with the blue kept for accents. |
-| Warm | `warm` | Bright, sunny yellow pages with Baby Blue as the accent |
-| Dark | `dark` | Dark pages for low light, with a gold accent |
+| Warm | `warm` | Soft cream pages with Baby Blue accents; buttons stay dark |
+| Dark | `dark` | Dark pages for low light, with Baby Blue accents |
 
 New visitors get Baby Blue, or Dark if their device is set to dark mode. The earlier White theme was retired; anyone who had chosen it now gets Baby Blue.
 
@@ -45,45 +45,36 @@ All colours live in `src/styles/global.css` as CSS custom properties. Baby Blue 
 | `--brand` | `#95b9c7` | Baby Blue itself |
 | `--brand-soft` / `--brand-deep` | `#d9e9ef` / `#2b5a6c` | Badge background and text |
 | `--brand-light` / `--brand-shade` / `--brand-ink` | `#cfe4ec` / `#6a97a9` / `#12232b` | Banner glow, gradients, text on Baby Blue |
-| `--dawn-1` to `--dawn-3` | `#dceaf0`, `#cfe1e9`, `#e2e6f3` | A blue dawn above the footer |
+| `--dawn-1` to `--dawn-3` | `#fbe5cd`, `#f8d2c7`, `#ebdcef` | The original sunrise above the footer |
 
 Baby Blue is a light colour, so it is used for surfaces, tags and highlights, never for text. Text and buttons use deeper blues drawn from the same hue. On study pages the page background is pure white (`#ffffff`), so long reading stays easy on the eyes.
 
 ## Warm palette
 
-Warm shares Baby Blue's accent colours (buttons `#2c5869`, Baby Blue tags and highlights) on a bright yellow page.
+Soft cream pages with Baby Blue accents (the same accent colours as Baby Blue). Buttons stay dark. Accent text is 6.0:1 or better on every cream background.
 
 | Name | Colour |
 |---|---|
-| `--canvas` | `#fff6d6` |
-| `--sidebar` | `#fbe8a6` |
-| `--panel` / `--panel-soft` | `#fffdf4` / `#fdf1c6` |
-| `--card-edge` / `--line` / `--line-strong` | `#f0da8e` / `#f3e3a8` / `#dcc271` |
-| `--ink` / `--ink-soft` / `--muted` | `#2a2110` / `#4a3c1c` / `#665630` |
-| `--dawn-1` to `--dawn-3` | `#ffe8a8`, `#fcd98a`, `#f2e4c4` |
+| `--canvas` / `--sidebar` | `#f4f1ec` / `#ebe5dc` |
+| `--panel` / `--panel-soft` | `#ffffff` / `#f5f1eb` |
+| `--card-edge` / `--line` / `--line-strong` | `#e3dbcf` / `#e9e2d8` / `#d9d0c3` |
+| `--ink` / `--ink-soft` / `--muted` | `#1d1b18` / `#46413b` / `#6b645c` |
+| `--accent` / `--accent-hover` | `#1d1b18` / `#3a3630` |
+| `--brand` / `--brand-soft` / `--brand-deep` | `#95b9c7` / `#d9e9ef` / `#2b5a6c` |
+| `--dawn-1` to `--dawn-3` | `#f8dcc0`, `#f3c9bd`, `#e3d5e6` |
 
-Measured contrast in Warm: main text 14.7:1, muted text at least 5.9:1 on every background, button text 7.8:1, accent text 7.0:1 on the page and 6.2:1 on the footer, all above the WCAG AA minimums.
+## What stays the same in Baby Blue
 
-### Contrast (WCAG 2.2 AA)
+Baby Blue is not applied to everything. These keep their original colours in every theme:
 
-Measured for the Baby Blue theme:
+- The faint photo behind the Let’s Gather section on the home page.
+- The peach, pink and lavender sunrise in the “Write to us” section (`--dawn-1` to `--dawn-3`: `#fbe5cd`, `#f8d2c7`, `#ebdcef`), and its gold message and prayer icons (`#8a5d12` on light pages, `#f1cf72` in Dark).
 
-| Pair | Ratio | Needed |
-|---|---|---|
-| Main text on the page | 15.1:1 | 4.5:1 |
-| Secondary text on the page | 9.2:1 | 4.5:1 |
-| Muted text on the page / white cards / soft panels / footer | 5.5 / 5.9 / 5.3 / 5.0:1 | 4.5:1 |
-| White text on buttons (and on hover) | 7.8:1 (10.0:1) | 4.5:1 |
-| Buttons against the page | 7.3:1 | 3:1 |
-| Accent text on the page / on badge backgrounds | 7.1 / 6.1:1 | 4.5:1 |
-| Text on Baby Blue (banner Search button) | 7.7:1 | 4.5:1 |
-| Error text / success text on its panel | 6.7 / 5.5:1 | 4.5:1 |
+## The banner glow and the logo
 
-Automated accessibility checks (axe) run in the browser tests on every main page and the admin area in Baby Blue, and on a study page in every theme.
-
-## The gold detail
-
-Baby Blue and Warm use blue accents. Dark keeps the original gold accent, which reads well on dark backgrounds. The gold dot in the Let's Gather logo is part of the mark and stays the same in every theme.
+- The glowing word “lights” on the home banner uses `--lights` and `--lights-glow`: a bright, clear blue in every theme (`#c8ecff` with a `#4fb6f0` glow).
+- The dot in the Let’s Gather logo is Baby Blue (`#95b9c7`) in every theme.
+- All three themes use Baby Blue accents. In Dark the accent text is a lighter blue (`#b4d0db`, 8.7:1 on the page) on soft tinted badges (`#1f3239`).
 
 ## Adding a theme
 

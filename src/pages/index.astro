@@ -249,15 +249,6 @@ const [latest] = latestStudies(1);
   }
 
   /* In the Baby Blue theme the photo takes a soft blue wash, so the section sits in the same palette. */
-  :global(:root[data-theme='blue']) .section--photo {
-    background: var(--canvas);
-  }
-
-  :global(:root[data-theme='blue']) .section--photo::before {
-    filter: blur(5px) grayscale(1) sepia(0.35) hue-rotate(160deg) saturate(1.4);
-    opacity: 0.13;
-  }
-
   /* The frosted search box would otherwise cover its magnifying glass. */
   .section--photo :global(.filter svg) {
     z-index: 1;
@@ -323,11 +314,11 @@ const [latest] = latestStudies(1);
   .light {
     position: relative;
     display: inline-block;
-    color: var(--brand-light);
+    color: var(--lights);
     text-shadow:
-      0 0 0.12em color-mix(in srgb, var(--brand-light) 90%, transparent),
-      0 0 0.45em color-mix(in srgb, var(--brand) 55%, transparent),
-      0 0 1.1em color-mix(in srgb, var(--brand-shade) 35%, transparent);
+      0 0 0.12em color-mix(in srgb, var(--lights) 90%, transparent),
+      0 0 0.45em color-mix(in srgb, var(--lights-glow) 55%, transparent),
+      0 0 1.1em color-mix(in srgb, var(--lights-glow) 35%, transparent);
   }
 
   .light::before {
@@ -335,7 +326,7 @@ const [latest] = latestStudies(1);
     position: absolute;
     inset: -0.55em -0.7em;
     z-index: -1;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--brand-light) 38%, transparent), color-mix(in srgb, var(--brand) 12%, transparent) 55%, transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--lights) 38%, transparent), color-mix(in srgb, var(--lights-glow) 12%, transparent) 55%, transparent);
     filter: blur(6px);
     pointer-events: none;
   }
@@ -471,6 +462,15 @@ const [latest] = latestStudies(1);
   .contact-tiles :global(svg) {
     color: var(--brand-deep);
     margin-bottom: 0.5rem;
+  }
+
+  /* The message and prayer icons keep their original gold in every theme, to match the sunrise behind them. */
+  :global(:root:is([data-theme='blue'], [data-theme='warm'])) .contact-tiles :global(svg) {
+    color: #8a5d12;
+  }
+
+  :global(:root[data-theme='dark']) .contact-tiles :global(svg) {
+    color: #f1cf72;
   }
 
   .contact-tiles h3 {
