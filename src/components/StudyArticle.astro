@@ -308,14 +308,14 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     @keyframes found {
       0%,
       35% {
-        background: var(--gold-soft);
-        box-shadow: 0 0 0 0.75rem var(--gold-soft);
+        background: var(--brand-soft);
+        box-shadow: 0 0 0 0.75rem var(--brand-soft);
       }
     }
   }
 
   .answer:target .answer-verses {
-    color: var(--gold-deep);
+    color: var(--brand-deep);
   }
 
   .pager {
@@ -343,7 +343,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
 
   .pager a:hover .pager-title {
     text-decoration: underline;
-    text-decoration-color: var(--gold);
+    text-decoration-color: var(--brand);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.2em;
   }
@@ -375,7 +375,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
 
   .date {
     font-weight: 600;
-    color: var(--gold-deep);
+    color: var(--brand-deep);
   }
 
   .read-time {
@@ -415,8 +415,8 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
   }
 
   .chip--ref {
-    background: var(--gold-soft);
-    color: var(--gold-deep);
+    background: var(--brand-soft);
+    color: var(--brand-deep);
   }
 
   .body > * + * {
@@ -499,7 +499,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
 
   .questions summary :global(svg) {
     flex: none;
-    color: var(--gold-deep);
+    color: var(--brand-deep);
   }
 
   .questions summary h2 {
@@ -570,11 +570,11 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     width: 1.6rem;
     height: 1.6rem;
     border-radius: 0;
-    background: var(--gold-soft);
+    background: var(--brand-soft);
     font-size: 0.8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--gold-deep);
+    color: var(--brand-deep);
   }
 
   .verses {
@@ -599,10 +599,10 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     display: inline-block;
     padding: 0.25rem 0.8rem;
     border-radius: var(--pill);
-    background: var(--gold-soft);
+    background: var(--brand-soft);
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--gold-deep);
+    color: var(--brand-deep);
     margin-bottom: 0.75rem;
   }
 
@@ -650,7 +650,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     margin-top: 3rem;
     padding: clamp(1.25rem, 4vw, 1.75rem);
     border-radius: var(--radius-lg);
-    background: var(--gold-soft);
+    background: var(--brand-soft);
   }
 
   .conclusion h2 {
@@ -667,7 +667,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     height: 2rem;
     border-radius: 0;
     background: var(--panel);
-    color: var(--gold-deep);
+    color: var(--brand-deep);
   }
 
   .conclusion .prose {
@@ -769,5 +769,11 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     .byline {
       justify-content: flex-start;
     }
+  }
+
+  /* In Baby Blue, study pages read on pure white, easy on the eyes, with the blue kept for accents. */
+  :global(:root[data-theme='blue'] body:has(.study)) {
+    --canvas: #ffffff;
+    --glass: rgb(255 255 255 / 0.9);
   }
 </style>

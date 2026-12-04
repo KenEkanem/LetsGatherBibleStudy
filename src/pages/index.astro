@@ -248,6 +248,7 @@ const [latest] = latestStudies(1);
     opacity: 0.12;
   }
 
+  /* In the Baby Blue theme the photo takes a soft blue wash, so the section sits in the same palette. */
   /* The frosted search box would otherwise cover its magnifying glass. */
   .section--photo :global(.filter svg) {
     z-index: 1;
@@ -308,16 +309,16 @@ const [latest] = latestStudies(1);
     letter-spacing: -0.015em;
   }
 
-  /* "lights" carries a warm glow, as if lit from within, with a soft halo of light behind it.
-     The banner sits on the photo in every theme, so its colours are fixed. */
+  /* "lights" glows in the theme's accent, as if lit from within, with a soft halo of light behind it.
+     The banner itself sits on the dark photo in every theme. */
   .light {
     position: relative;
     display: inline-block;
-    color: #ffe3a0;
+    color: var(--lights);
     text-shadow:
-      0 0 0.12em rgb(255 214 120 / 0.9),
-      0 0 0.45em rgb(241 207 114 / 0.55),
-      0 0 1.1em rgb(241 180 70 / 0.35);
+      0 0 0.12em color-mix(in srgb, var(--lights) 90%, transparent),
+      0 0 0.45em color-mix(in srgb, var(--lights-glow) 55%, transparent),
+      0 0 1.1em color-mix(in srgb, var(--lights-glow) 35%, transparent);
   }
 
   .light::before {
@@ -325,7 +326,7 @@ const [latest] = latestStudies(1);
     position: absolute;
     inset: -0.55em -0.7em;
     z-index: -1;
-    background: radial-gradient(closest-side, rgb(255 216 130 / 0.38), rgb(255 200 100 / 0.12) 55%, transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--lights) 38%, transparent), color-mix(in srgb, var(--lights-glow) 12%, transparent) 55%, transparent);
     filter: blur(6px);
     pointer-events: none;
   }
@@ -370,25 +371,25 @@ const [latest] = latestStudies(1);
 
   .banner-search input:focus {
     background: #fff;
-    border-color: #f1cf72;
-    outline: 2px solid #f1cf72;
+    border-color: var(--brand);
+    outline: 2px solid var(--brand);
     outline-offset: 0;
   }
 
   .banner-search .button {
     flex: none;
     padding-inline: 1.5rem;
-    background: #f1cf72;
-    border-color: #f1cf72;
-    color: #1b1a18;
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--brand-ink);
   }
 
   .banner-search .button:hover {
-    background: #fbf0cf;
+    background: var(--brand-light);
   }
 
   .banner :focus-visible {
-    outline-color: #f1cf72;
+    outline-color: var(--brand);
   }
 
   /* Heading on the left, content on the right, on wide screens. */
@@ -431,15 +432,7 @@ const [latest] = latestStudies(1);
     isolation: isolate;
     overflow: hidden;
     padding-bottom: clamp(6rem, 14vw, 10rem);
-    background: linear-gradient(180deg, var(--canvas) 0%, #fbe5cd 24%, #f8d2c7 48%, #ebdcef 72%, var(--sidebar) 100%);
-  }
-
-  :global(:root[data-theme='warm']) .section--sunrise {
-    background: linear-gradient(180deg, var(--canvas) 0%, #f8dcc0 24%, #f3c9bd 48%, #e3d5e6 72%, var(--sidebar) 100%);
-  }
-
-  :global(:root[data-theme='dark']) .section--sunrise {
-    background: linear-gradient(180deg, var(--canvas) 0%, #33261f 24%, #36222c 48%, #2a2536 72%, var(--sidebar) 100%);
+    background: linear-gradient(180deg, var(--canvas) 0%, var(--dawn-1) 24%, var(--dawn-2) 48%, var(--dawn-3) 72%, var(--sidebar) 100%);
   }
 
   /* The sunrise runs straight into the footer, without the footer's top line. */
@@ -467,8 +460,17 @@ const [latest] = latestStudies(1);
   }
 
   .contact-tiles :global(svg) {
-    color: var(--gold-deep);
+    color: var(--brand-deep);
     margin-bottom: 0.5rem;
+  }
+
+  /* The message and prayer icons keep their original gold in every theme, to match the sunrise behind them. */
+  :global(:root:is([data-theme='blue'], [data-theme='warm'])) .contact-tiles :global(svg) {
+    color: #8a5d12;
+  }
+
+  :global(:root[data-theme='dark']) .contact-tiles :global(svg) {
+    color: #f1cf72;
   }
 
   .contact-tiles h3 {

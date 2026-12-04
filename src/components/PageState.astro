@@ -2,13 +2,15 @@
 import { createHash } from 'node:crypto';
 
 // Runs before the page paints, so the theme and sidebar never flash or jump.
-// Theme: the visitor's saved choice, otherwise dark when the device prefers it, otherwise white.
+// Theme: the visitor's saved choice, otherwise dark when the device prefers it, otherwise Baby Blue.
+// A saved choice of the old White theme, or anything unknown, becomes Baby Blue.
 // Sidebar: the saved choice, otherwise an icon rail on tablets and the full sidebar on larger screens.
 // View: topics in a grid or a list, as last chosen.
 const code = `(() => {
   const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const root = document.documentElement;
-  root.dataset.theme = read('lg-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white');
+  const saved = read('lg-theme');
+  root.dataset.theme = ['blue', 'warm', 'dark'].includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'blue';
   const tablet = matchMedia('(min-width: 48.01rem) and (max-width: 75rem)').matches;
   root.dataset.sidebar = read('lg-sidebar') || (tablet ? 'collapsed' : 'expanded');
   root.dataset.view = read('lg-view') === 'list' ? 'list' : 'grid';

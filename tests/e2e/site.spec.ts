@@ -215,12 +215,16 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   const chapter = page.getByLabel('Chapter', { exact: true });
   const verses = page.getByLabel('Verses', { exact: true });
   const open = page.getByRole('button', { name: 'Open devotional' });
+  // Every book is listed; books with devotionals carry a count badge, and the first line says how many there are.
   await expect(book.locator('option')).toHaveCount(67);
-  await expect(book.locator('option').nth(1)).toHaveText('Genesis (1)');
-  await expect(book.locator('option').last()).toHaveText('Revelation');
+  await expect(book.locator('option').first()).toHaveAttribute('aria-label', 'Choose a book, 1 book with devotionals');
+  await expect(book.locator('option').first().locator('.badge')).toHaveText('1 available');
+  await expect(book.locator('option').nth(1)).toHaveAttribute('aria-label', 'Genesis, 1 devotional');
+  await expect(book.locator('option').nth(1).locator('.badge')).toHaveText('1');
   await expect(chapter).toBeDisabled();
   await expect(open).toBeDisabled();
 
+  await expect(book.locator('option', { hasText: 'Exodus' }).locator('.badge')).toHaveCount(0);
   await book.selectOption('exodus');
   await expect(page.getByRole('status').filter({ hasText: 'Exodus' })).toHaveText('There are no devotionals in Exodus yet.');
   await book.selectOption('genesis');
@@ -231,8 +235,8 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByRole('status').filter({ hasText: 'Genesis 2' })).toHaveText('There is no devotional for Genesis 2 yet.');
   await expect(open).toBeDisabled();
   await chapter.selectOption('1');
-  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26 ✓', 'Verse 27 ✓', 'Verse 28 ✓']);
-  await verses.selectOption({ label: 'Verse 27 ✓' });
+  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26', 'Verse 27', 'Verse 28']);
+  await verses.selectOption({ label: 'Verse 27' });
   await open.click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
 
@@ -433,13 +437,17 @@ test('the admin sidebar collapses to icons and remembers the choice', async ({ p
   await expect(sidebar).toHaveCSS('width', '264px');
 });
 
-test('the theme switch offers white, warm and dark, remembers the choice and keeps text readable', async ({ page }) => {
+test('Baby Blue is the main theme, the switch offers Warm and Dark too, and the choice is remembered', async ({ page }) => {
   await page.goto('/devotionals/genesis/genesis-chapter-1');
   const root = page.locator('html');
-  await expect(root).toHaveAttribute('data-theme', 'white');
+  await expect(root).toHaveAttribute('data-theme', 'blue');
+  await expect(page.getByRole('button', { name: 'White theme' })).toHaveCount(0);
+  // Study pages read on white in Baby Blue.
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   for (const [label, theme] of [
     ['Warm theme', 'warm'],
     ['Dark theme', 'dark'],
+    ['Baby Blue theme', 'blue'],
   ] as const) {
     await page.getByRole('button', { name: label }).click();
     await expect(root).toHaveAttribute('data-theme', theme);
@@ -447,9 +455,43 @@ test('the theme switch offers white, warm and dark, remembers the choice and kee
     const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
     expect(results.violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
   }
+  await page.getByRole('button', { name: 'Warm theme' }).click();
   await page.reload();
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'White theme' }).click();
+  await expect(root).toHaveAttribute('data-theme', 'warm');
+  // The chosen theme follows the visitor to other pages.
+  await page.goto('/');
+  await expect(root).toHaveAttribute('data-theme', 'warm');
+  // A visitor who had chosen the old White theme now gets Baby Blue.
+  await page.evaluate(() => localStorage.setItem('lg-theme', 'white'));
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'blue');
+  await page.getByRole('button', { name: 'Baby Blue theme' }).click();
+});
+
+test('the Baby Blue theme passes accessibility checks on every main page and in the admin area', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lg-theme', 'blue'));
+  const check = async (label: string) => {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue');
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(results.violations.map((v) => `${label}: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  };
+  for (const path of ['/', '/lets-gather', '/devotionals', '/devotionals/genesis/genesis-chapter-1', '/search?q=Genesis', '/about', '/contact', '/no-such-page']) {
+    await page.goto(path);
+    await check(path);
+  }
+  // A Let’s Gather study, whichever is published at this point.
+  await page.goto('/lets-gather');
+  const study = page.getByRole('main').locator('.mini-cards a').first();
+  if (await study.count()) {
+    await study.click();
+    await check(page.url());
+  }
+  await signIn(page);
+  await check('/admin');
+  await page.goto('/admin/messages');
+  await check('/admin/messages');
+  await page.goto('/admin/settings');
+  await check('/admin/settings');
 });
 
 test('on desktop everything is in the header, and on phones everything is in the menu', async ({ page }) => {
