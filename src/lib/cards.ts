@@ -1,6 +1,6 @@
 import { getBook } from './bible.ts';
-import { formatReference } from './scripture.ts';
-import { chapterLabel, questionCount, studyPath, type Study } from './studies.ts';
+import { formatReference, type ScriptureRef } from './scripture.ts';
+import { answerForVerses, bookPath, chapterLabel, questionCount, SECTIONS, studyPath, type Study } from './studies.ts';
 
 /** A small card: a heading with an initial, an optional subtitle and a few short lines of detail. */
 export interface MiniCard {
@@ -12,7 +12,8 @@ export interface MiniCard {
 
 const questions = (study: Study) => {
   const count = questionCount(study);
-  return `${count} ${count === 1 ? 'question' : 'questions'}`;
+  // A non-breaking space keeps the number with its word when a line wraps.
+  return `${count}\u00a0${count === 1 ? 'question' : 'questions'}`;
 };
 
 /** One card per Let’s Gather study. A topic with several studies shows each study title under the topic. */
@@ -30,7 +31,7 @@ export function topicCards(topics: { topic: string; studies: Study[] }[]): MiniC
 /** One card per Bible book with devotionals. */
 export function bookCards(books: { book: string; studies: Study[] }[]): MiniCard[] {
   return books.map(({ book, studies }) => ({
-    href: `/devotionals/${book}`,
+    href: bookPath(book),
     heading: getBook(book)?.name ?? book,
     meta: [studies.map(chapterLabel).join(', '), `${studies.length} ${studies.length === 1 ? 'devotional' : 'devotionals'}`],
   }));
@@ -44,4 +45,23 @@ export function relatedCards(study: Study, all: { gatherings: Study[]; devotions
     return others.slice(0, limit).map((s) => ({ href: studyPath(s), heading: s.title, meta: [s.references[0] ? formatReference(s.references[0]) : '', questions(s)].filter(Boolean) }));
   }
   return topicCards(all.gatherings.filter((s) => s.id !== study.id).map((s) => ({ topic: s.topic, studies: [s] }))).slice(0, limit);
+}
+
+/** Search results from either section, labelled with where they come from. */
+/** Search results. For a verse search, each result links straight to the answer covering those verses. */
+export function resultCards(studies: Study[], query?: ScriptureRef): MiniCard[] {
+  return studies.map((study) => {
+    const answer = query ? answerForVerses(study, query) : null;
+    return {
+      href: answer ? `${studyPath(study)}#${answer.id}` : studyPath(study),
+      heading: study.title,
+      subtitle:
+        study.section === 'devotion'
+          ? `${SECTIONS.devotion.name}, ${chapterLabel(study)}`
+          : study.topic && study.topic !== study.title
+            ? `${SECTIONS.gathering.name}, ${study.topic}`
+            : SECTIONS.gathering.name,
+      meta: answer ? [`Covers ${answer.verses.charAt(0).toLowerCase()}${answer.verses.slice(1)}`] : [study.references[0] ? formatReference(study.references[0]) : '', questions(study)].filter(Boolean),
+    };
+  });
 }

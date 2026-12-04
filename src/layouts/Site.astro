@@ -1,11 +1,9 @@
 ---
 import { Font } from 'astro:assets';
-import Sidebar from '../components/Sidebar.astro';
-import type { NavGroup } from '../components/icons.ts';
+import SiteHeader from '../components/SiteHeader.astro';
 import Footer from '../components/Footer.astro';
-import Icon from '../components/Icon.astro';
+import SearchSuggestions from '../components/SearchSuggestions.astro';
 import PageState from '../components/PageState.astro';
-import ThemeSwitch from '../components/ThemeSwitch.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -18,24 +16,6 @@ const SITE_NAME = 'Let’s Gather Bible Study';
 const { title, description = 'In-depth Bible commentaries by topic, and devotionals that work through the Bible chapter by chapter.', noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const path = Astro.url.pathname;
-const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice(0, 120) : '';
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
-
-const groups: NavGroup[] = [
-  {
-    label: 'Read',
-    links: [
-      { href: '/', label: 'Home', icon: 'home', current: isCurrent('/') },
-      { href: '/lets-gather', label: 'Let’s Gather', icon: 'topics', current: isCurrent('/lets-gather') },
-      { href: '/devotionals', label: 'Devotionals', icon: 'book', current: isCurrent('/devotionals') },
-    ],
-  },
-];
-const topLinks = [
-  { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact' },
-];
 ---
 
 <!doctype html>
@@ -52,200 +32,16 @@ const topLinks = [
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <Font cssVariable="--font-display" preload={[{ style: 'normal' }]} />
+    <Font cssVariable="--font-display" preload />
     <PageState />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="shell">
-      <Sidebar home="/" label="Main" tag="Bible Study" groups={groups}>
-        <div class="prayer">
-          <p class="prayer-title"><Icon name="heart" size={18} /> Need prayer?</p>
-          <p class="prayer-text">Share a request in confidence.</p>
-          <a href="/contact?type=prayer">Send a prayer request</a>
-        </div>
-      </Sidebar>
-
-      <div class="content">
-        <header class="topbar">
-          <div class="center">
-          <nav class="top-links" aria-label="Site">
-            {
-              topLinks.map((link) => (
-                <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
-                  {link.label}
-                </a>
-              ))
-            }
-          </nav>
-          <form class="search" action="/search" method="get" role="search">
-            <label for="search-q" class="visually-hidden">Scripture reference or word</label>
-            <input id="search-q" type="search" name="q" value={query} placeholder="Search a passage or word" maxlength="120" autocomplete="off" />
-            <button class="search-submit" type="submit" aria-label="Search" title="Search">
-              <Icon name="search" size={18} />
-            </button>
-          </form>
-          </div>
-          <div class="theme"><ThemeSwitch /></div>
-        </header>
-        <main id="main">
-          <slot />
-        </main>
-        <Footer />
-      </div>
-    </div>
-
-    <script>
-      // "/" jumps to the search field, as in most reading apps.
-      document.addEventListener('keydown', (event) => {
-        const target = event.target as HTMLElement;
-        if (event.key !== '/' || target.closest('input, textarea, select, [contenteditable]')) return;
-        event.preventDefault();
-        document.getElementById('search-q')?.focus();
-      });
-    </script>
+    <SiteHeader />
+    <main id="main" class="site-main">
+      <slot />
+    </main>
+    <Footer />
+    <SearchSuggestions />
   </body>
 </html>
-
-<style>
-  .prayer {
-    padding: 1rem 0.7rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .prayer-title {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-weight: 600;
-    font-size: 0.9375rem;
-  }
-
-  .prayer-text {
-    font-size: 0.8125rem;
-    color: var(--ink-soft);
-    margin-top: 0.1rem;
-  }
-
-  .prayer a {
-    display: inline-block;
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ink);
-    text-underline-offset: 0.25em;
-  }
-
-  /* About, Contact and search sit in the exact centre; the theme switch keeps to the right. */
-  .topbar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.35rem 0 0.75rem;
-  }
-
-  .center {
-    grid-column: 2;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .theme {
-    justify-self: end;
-  }
-
-  .top-links {
-    display: flex;
-    gap: 0.25rem;
-  }
-
-  .top-links a {
-    padding: 0.55rem 0.95rem;
-    border-radius: var(--pill);
-    color: var(--ink-soft);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    text-decoration: none;
-  }
-
-  .top-links a:hover {
-    background: var(--panel);
-    color: var(--ink);
-  }
-
-  .top-links a[aria-current='page'] {
-    background: var(--panel);
-    color: var(--ink);
-    box-shadow: var(--shadow-card);
-  }
-
-  .search {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    width: min(100%, 22rem);
-    padding: 0.2rem 0.2rem 0.2rem 1rem;
-    border-radius: var(--pill);
-    background: var(--panel);
-    border: 1px solid var(--line-strong);
-    box-shadow: var(--shadow-card);
-  }
-
-  .search:focus-within {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  .search-submit {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: pointer;
-  }
-
-  .search-submit:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  .search input {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0.45rem 0.25rem;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .search input:focus {
-    background: transparent;
-  }
-
-  @media (max-width: 64rem) {
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-    }
-  }
-
-  @media (max-width: 48rem) {
-    .center {
-      display: contents;
-    }
-
-    .search {
-      width: 100%;
-      order: 2;
-    }
-  }
-</style>

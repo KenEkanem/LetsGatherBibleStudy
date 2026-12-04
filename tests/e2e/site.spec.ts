@@ -64,6 +64,7 @@ test('the owner writes, previews and publishes a Let’s Gather study', async ({
 
   await expect(page.getByLabel('Topic')).toBeVisible();
   await page.getByLabel('Topic').fill('Authority');
+  await page.getByLabel('Add categories').fill('Faith, prayer , Faith');
   await page.getByLabel('Title', { exact: true }).fill('The Name of Jesus Held High');
   await page.getByLabel('Date of the study').fill('2026-02-11');
   await page.getByLabel('Summary').fill('What the name of Jesus represents.');
@@ -90,6 +91,11 @@ test('the owner writes, previews and publishes a Let’s Gather study', async ({
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Your changes have been saved.')).toBeVisible();
   expect((await page.request.get('/lets-gather/the-name-of-jesus-held-high')).status()).toBe(404);
+  // Saved categories come back as tick boxes, without the repeat.
+  await expect(page.getByRole('checkbox', { name: 'Faith' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'prayer' })).toBeChecked();
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+  expect((await page.request.get('/categories/faith')).status()).toBe(404);
 
   await page.getByRole('button', { name: 'Save and preview' }).click();
   await expect(page.getByText('This draft is not visible to visitors.')).toBeVisible();
@@ -109,10 +115,21 @@ test('the owner writes, previews and publishes a Let’s Gather study', async ({
 
 test('visitors read the study: questions first, each linking to its answer, then the download', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Let’s Gather', exact: true }).first().click();
+  await expect(page.getByRole('region', { name: 'The Name of Jesus Held High' })).toContainText('Latest study');
+  await expect(page.getByRole('navigation', { name: 'Categories' }).getByRole('link')).toHaveText(['Faith 1', 'prayer 1']);
+  // The home page previews the topics and links to the full Let’s Gather page, as the header does.
+  await expect(page.locator('#lets-gather').getByRole('link', { name: 'See all Let’s Gather commentaries' })).toHaveAttribute('href', '/lets-gather');
+  await expect(page.locator('#devotionals').getByRole('link', { name: 'See all 66 books of the Bible' })).toHaveAttribute('href', '/devotionals');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' }).click();
   await expect(page).toHaveURL('/lets-gather');
-  // Each topic is a row showing the topic, then the study title when it differs.
-  await page.getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Let’s Gather' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('main').getByRole('link', { name: /^Authority The Name of Jesus Held High/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Let’s Gather' })).toBeVisible();
+  await expect(page.locator('.read-time')).toHaveText(/^\d+ min read$/);
+  await page.locator('.study-head').getByRole('link', { name: 'Faith' }).click();
+  await expect(page).toHaveURL('/categories/faith');
+  await expect(page.getByRole('heading', { name: 'Faith', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /^The Name of Jesus Held High/ }).click();
 
   await expect(page.getByText('11 February 2026')).toBeVisible();
   const questions = page.locator('.questions li');
@@ -149,6 +166,18 @@ test('topics can be searched and shown as a grid or a list', async ({ page }) =>
   await search.fill('');
   await expect(page.locator('.mini-cards li:visible')).toHaveCount(total);
 
+  // Paging under the list: a count, a choice of page size, and Previous and Next.
+  const pages = page.getByRole('navigation', { name: 'Pages of topics' });
+  await expect(pages).toContainText(`Showing 1–${Math.min(total, 10)} of ${total}`);
+  await expect(pages.getByRole('button', { name: '10 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(pages.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  if (total <= 10) await expect(pages.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await pages.getByRole('button', { name: '50 per page' }).click();
+  await expect(pages.getByRole('button', { name: '50 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Pages of topics' }).getByRole('button', { name: '50 per page' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('navigation', { name: 'Pages of topics' }).getByRole('button', { name: '10 per page' }).click();
+
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-view', 'grid');
   await page.getByRole('button', { name: 'List view' }).click();
@@ -181,28 +210,94 @@ test('Devotionals are filed by book and chapter and led by their key verses', as
   await expect(page.getByText('The study is now published')).toBeVisible();
 
   await page.goto('/devotionals');
-  await page.getByRole('link', { name: 'Genesis', exact: true }).click();
-  await expect(page).toHaveURL('/devotionals/genesis');
-  await page.getByRole('link', { name: 'Genesis Chapter 1' }).click();
+  // Book, chapter and verses dropdowns, each filled once the one before is chosen.
+  const book = page.getByLabel('Book', { exact: true });
+  const chapter = page.getByLabel('Chapter', { exact: true });
+  const verses = page.getByLabel('Verses', { exact: true });
+  const open = page.getByRole('button', { name: 'Open devotional' });
+  await expect(book.locator('option')).toHaveCount(67);
+  await expect(book.locator('option').nth(1)).toHaveText('Genesis (1)');
+  await expect(book.locator('option').last()).toHaveText('Revelation');
+  await expect(chapter).toBeDisabled();
+  await expect(open).toBeDisabled();
+
+  await book.selectOption('exodus');
+  await expect(page.getByRole('status').filter({ hasText: 'Exodus' })).toHaveText('There are no devotionals in Exodus yet.');
+  await book.selectOption('genesis');
+  await expect(chapter.locator('option')).toHaveCount(51);
+  await expect(chapter.locator('option').nth(1)).toHaveText('Chapter 1 ✓');
+  await expect(chapter.locator('option').nth(1)).toHaveAttribute('aria-label', 'Chapter 1, available');
+  await chapter.selectOption('2');
+  await expect(page.getByRole('status').filter({ hasText: 'Genesis 2' })).toHaveText('There is no devotional for Genesis 2 yet.');
+  await expect(open).toBeDisabled();
+  await chapter.selectOption('1');
+  await expect(verses.locator('option')).toHaveText(['The whole chapter', 'Verse 26 ✓', 'Verse 27 ✓', 'Verse 28 ✓']);
+  await verses.selectOption({ label: 'Verse 27 ✓' });
+  await open.click();
+  await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
+
+  // A link with a book, such as the breadcrumb, opens the dropdowns with that book chosen.
+  await page.goto('/devotionals?book=genesis');
+  await expect(book).toHaveValue('genesis');
+  await expect(chapter).toBeEnabled();
+  await chapter.selectOption('1');
+  await open.click();
   await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1');
+  // The book in the breadcrumb leads back to the dropdowns, and old book addresses still work.
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Genesis' })).toHaveAttribute('href', '/devotionals?book=genesis');
+  const oldBookPage = await page.request.get('/devotionals/genesis', { maxRedirects: 0 });
+  expect(oldBookPage.status()).toBe(301);
+  expect(oldBookPage.headers()['location']).toBe('/devotionals?book=genesis');
   await expect(page.locator('.questions h2')).toHaveText('Key verses');
-  await page.getByRole('link', { name: /Verses 26–28/ }).click();
+  await page.locator('.outline').getByRole('link', { name: /Verses 26–28/ }).click();
   await expect(page.locator('.answer-verses')).toHaveText('Verses 26–28');
+  // The verse label links to its own section, so it can be shared.
+  await expect(page.locator('.answer-verses a')).toHaveAttribute('href', '#p1-q1');
+  await expect(page.getByRole('navigation', { name: 'Devotionals in Bible order' })).toHaveCount(0);
   const moved = await page.request.get('/devotionals/exodus/genesis-chapter-1', { maxRedirects: 0 });
   expect(moved.status()).toBe(301);
   expect(moved.headers()['location']).toBe('/devotionals/genesis/genesis-chapter-1');
   expect((await page.request.get('/lets-gather/genesis-chapter-1', { maxRedirects: 0 })).status()).toBe(301);
+
+  // A second chapter links back and forth with the first.
+  await createBlankStudy(page, 'Devotionals');
+  await page.getByLabel('Title', { exact: true }).fill('Genesis Chapter 2');
+  await page.getByLabel('Scripture references').fill('Genesis 2');
+  await page.getByLabel('Question', { exact: true }).fill('Why did God rest?');
+  await page.getByLabel('Answer', { exact: true }).fill('To bless the seventh day.');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('The study is now published')).toBeVisible();
+  await page.goto('/devotionals/genesis/genesis-chapter-1');
+  const pager = page.getByRole('navigation', { name: 'Devotionals in Bible order' });
+  await expect(pager.getByRole('link')).toHaveText(['Next Genesis Chapter 2']);
+  await pager.getByRole('link').click();
+  await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-2');
+  await expect(pager.getByRole('link')).toHaveText(['Previous Genesis Chapter 1']);
+
+  // On phones the key verses are open when the page loads, unlike leading questions.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/devotionals/genesis/genesis-chapter-1');
+  await expect(page.locator('details.questions')).toHaveAttribute('open', '');
+  await page.goto('/lets-gather/the-name-of-jesus-held-high');
+  await expect(page.locator('details.questions')).not.toHaveAttribute('open');
 });
 
 test('Scripture search finds matching studies and explains invalid references', async ({ page }) => {
   await page.goto('/');
+  // A passage covered by one study opens that study straight away.
   await page.getByLabel('Scripture reference or word').fill('Acts 19:15');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await expect(page.getByText('Studies covering Acts 19:15: 1 result')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'The Name of Jesus Held High' })).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL('/lets-gather/the-name-of-jesus-held-high');
 
-  await page.goto('/search?q=Gen%201:26-28');
-  await expect(page.getByRole('link', { name: 'Genesis Chapter 1' })).toBeVisible();
+  // A verse opens the devotional at the answer that explains it.
+  await page.goto('/search?q=Gen%201:27');
+  await expect(page).toHaveURL('/devotionals/genesis/genesis-chapter-1#p1-q1');
+  await expect(page.locator('#p1-q1')).toBeInViewport();
+
+  // Several studies are listed, each pointing at the section that covers the passage.
+  await page.goto('/search?q=Genesis');
+  await expect(page.getByText('Studies covering Genesis: 2 results')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Genesis Chapter 1/ })).toHaveAttribute('href', '/devotionals/genesis/genesis-chapter-1');
 
   await page.goto('/search?q=Acts%2020');
   await expect(page.getByText('No published study covers this passage yet.')).toBeVisible();
@@ -289,38 +384,53 @@ test('the owner edits, unpublishes and deletes a study', async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
-test('mobile navigation opens and closes', async ({ page }) => {
+test('the hamburger menu opens, closes and leads to each section', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
-  await menu.click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const menuButton = page.getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(menu).toBeHidden();
+
+  await menuButton.click();
+  await expect(menu).toBeVisible();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  const openMenu = await new AxeBuilder({ page }).include('#site-menu').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(openMenu.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(menuButton).toBeFocused();
+
+  await menuButton.click();
   await page.getByRole('button', { name: 'Close menu' }).click();
-  await expect(nav.getByRole('link', { name: 'Devotionals' })).toBeHidden();
-  await menu.click();
-  await nav.getByRole('link', { name: 'Devotionals' }).click();
+  await expect(menu).toBeHidden();
+
+  await menuButton.click();
+  await menu.getByRole('link', { name: 'Devotionals' }).click();
   await expect(page).toHaveURL('/devotionals');
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
-  await expect(page).toHaveURL('/about');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Let’s Gather Devotionals');
+
+  await menuButton.click();
+  await menu.getByLabel('Search the studies').fill('scrolls');
+  await menu.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=scrolls/);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
 
-test('the sidebar collapses to icons and remembers the choice', async ({ page }) => {
+test('the admin sidebar collapses to icons and remembers the choice', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await signIn(page);
   const sidebar = page.locator('#sidebar');
-  await expect(sidebar).toHaveCSS('width', '216px');
+  await expect(sidebar).toHaveCSS('width', '264px');
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expect(sidebar).toHaveCSS('width', '68px');
-  // Labels are hidden visually but still name the links.
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devotionals' })).toBeVisible();
+  await expect(sidebar).toHaveCSS('width', '72px');
+  await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Messages' })).toBeVisible();
   await page.reload();
-  await expect(sidebar).toHaveCSS('width', '68px');
+  await expect(sidebar).toHaveCSS('width', '72px');
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
-  await expect(sidebar).toHaveCSS('width', '216px');
+  await expect(sidebar).toHaveCSS('width', '264px');
 });
 
 test('the theme switch offers white, warm and dark, remembers the choice and keeps text readable', async ({ page }) => {
@@ -340,6 +450,27 @@ test('the theme switch offers white, warm and dark, remembers the choice and kee
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'White theme' }).click();
+});
+
+test('on desktop everything is in the header, and on phones everything is in the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const header = page.locator('.site-header');
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
+  for (const name of ['Let’s Gather', 'Devotionals', 'About', 'Contact']) {
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })).toBeVisible();
+  }
+  await expect(header.getByRole('button', { name: 'Dark theme' })).toBeVisible();
+  await header.getByLabel('Search the studies').fill('scrolls');
+  await header.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/\/search\?q=scrolls/);
+  await expect(header.getByLabel('Search the studies')).toHaveValue('scrolls');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(header.getByLabel('Search the studies')).toBeHidden();
+  await expect(header.getByRole('button', { name: 'Dark theme' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
 });
 
 test('unknown pages return a helpful 404', async ({ page }) => {

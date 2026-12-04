@@ -2,7 +2,7 @@
 import TextField from './TextField.astro';
 import PartFields from './PartFields.astro';
 import QuestionFields from './QuestionFields.astro';
-import { emptyPart, SECTIONS, type Section, type Status, type StudyInput } from '../../lib/studies.ts';
+import { emptyPart, knownCategories, SECTIONS, type Section, type Status, type StudyInput } from '../../lib/studies.ts';
 
 interface Props {
   values: StudyInput;
@@ -16,6 +16,11 @@ const referenceError = Object.entries(errors)
   .map(([, message]) => message)
   .join(' ');
 const errorCount = Object.keys(errors).length;
+const chosen = new Set(values.categories.map((c) => c.toLocaleLowerCase('en-GB')));
+// Existing categories are offered as tick boxes, so the same category is not typed two different ways.
+const categoryChoices = [...knownCategories(), ...values.categories].filter(
+  (name, i, list) => list.findIndex((other) => other.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB')) === i,
+);
 // Always offer one part to fill in. Empty parts are dropped when saving.
 const parts = values.parts.length ? values.parts : [emptyPart()];
 const field = (name: string) => ({
@@ -61,6 +66,25 @@ const field = (name: string) => ({
     <input type="text" id="topic" name="topic" value={values.topic} maxlength="80" {...field('topic')} />
     {errors.topic && <p class="field-error" id="topic-error">{errors.topic}</p>}
   </div>
+
+  <fieldset class="field" aria-describedby="categories-hint">
+    <legend>Categories</legend>
+    <p class="hint" id="categories-hint">Broad themes shared by many studies, for example Faith, Prayer or Salvation. Visitors can browse each category. Optional.</p>
+    {
+      categoryChoices.length > 0 && (
+        <div class="choices">
+          {categoryChoices.map((name) => (
+            <label>
+              <input type="checkbox" name="categories" value={name} checked={chosen.has(name.toLocaleLowerCase('en-GB'))} /> {name}
+            </label>
+          ))}
+        </div>
+      )
+    }
+    <label for="newCategories" class="new-label">{categoryChoices.length > 0 ? 'Add new categories' : 'Add categories'}</label>
+    <input type="text" id="newCategories" name="newCategories" maxlength="200" placeholder="Separate categories with commas" aria-invalid={errors.categories ? 'true' : undefined} aria-describedby={errors.categories ? 'categories-error' : undefined} />
+    {errors.categories && <p class="field-error" id="categories-error">{errors.categories}</p>}
+  </fieldset>
 
   <div class="field">
     <label for="title">Title</label>
@@ -228,6 +252,11 @@ const field = (name: string) => ({
 </script>
 
 <style>
+  .new-label {
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+  }
+
   .editor {
     display: grid;
     gap: 1rem;

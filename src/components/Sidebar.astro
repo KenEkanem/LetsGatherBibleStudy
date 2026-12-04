@@ -27,7 +27,7 @@ const { home, label, tag, groups } = Astro.props;
   <div class="top">
     <a class="brand" href={home} title="Let’s Gather">
       <span class="mark"><Icon name="mark" size={32} /></span>
-      <span class="label">Let’s Gather{tag && <small> {tag}</small>}</span>
+      <span class="text">Let’s Gather{tag && <small> {tag}</small>}</span>
     </a>
     <button class="collapse-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
       <span class="when-expanded"><Icon name="collapse" /></span>
@@ -48,7 +48,7 @@ const { home, label, tag, groups } = Astro.props;
               <li>
                 <a href={link.href} aria-current={link.current ? 'page' : undefined} title={link.label}>
                   <Icon name={link.icon} />
-                  <span class="label">{link.label}</span>
+                  <span class="text">{link.label}</span>
                   {link.badge ? (
                     <span class="badge" aria-label={`${link.badge} new`}>
                       {link.badge}
@@ -106,17 +106,18 @@ const { home, label, tag, groups } = Astro.props;
 </script>
 
 <style>
-  /* Flush with the left edge of the window, like a website's side navigation rather than a floating panel. */
   .sidebar {
-    width: 13.5rem;
+    width: 16.5rem;
     position: sticky;
-    top: 0;
+    top: 0.75rem;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    padding: 1.25rem 0.75rem 1rem;
+    height: calc(100vh - 1.5rem);
+    margin: 0.75rem 0 0.75rem 0.75rem;
+    padding: 1.25rem 0.85rem 0.85rem;
     background: var(--sidebar);
-    border-right: 1px solid var(--line);
+    border: 1px solid var(--card-edge);
+    border-radius: var(--radius-xl);
     overflow: hidden;
   }
 
@@ -193,8 +194,8 @@ const { home, label, tag, groups } = Astro.props;
   }
 
   .group + .group {
-    margin-top: 1.25rem;
-    padding-top: 1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--line);
   }
 
@@ -212,12 +213,17 @@ const { home, label, tag, groups } = Astro.props;
     padding: 0;
   }
 
+  /* Items sit close together, separated by thin lines rather than boxes. */
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+
   nav a {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.55rem 0.7rem;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
     border-radius: var(--radius-md);
     color: var(--ink-soft);
     text-decoration: none;
@@ -236,9 +242,10 @@ const { home, label, tag, groups } = Astro.props;
   }
 
   nav a[aria-current='page'] {
-    background: var(--panel);
+    background: var(--hover);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--card-edge);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--gold);
   }
 
   .badge {
@@ -259,11 +266,11 @@ const { home, label, tag, groups } = Astro.props;
 
   /* Collapsed rail: icons only. Labels stay in the page for screen readers. */
   :global(html[data-sidebar='collapsed']) .sidebar {
-    width: 4.25rem;
-    padding-inline: 0.55rem;
+    width: 4.5rem;
+    padding-inline: 0.6rem;
   }
 
-  :global(html[data-sidebar='collapsed']) .sidebar :is(.label, .group-label, .bottom) {
+  :global(html[data-sidebar='collapsed']) .sidebar :is(.text, .group-label, .bottom) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -340,7 +347,7 @@ const { home, label, tag, groups } = Astro.props;
       height: 100%;
       margin: 0;
       padding: 1.25rem 0.85rem 0.85rem;
-      border-right: 0;
+      border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
       transform: translateX(-105%);
       visibility: hidden;
       transition:
@@ -349,7 +356,7 @@ const { home, label, tag, groups } = Astro.props;
     }
 
     /* The drawer always shows labels, whatever the desktop choice was. */
-    :global(html[data-sidebar='collapsed']) .sidebar :is(.label, .group-label, .bottom) {
+    :global(html[data-sidebar='collapsed']) .sidebar :is(.text, .group-label, .bottom) {
       position: static;
       width: auto;
       height: auto;

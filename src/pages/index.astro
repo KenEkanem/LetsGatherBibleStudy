@@ -1,76 +1,278 @@
 ---
 import Site from '../layouts/Site.astro';
 import MiniCards from '../components/MiniCards.astro';
+import CategoryLinks from '../components/CategoryLinks.astro';
+import Icon from '../components/Icon.astro';
 import { bookCards, topicCards } from '../lib/cards.ts';
-import { devotionsByBook, gatheringsByTopic } from '../lib/studies.ts';
-import { getSettings } from '../lib/site.ts';
+import { devotionsByBook, gatheringsByTopic, latestStudies, SECTIONS, studyPath } from '../lib/studies.ts';
+import { formatReference } from '../lib/scripture.ts';
+import { getSettings, socialLinks } from '../lib/site.ts';
+import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 const settings = getSettings();
 const topics = gatheringsByTopic();
 const books = devotionsByBook();
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const socials = socialLinks(settings.socials).filter((link) => link.valid);
+const [latest] = latestStudies(1);
 ---
 
 <Site>
-  <section class="hero" aria-labelledby="hero-title">
+  <section class="banner" aria-labelledby="banner-title">
     <img
-      class="hero-image"
+      class="banner-image"
       src="/images/cover-1536.webp"
       srcset="/images/cover-640.webp 640w, /images/cover-1024.webp 1024w, /images/cover-1536.webp 1536w"
-      sizes="(max-width: 48rem) 100vw, 85vw"
+      sizes="100vw"
       width="1536"
       height="1024"
       alt="An open Bible above the Earth at night, with the Milky Way behind it."
       fetchpriority="high"
     />
-    <div class="hero-text">
-      <p class="kicker">Let’s Gather Bible Study</p>
-      <h1 id="hero-title">Gather around <em>the Word</em></h1>
+    <div class="wrap banner-text">
+      <h1 id="banner-title">God’s word <span class="light">lights</span> up my path</h1>
       <p class="intro">
         {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
       </p>
-      <div class="actions">
-        <a class="button button--light" href="/lets-gather">Browse topics</a>
-        <a class="button button--glass" href="/devotionals">Open the devotionals</a>
+      <form class="banner-search" action="/search" method="get" role="search">
+        <label for="search-q" class="visually-hidden">Scripture reference or word</label>
+        <input id="search-q" type="search" list="search-suggestions" name="q" placeholder="Search a passage, such as Genesis 1, or a word" maxlength="120" autocomplete="off" />
+        <button class="button" type="submit">Search</button>
+      </form>
+    </div>
+  </section>
+
+  {
+    latest && (
+      <section class="latest" aria-labelledby="latest-title">
+        <div class="wrap latest-inner">
+          <p class="label">Latest study</p>
+          <div class="latest-text">
+            <h2 id="latest-title">{latest.title}</h2>
+            <p class="latest-meta">
+              {[
+                SECTIONS[latest.section].name,
+                latest.references[0] && formatReference(latest.references[0]),
+                formatDate(latest.sessionDate ?? latest.publishedAt),
+                `${readingMinutes(latest)} min read`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+          <a class="button" href={studyPath(latest)}>
+            Read the study<span class="visually-hidden">: {latest.title}</span>
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section section--photo" id="lets-gather" aria-labelledby="lets-gather-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="label">Bible commentaries by topic</p>
+        <h2 id="lets-gather-title">Let’s Gather</h2>
+        <p>In-depth commentaries, one topic at a time. Each study opens with its leading questions, and every question leads to a full answer.</p>
       </div>
-      <p class="counts">
-        <span><strong>{topics.length}</strong> {topics.length === 1 ? 'topic' : 'topics'}</span>
-        <span><strong>{books.length}</strong> {books.length === 1 ? 'book' : 'books'} of devotionals</span>
+      <CategoryLinks />
+      {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
+      <p class="more">
+        <a class="button button--quiet" href="/lets-gather">See all Let’s Gather commentaries</a>
       </p>
     </div>
   </section>
 
-  <div class="wrap home">
-    <div class="section-title">
-      <h2>Let’s Gather topics</h2>
-      <a href="/lets-gather">See all {plural(topics.length, 'topic', 'topics')}</a>
+  <section class="section section--tint" id="devotionals" aria-labelledby="devotionals-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="label">Book by book</p>
+        <h2 id="devotionals-title">Devotionals</h2>
+        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter. These are the books with devotionals so far.</p>
+      </div>
+      {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">The first devotionals are being prepared.</p>}
+      <p class="more">
+        <a class="button button--quiet" href="/devotionals">See all 66 books of the Bible</a>
+      </p>
     </div>
-    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
+  </section>
 
-    <div class="section-title">
-      <h2>Devotionals</h2>
-      <a href="/devotionals">See all books</a>
+  <section class="section" id="about" aria-labelledby="about-title">
+    <div class="wrap split">
+      <div class="section-head">
+        <p class="label">About</p>
+        <h2 id="about-title">About Let’s Gather</h2>
+      </div>
+      {
+        settings.about ? (
+          <div class="prose" set:html={renderMarkdown(settings.about)} />
+        ) : (
+          <div class="prose">
+            <p>
+              Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book. Every study opens
+              with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.
+            </p>
+          </div>
+        )
+      }
     </div>
-    {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">The first devotionals are being prepared.</p>}
-  </div>
+  </section>
+
+  <section class="section section--sunrise" id="contact" aria-labelledby="contact-title">
+    <svg class="dunes" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="dune-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="dune-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.75" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0.1" />
+        </linearGradient>
+      </defs>
+      <path d="M0 150 C 260 90 420 120 640 140 S 1060 60 1440 40 L 1440 260 L 0 260 Z" fill="url(#dune-far)" />
+      <path d="M0 210 C 300 150 560 150 820 175 S 1240 150 1440 120 L 1440 260 L 0 260 Z" fill="url(#dune-near)" />
+    </svg>
+    <div class="wrap split">
+      <div class="section-head">
+        <p class="label">Reach out</p>
+        <h2 id="contact-title">Write to us</h2>
+        <p>Send a message about the studies, or share a prayer request. Everything you send is private.</p>
+      </div>
+      <ul class="contact-tiles">
+        <li>
+          <Icon name="chat" />
+          <h3>Send a message</h3>
+          <p>Questions or thoughts about a study.</p>
+          <a href="/contact">Open the message form</a>
+        </li>
+        <li>
+          <Icon name="heart" />
+          <h3>Prayer requests</h3>
+          <p>Share what you would like prayer for.</p>
+          <a href="/contact?type=prayer">Send a prayer request</a>
+        </li>
+        {
+          settings.gatherEmail && (
+            <li>
+              <Icon name="mail" />
+              <h3>Email</h3>
+              <p>Write to Let’s Gather directly.</p>
+              <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
+            </li>
+          )
+        }
+        {
+          socials.length > 0 && (
+            <li>
+              <Icon name="people" />
+              <h3>Follow</h3>
+              <p>New studies and updates.</p>
+              <span class="social-links">
+                {socials.map((link) => (
+                  <a href={link.url} rel="me noopener noreferrer" target="_blank">
+                    {link.label}
+                  </a>
+                ))}
+              </span>
+            </li>
+          )
+        }
+      </ul>
+    </div>
+  </section>
 </Site>
 
 <style>
-  /* The cover image is a huge banner: edge to edge across the content area, nearly a full screen tall,
-     with square corners. */
-  .hero {
+  /* A full-width banner: the cover image with the heading and search over it. */
+  .banner {
     position: relative;
     display: flex;
     align-items: flex-end;
-    min-height: max(34rem, calc(100svh - 4.5rem));
-    margin-inline: calc(-1 * var(--content-pad));
-    overflow: hidden;
+    min-height: min(88vh, 52rem);
     background: var(--backdrop);
     color: #fff;
     isolation: isolate;
+    overflow: hidden;
   }
 
-  .hero-image {
+  /* The newest study, straight under the banner, as in "today we are looking at Jeremiah 33". */
+  .latest {
+    border-bottom: 1px solid var(--line);
+    background: var(--sidebar);
+  }
+
+  .latest-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding-block: 1.5rem;
+  }
+
+  .latest-text {
+    flex: 1;
+    min-width: min(100%, 16rem);
+  }
+
+  .latest h2 {
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+    line-height: 1.25;
+  }
+
+  .latest-meta {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  /* Let’s Gather sits over a very faint, softly blurred photo of an open Bible. The tiles and controls
+     become frosted glass, so the photo shows through them without getting in the way of reading. */
+  .section--photo {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .section--photo::before {
+    content: '';
+    position: absolute;
+    inset: -2rem;
+    z-index: -1;
+    background: url('/images/lets-gather-bg.webp') center / cover no-repeat;
+    filter: blur(5px) saturate(0.85);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  :global(:root[data-theme='dark']) .section--photo::before {
+    opacity: 0.12;
+  }
+
+  /* The frosted search box would otherwise cover its magnifying glass. */
+  .section--photo :global(.filter svg) {
+    z-index: 1;
+  }
+
+  .section--photo :global(:is(.mini-cards a, .tools input, .views button, .categories a, .button--quiet)) {
+    background-color: color-mix(in srgb, var(--panel) 72%, transparent);
+    backdrop-filter: blur(10px) saturate(1.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  }
+
+  .section--photo :global(.mini-cards a:hover) {
+    background-color: color-mix(in srgb, var(--panel) 88%, transparent);
+  }
+
+  .section--photo :global(.views button[aria-pressed='true']) {
+    background-color: var(--accent);
+  }
+
+  /* Each preview section ends with a link to its full page. */
+  .more {
+    margin-top: 1.75rem;
+  }
+
+  .banner-image {
     position: absolute;
     inset: 0;
     z-index: -2;
@@ -80,107 +282,230 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     object-position: center 35%;
   }
 
-  /* Darkens the lower left of the picture so the text always reads clearly. */
-  .hero::before {
+  .banner::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     background:
-      linear-gradient(to top, rgb(8 11 20 / 0.92) 0%, rgb(8 11 20 / 0.6) 40%, rgb(8 11 20 / 0) 75%),
-      linear-gradient(to right, rgb(8 11 20 / 0.55), rgb(8 11 20 / 0) 70%);
+      linear-gradient(to top, rgb(8 11 20 / 0.94) 0%, rgb(8 11 20 / 0.6) 42%, rgb(8 11 20 / 0.05) 78%),
+      linear-gradient(to right, rgb(8 11 20 / 0.6), rgb(8 11 20 / 0) 70%);
   }
 
-  .hero-text {
+  .banner-text {
     width: 100%;
-    max-width: 76rem;
+    max-width: 72rem;
     margin-inline: auto;
-    padding: clamp(1.5rem, 5vw, 4rem) var(--content-pad);
+    padding-block: clamp(3rem, 8vw, 5.5rem);
   }
 
-  .hero-text > * {
-    max-width: 42rem;
+  .banner h1 {
+    max-width: 14ch;
+    isolation: isolate;
+    font-size: clamp(3rem, 9vw, 6.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.015em;
   }
 
-  .kicker {
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--gold);
+  /* "lights" carries a warm glow, as if lit from within, with a soft halo of light behind it.
+     The banner sits on the photo in every theme, so its colours are fixed. */
+  .light {
+    position: relative;
+    display: inline-block;
+    color: #ffe3a0;
+    text-shadow:
+      0 0 0.12em rgb(255 214 120 / 0.9),
+      0 0 0.45em rgb(241 207 114 / 0.55),
+      0 0 1.1em rgb(241 180 70 / 0.35);
   }
 
-  .hero h1 {
-    margin-top: 0.75rem;
-    font-size: clamp(3.2rem, 9vw, 7rem);
-    line-height: 0.95;
+  .light::before {
+    content: '';
+    position: absolute;
+    inset: -0.55em -0.7em;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(255 216 130 / 0.38), rgb(255 200 100 / 0.12) 55%, transparent);
+    filter: blur(6px);
+    pointer-events: none;
   }
 
-  .hero h1 em {
-    display: block;
-    color: var(--gold);
+  @media (prefers-reduced-motion: no-preference) {
+    .light::before {
+      animation: glow 4.5s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      50% {
+        opacity: 0.6;
+        transform: scale(0.94);
+      }
+    }
   }
 
   .intro {
-    margin-top: 1.1rem;
-    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    max-width: 36rem;
+    margin-top: 1.25rem;
+    font-size: clamp(1.05rem, 1.7vw, 1.2rem);
     color: rgb(255 255 255 / 0.88);
   }
 
-  .actions {
+  .banner-search {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 1.6rem;
+    max-width: 36rem;
+    margin-top: 2rem;
   }
 
-  /* The hero sits on the photo in every theme, so its colours are fixed. */
-  .button--light {
+  .banner-search input {
+    margin: 0;
+    padding: 0.85rem 1rem;
     background: #fff;
-    border-color: #fff;
+    border: 1px solid #fff;
     color: #1b1a18;
   }
 
-  .button--light:hover {
+  .banner-search input::placeholder {
+    color: #66625b;
+  }
+
+  .banner-search input:focus {
+    background: #fff;
+    border-color: #f1cf72;
+    outline: 2px solid #f1cf72;
+    outline-offset: 0;
+  }
+
+  .banner-search .button {
+    flex: none;
+    padding-inline: 1.5rem;
+    background: #f1cf72;
+    border-color: #f1cf72;
+    color: #1b1a18;
+  }
+
+  .banner-search .button:hover {
     background: #fbf0cf;
   }
 
-  .button--glass {
-    background: rgb(255 255 255 / 0.12);
-    border-color: rgb(255 255 255 / 0.45);
-    color: #fff;
-    backdrop-filter: blur(8px);
+  .banner :focus-visible {
+    outline-color: #f1cf72;
   }
 
-  .button--glass:hover {
-    background: rgb(255 255 255 / 0.22);
+  /* Heading on the left, content on the right, on wide screens. */
+  .split {
+    display: grid;
+    gap: 1rem 4rem;
   }
 
-  .counts {
+  @media (min-width: 60rem) {
+    .split {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      align-items: start;
+    }
+  }
+
+  .contact-tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    border-top: 1px solid var(--line-strong);
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .contact-tiles li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.5rem;
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--panel);
+  }
+
+  /* The last section before the footer: a soft sunrise of peach, pink and lavender over gentle dunes,
+     settling into the footer colour so the two run together. The tiles become frosted glass. */
+  .section--sunrise {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: clamp(6rem, 14vw, 10rem);
+    background: linear-gradient(180deg, var(--canvas) 0%, #fbe5cd 24%, #f8d2c7 48%, #ebdcef 72%, var(--sidebar) 100%);
+  }
+
+  :global(:root[data-theme='warm']) .section--sunrise {
+    background: linear-gradient(180deg, var(--canvas) 0%, #f8dcc0 24%, #f3c9bd 48%, #e3d5e6 72%, var(--sidebar) 100%);
+  }
+
+  :global(:root[data-theme='dark']) .section--sunrise {
+    background: linear-gradient(180deg, var(--canvas) 0%, #33261f 24%, #36222c 48%, #2a2536 72%, var(--sidebar) 100%);
+  }
+
+  /* The sunrise runs straight into the footer, without the footer's top line. */
+  :global(.site-main:has(.section--sunrise) + .site-footer) {
+    border-top-color: transparent;
+  }
+
+  .dunes {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    width: 100%;
+    height: clamp(7rem, 16vw, 13rem);
+    filter: blur(1px);
+  }
+
+  :global(:root[data-theme='dark']) .dunes {
+    opacity: 0.12;
+  }
+
+  .section--sunrise .contact-tiles li {
+    background-color: color-mix(in srgb, var(--panel) 70%, transparent);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  }
+
+  .contact-tiles :global(svg) {
+    color: var(--gold-deep);
+    margin-bottom: 0.5rem;
+  }
+
+  .contact-tiles h3 {
+    font-size: 1.2rem;
+  }
+
+  .contact-tiles p {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .contact-tiles a {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .social-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-top: 1.75rem;
-    font-size: 0.875rem;
-    color: rgb(255 255 255 / 0.8);
+    gap: 0 1rem;
+    margin-top: auto;
   }
 
-  .counts strong {
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: 1.6rem;
-    color: #fff;
-    margin-right: 0.3rem;
-  }
-
-  @media (max-width: 48rem) {
-    .hero {
-      min-height: max(32rem, calc(100svh - 7rem));
+  @media (max-width: 40rem) {
+    .banner {
+      min-height: 36rem;
     }
 
-    .hero-image {
-      object-position: 60% 30%;
+    .banner-search {
+      flex-direction: column;
+    }
+
+    .banner-search .button {
+      margin-top: 0.5rem;
     }
   }
-
-
 </style>

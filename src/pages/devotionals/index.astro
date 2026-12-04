@@ -1,114 +1,329 @@
 ---
 import Site from '../../layouts/Site.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BOOKS } from '../../lib/bible.ts';
-import { chapterLabel, devotionsByBook, keyVerses, studyPath } from '../../lib/studies.ts';
+import { versesInLabel } from '../../lib/scripture.ts';
+import { answerId, devotionsByBook, studyPath } from '../../lib/studies.ts';
 
-const groups = new Map(devotionsByBook().map((g) => [g.book, g.studies]));
-const testaments = [
-  { name: 'Old Testament', books: BOOKS.filter((b) => b.testament === 'old' && groups.has(b.id)) },
-  { name: 'New Testament', books: BOOKS.filter((b) => b.testament === 'new' && groups.has(b.id)) },
-].filter((t) => t.books.length);
+const groups = devotionsByBook();
+// A book chosen in a link, such as the book in a devotional's breadcrumb, starts selected.
+const selected = BOOKS.find((b) => b.id === Astro.url.searchParams.get('book'))?.id;
+const byBook = new Map(groups.map((g) => [g.book, g.studies]));
+
+// Every book and chapter, plus the individual verses named in published key verse fields.
+// Each verse points to the answer that includes it.
+const picker = BOOKS.map((book) => {
+  const studies = byBook.get(book.id) ?? [];
+  const chapters: Record<number, { href: string; sections: { label: string; href: string }[] }> = {};
+  for (const study of studies) {
+    const ref = study.references[0];
+    if (!ref) continue;
+    const href = studyPath(study);
+    const sections = new Map<number, { label: string; href: string }>();
+    if (ref.startChapter === ref.endChapter) {
+      for (const [p, part] of study.parts.entries()) {
+        for (const [i, question] of part.questions.entries()) {
+          if (!question.answer.trim()) continue;
+          const answer = `${href}#${answerId(p, i)}`;
+          for (const [first, last] of versesInLabel(question.verses)) {
+            for (let verse = first; verse <= last; verse++) {
+              if (!sections.has(verse)) sections.set(verse, { label: `Verse ${verse}`, href: answer });
+            }
+          }
+        }
+      }
+    }
+    for (let chapter = ref.startChapter; chapter <= ref.endChapter; chapter++) {
+      const entry = (chapters[chapter] ??= { href, sections: [] });
+      for (const section of sections.values()) {
+        if (!entry.sections.some((existing) => existing.label === section.label)) entry.sections.push(section);
+      }
+    }
+  }
+  return { id: book.id, name: book.name, chapters: book.chapters, count: studies.length, devotionals: chapters };
+});
 ---
 
-<Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, chapter by chapter, explaining the key verses.">
+<Site title="Devotionals" description="Let’s Gather Devotionals: Bible studies book by book, Genesis to Revelation, chapter by chapter, explaining the key verses.">
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">Book by book</p>
+      <Breadcrumbs trail={[]} current="Devotionals" />
       <h1>Let’s Gather <em>Devotionals</em></h1>
-      <p class="lede">Bible studies that work through each book chapter by chapter, explaining the key verses of every chapter.</p>
+      <p class="lede">Genesis to Revelation: studies that work through the Bible chapter by chapter, explaining the key verses of every chapter.</p>
     </header>
 
-    {testaments.length === 0 && <p class="empty">The first devotionals are being prepared. Please check back soon.</p>}
-    {
-      testaments.map((testament) => (
-        <section aria-labelledby={`t-${testament.name}`}>
-          <h2 class="testament" id={`t-${testament.name}`}>
-            {testament.name}
-          </h2>
-          <div class="card-grid">
-            {testament.books.map((book) => (
-              <article class="card book">
-                <div class="head">
-                  <h3>
-                    <a href={`/devotionals/${book.id}`}>{book.name}</a>
-                  </h3>
-                  <span class="chip">{book.chapters} chapters</span>
-                </div>
-                <ul>
-                  {groups.get(book.id)!.map((study) => (
-                    <li>
-                      <a href={studyPath(study)}>
-                        <strong>{chapterLabel(study)}</strong>
-                        {keyVerses(study).length > 0 && <span class="verses">{keyVerses(study).join(' · ')}</span>}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-      ))
-    }
+    <form class="picker" data-books={JSON.stringify(picker)} hidden>
+      <div class="field">
+        <label for="pick-book">Book</label>
+        <select id="pick-book">
+          <option value="">Choose a book</option>
+          {
+            picker.map((book) => (
+              <option value={book.id} selected={book.id === selected}>
+                {book.name}
+                {book.count > 0 ? ` (${book.count})` : ''}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="pick-chapter">Chapter</label>
+        <select id="pick-chapter" disabled>
+          <option value="">Choose a book first</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pick-verses">Verses</label>
+        <select id="pick-verses" disabled>
+          <option value="">Choose a chapter first</option>
+        </select>
+      </div>
+      <button class="button" type="submit" disabled>Open devotional</button>
+      <p class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    {groups.length === 0 && <p class="empty none-yet">The first devotionals are being prepared. Please check back soon.</p>}
   </div>
 </Site>
 
+<script>
+  type Book = {
+    id: string;
+    name: string;
+    chapters: number;
+    count: number;
+    devotionals: Record<string, { href: string; sections: { label: string; href: string }[] }>;
+  };
+
+  // Book, then chapter, then verses: each dropdown fills in once the one before it is chosen.
+  const form = document.querySelector<HTMLFormElement>('.picker');
+  if (form) {
+    const books = JSON.parse(form.dataset.books ?? '[]') as Book[];
+    const bookSelect = form.querySelector<HTMLSelectElement>('#pick-book')!;
+    const chapterSelect = form.querySelector<HTMLSelectElement>('#pick-chapter')!;
+    const versesSelect = form.querySelector<HTMLSelectElement>('#pick-verses')!;
+    const open = form.querySelector<HTMLButtonElement>('button')!;
+    const status = form.querySelector<HTMLElement>('.status')!;
+    form.hidden = false;
+
+    // Browsers that allow styled dropdowns show the chosen option, badge included, in the closed dropdown.
+    const styled = CSS.supports('appearance', 'base-select');
+    const shown = () => {
+      const button = document.createElement('button');
+      button.append(document.createElement('selectedcontent'));
+      return button;
+    };
+    const option = ([text, value, available]: [string, string, boolean?]) => {
+      const item = new Option(text, value);
+      if (available) {
+        item.setAttribute('aria-label', `${text}, available`);
+        if (!styled) item.text = `${text} ✓`;
+        else {
+          const mark = document.createElement('span');
+          mark.className = 'badge';
+          mark.textContent = '✓';
+          mark.setAttribute('aria-hidden', 'true');
+          item.append(' ', mark);
+        }
+      }
+      return item;
+    };
+    const fill = (select: HTMLSelectElement, first: string, options: [string, string, boolean?][], enabled = options.length > 0) => {
+      select.replaceChildren(...(styled ? [shown()] : []), new Option(first, ''), ...options.map(option));
+      select.disabled = !enabled;
+    };
+    if (styled) [bookSelect, chapterSelect, versesSelect].forEach((select) => select.prepend(shown()));
+    const book = () => books.find((b) => b.id === bookSelect.value);
+    const devotional = () => book()?.devotionals[chapterSelect.value];
+
+    const update = () => {
+      const chosen = book();
+      open.disabled = !devotional();
+      if (!chosen) status.textContent = '';
+      else if (!chapterSelect.value) status.textContent = chosen.count ? '' : `There are no devotionals in ${chosen.name} yet.`;
+      else status.textContent = devotional() ? '' : `There is no devotional for ${chosen.name} ${chapterSelect.value} yet.`;
+    };
+
+    bookSelect.addEventListener('change', () => {
+      const chosen = book();
+      // Chapters with a published study carry a check badge.
+      const chapters: [string, string, boolean?][] = chosen
+        ? Array.from({ length: chosen.chapters }, (_, i) => {
+            const n = String(i + 1);
+            return [`Chapter ${n}`, n, Boolean(chosen.devotionals[n])];
+          })
+        : [];
+      fill(chapterSelect, chosen ? 'Choose a chapter' : 'Choose a book first', chapters);
+      fill(versesSelect, 'Choose a chapter first', []);
+      update();
+    });
+
+    // A chapter offers the verses recorded in its key verse fields, or the whole chapter.
+    chapterSelect.addEventListener('change', () => {
+      const chosen = devotional();
+      const sections = chosen?.sections ?? [];
+      fill(versesSelect, chosen ? 'The whole chapter' : 'Choose a chapter first', sections.map((s) => [s.label, s.href, true]), Boolean(chosen));
+      update();
+    });
+
+    // Arriving with a book already chosen: show its chapters straight away.
+    if (bookSelect.value) bookSelect.dispatchEvent(new Event('change'));
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const chosen = devotional();
+      if (chosen) window.location.href = versesSelect.value || chosen.href;
+    });
+  }
+</script>
+
 <style>
-  .testament {
-    font-size: 2rem;
-    margin: 1.5rem 0 1rem 0.25rem;
-  }
-
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  h3 {
-    font-family: var(--display);
-    font-weight: 400;
-    font-size: 2.2rem;
-    line-height: 1;
-  }
-
-  h3 a {
-    text-decoration: none;
-  }
-
-  h3 a:hover {
-    text-decoration: underline;
-  }
-
-  ul {
-    list-style: none;
-    margin: 1.25rem 0 0;
-    padding: 0;
+  /* Three dropdowns side by side on wider screens, stacked on phones. */
+  .picker {
     display: grid;
-    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
   }
 
-  li a {
-    display: block;
-    padding: 0.6rem 0.8rem;
-    border-radius: var(--radius-md);
-    background: var(--panel-soft);
-    text-decoration: none;
+  .picker[hidden] {
+    display: none;
   }
 
-  li a:hover {
-    background: var(--gold-soft);
+  /* The site's form spacing between fields is replaced by the grid gap here. */
+  .picker .field + .field {
+    margin-top: 0;
   }
 
-  strong {
-    display: block;
+  .field label {
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 
-  .verses {
-    display: block;
-    font-size: 0.8125rem;
+  select {
+    width: 100%;
+    height: 2.9rem;
+    margin: 0;
+    padding: 0 2.5rem 0 0.85rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 1.2rem center / 0.4rem 0.4rem no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 0.95rem center / 0.4rem 0.4rem no-repeat,
+      var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  select:hover:not(:disabled) {
+    border-color: var(--ink-soft);
+  }
+
+  select:disabled {
+    background-color: var(--panel-soft);
     color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  .picker .button {
+    height: 2.9rem;
+    white-space: nowrap;
+  }
+
+  .picker .button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .status {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .none-yet {
+    margin-top: 2rem;
+  }
+
+  /* Where browsers allow it, the dropdown lists are styled to match the site, with real badges. */
+  @supports (appearance: base-select) {
+    select,
+    select::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      display: flex;
+      align-items: center;
+    }
+
+    select::picker-icon {
+      display: none;
+    }
+
+    select::picker(select) {
+      max-height: 22rem;
+      margin-top: 0.25rem;
+      padding: 0.25rem 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: var(--shadow-raised);
+    }
+
+    .picker :global(option) {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.9375rem;
+    }
+
+    .picker :global(option::checkmark) {
+      display: none;
+    }
+
+    .picker :global(option:is(:hover, :focus-visible)) {
+      background: var(--panel-soft);
+    }
+
+    .picker :global(option:checked) {
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+
+    .picker :global(.badge) {
+      margin-left: auto;
+      padding: 0.1rem 0.45rem;
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* In the closed dropdown the badge sits right after the chapter. */
+    .picker :global(selectedcontent .badge) {
+      margin-left: 0.5rem;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .picker {
+      grid-template-columns: 1fr;
+      padding: 1rem;
+    }
   }
 </style>

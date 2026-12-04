@@ -21,6 +21,7 @@ export const ICONS = {
   collapse: 'fluent:panel-left-contract-24-regular',
   expand: 'fluent:panel-left-expand-24-regular',
   close: 'fluent:dismiss-24-regular',
+  clock: 'fluent:clock-24-regular',
   lightbulb: 'fluent:lightbulb-24-regular',
   sun: 'fluent:weather-sunny-24-regular',
   warm: 'fluent:drink-coffee-24-regular',

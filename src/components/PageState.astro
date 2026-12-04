@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 // Runs before the page paints, so the theme and sidebar never flash or jump.
 // Theme: the visitor's saved choice, otherwise dark when the device prefers it, otherwise white.
 // Sidebar: the saved choice, otherwise an icon rail on tablets and the full sidebar on larger screens.
-// View: cards in a grid or a list, as last chosen.
+// View: topics in a grid or a list, as last chosen.
 const code = `(() => {
   const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const root = document.documentElement;

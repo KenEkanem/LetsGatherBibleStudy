@@ -28,6 +28,8 @@ export function parseStudyForm(form: FormData): StudyInput {
   return {
     section: text(form, 'section') as Section,
     topic: text(form, 'topic'),
+    // Ticked existing categories, plus any new ones typed in, separated by commas.
+    categories: [...form.getAll('categories').map(String), ...text(form, 'newCategories').split(/[,\n]/)].slice(0, 30),
     title: text(form, 'title'),
     summary: text(form, 'summary'),
     sessionDate: text(form, 'sessionDate') || null,

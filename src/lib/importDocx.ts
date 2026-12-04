@@ -293,6 +293,7 @@ export function parseStudyHtml(html: string, section: Section): ImportResult {
     study: {
       section,
       topic: '',
+      categories: [],
       title,
       summary: '',
       sessionDate,

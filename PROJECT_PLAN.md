@@ -183,7 +183,7 @@ No service will be purchased or deployed without the owner's approval.
   - Can she send a corrected version of The True Disciple?
   - Should session dates be shown publicly?
   - The cover image is used on the home page below the heading, framed by the light page. Is she happy with that?
-  - The home page headline ("Gather around the Word, one question at a time.") and short section descriptions were written for the design and need her approval.
+  - The home page headline ("God’s word lights up my path") and short section descriptions were written for the design and need her approval.
   - Does `inspo.jpeg` point to the reading layout (Scripture beside commentary), or only the visual feel? Showing Bible text on the site would need a translation licensed for web use.
 - **Contact details:** social media links are still needed. Ermelinda asked for a Let's Gather email to be created, plus a prayer request email. These need a domain first. Options:
   - Free forwarding (for example Cloudflare Email Routing): hello@ and prayer@ addresses on her domain that forward to an inbox she already has. Cost: free. Replies come from her existing address unless sending is set up separately.
