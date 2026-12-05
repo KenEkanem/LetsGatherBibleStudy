@@ -35,6 +35,7 @@ const [latest] = await latestStudies(1);
       </p>
       <form class="banner-search" action="/search" method="get" role="search">
         <label for="search-q" class="visually-hidden">Scripture reference or word</label>
+        <Icon name="search" size={20} />
         <input id="search-q" type="search" list="search-suggestions" name="q" placeholder="Search a passage, such as Genesis 1, or a word" maxlength="120" autocomplete="off" />
         <button class="button" type="submit">Search</button>
       </form>
@@ -350,18 +351,30 @@ const [latest] = await latestStudies(1);
     color: rgb(255 255 255 / 0.88);
   }
 
+  /* One field: the magnifying glass on the left, the Search button tucked inside on the right. */
   .banner-search {
+    position: relative;
     display: flex;
+    align-items: center;
     max-width: 36rem;
     margin-top: 2rem;
   }
 
+  .banner-search :global(svg) {
+    position: absolute;
+    left: 1rem;
+    z-index: 1;
+    color: #66625b;
+    pointer-events: none;
+  }
+
   .banner-search input {
     margin: 0;
-    padding: 0.85rem 1rem;
+    padding: 0.95rem 6.5rem 0.95rem 2.9rem;
     background: #fff;
     border: 1px solid #fff;
     color: #1b1a18;
+    text-overflow: ellipsis;
   }
 
   .banner-search input::placeholder {
@@ -376,8 +389,10 @@ const [latest] = await latestStudies(1);
   }
 
   .banner-search .button {
-    flex: none;
-    padding-inline: 1.5rem;
+    position: absolute;
+    right: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1.1rem;
     background: var(--brand);
     border-color: var(--brand);
     color: var(--brand-ink);
@@ -499,14 +514,6 @@ const [latest] = await latestStudies(1);
   @media (max-width: 40rem) {
     .banner {
       min-height: 36rem;
-    }
-
-    .banner-search {
-      flex-direction: column;
-    }
-
-    .banner-search .button {
-      margin-top: 0.5rem;
     }
   }
 </style>
