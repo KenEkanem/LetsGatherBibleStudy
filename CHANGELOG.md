@@ -12,7 +12,7 @@
 
 ### Added
 
-- Automatic deploys: GitHub Actions checks every push and pull request (lint, types, unit, integration, end-to-end and accessibility tests), deploys `ux-postgres` to Render only when everything passes, then waits for the new version and checks the live site with `scripts/smoke.ts`. Set up in DEPLOYMENT.md, "Automatic deploys".
+- Automatic deploys: GitHub Actions checks every push and pull request (lint, types, unit, integration, end-to-end and accessibility tests), deploys `master` to Render only when everything passes, then waits for the new version and checks the live site with `scripts/smoke.ts`. Set up in DEPLOYMENT.md, "Automatic deploys".
 - `/healthz` answers whether the site and its database work, with the deployed commit. Render uses it as its health check.
 - A scheduled visit every three days keeps the free Supabase database from pausing.
 - Shared links show a preview picture (Open Graph and X card tags, with a 1200 by 630 image).

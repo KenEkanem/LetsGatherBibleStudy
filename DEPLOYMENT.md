@@ -85,7 +85,7 @@ Run the smoke tests below against the `onrender.com` address, or `node scripts/s
 `.github/workflows/ci-deploy.yml` runs on GitHub Actions for every push and pull request:
 
 1. **Check:** lint, type check, unit and integration tests, production build, then the end-to-end and accessibility tests in Chromium. If a browser test fails, its traces are kept for 7 days under the run's **Artifacts**.
-2. **Deploy:** only for a push to `ux-postgres` (the branch Render serves), and only when every check passed. It asks Render to deploy that exact commit.
+2. **Deploy:** only for a push to `master` (the branch Render serves), and only when every check passed. It asks Render to deploy that exact commit.
 3. **Smoke test:** it waits until `/healthz` on the live site reports the new commit, then runs `scripts/smoke.ts`: the database answers, the main pages load, the share picture and security headers are there, the admin area asks for sign-in and unknown pages return 404. A failed run shows in GitHub and is emailed to the repository owner.
 
 Pull requests and other branches are checked but never deployed. The live branch is set in the workflow's `deploy` job.
@@ -93,6 +93,7 @@ Pull requests and other branches are checked but never deployed. The live branch
 **Setup, once:**
 
 1. In Render, open the service, **Settings**:
+   - **Branch**: `master`, the same branch the workflow deploys.
    - **Auto-Deploy**: set to **Off**. Otherwise Render deploys every push straight away, before the checks have run.
    - **Deploy Hook**: copy the address. Treat it like a password: anyone with it can start a deploy.
    - **Health Check Path**: once a deploy that includes `/healthz` is live (the address answers `{"status":"ok",...}`), set it to `/healthz`, so Render only switches to a new version once it can reach the database. Setting it before then makes Render treat the running site as broken.
@@ -100,7 +101,7 @@ Pull requests and other branches are checked but never deployed. The live branch
    - **New repository secret** `RENDER_DEPLOY_HOOK_URL`: the Deploy Hook address.
    - Optionally, under **Variables**, `SITE_URL`: the live address, if it is not `https://letsgatherbiblestudy.onrender.com`.
 
-To deploy again without a code change, open **Actions**, **Check and deploy**, **Run workflow** on `ux-postgres`. The database schema is upgraded automatically on start; take a backup before a release that changes it.
+To deploy again without a code change, open **Actions**, **Check and deploy**, **Run workflow** on `master`. The database schema is upgraded automatically on start; take a backup before a release that changes it.
 
 Any copy of the site can be checked by hand: `node scripts/smoke.ts https://letsgatherbiblestudy.onrender.com`.
 
