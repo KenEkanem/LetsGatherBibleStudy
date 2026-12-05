@@ -266,21 +266,42 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     padding-bottom: clamp(3.5rem, 8vw, 6rem);
   }
 
+  /* Wider side margins than other pages, so the text has room to breathe on every screen. */
+  :global(.site-main) .study {
+    padding-inline: clamp(1.25rem, 5vw, 3rem);
+  }
+
+  /* The reading column: about 65 characters a line at the default size, which the eye follows easily. */
   .body {
-    max-width: 46rem;
+    max-width: 40rem;
     margin-inline: auto;
   }
 
-  .body .prose { font-size: calc(1.0625rem * var(--reading-scale, 1)); }
-  [data-reading-alignment='justify'] .body .prose { text-align: justify; }
+  .body .prose {
+    font-size: calc(1.125rem * var(--reading-scale, 1));
+    line-height: 1.8;
+  }
+
+  .body .prose > :global(* + *) {
+    margin-top: 1.35em;
+  }
+
+  /* Justified text splits long words at the line end, so the spaces between words stay even. */
+  [data-reading-alignment='justify'] .body .prose {
+    text-align: justify;
+    hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+    text-justify: inter-word;
+  }
+
   [data-reading-alignment='left'] .body .prose { text-align: left; }
-  .reading-tools { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; max-width: 46rem; margin: 0 auto .75rem; color: var(--muted); font-size: .875rem; }
+  .reading-tools { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; max-width: 40rem; margin: 0 auto 1rem; color: var(--muted); font-size: .875rem; }
   .reading-tools button { padding: .3rem .55rem; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); cursor: pointer; }
 
   .study-body.has-outline {
     display: grid;
-    grid-template-columns: 18rem minmax(0, 46rem);
-    gap: 2rem;
+    grid-template-columns: 17rem minmax(0, 40rem);
+    gap: clamp(2.5rem, 5vw, 4.5rem);
     justify-content: center;
     align-items: start;
   }
@@ -553,12 +574,12 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
   .unanswered {
     display: flex;
     gap: 0.75rem;
-    padding: 0.75rem;
+    padding: 0.85rem 0.9rem;
     border-radius: var(--radius-md);
     color: var(--ink);
     text-decoration: none;
     font-size: 0.9375rem;
-    line-height: 1.45;
+    line-height: 1.55;
   }
 
   .unanswered {
@@ -607,7 +628,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
   }
 
   .answer {
-    margin-top: 2.75rem;
+    margin-top: 3.5rem;
   }
 
   .answer-verses {
@@ -636,7 +657,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
     gap: 0.75rem;
     font-size: clamp(1.25rem, 2.6vw, 1.5rem);
     line-height: 1.3;
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
   }
 
   .answer h3 .number {
@@ -740,7 +761,7 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
   }
 
   .related {
-    max-width: 46rem;
+    max-width: 40rem;
     margin-inline: auto;
     margin-top: 4rem;
     padding-top: 2rem;
@@ -767,7 +788,20 @@ const next = position >= 0 ? sequence[position + 1] : undefined;
       max-height: none;
       overflow: visible;
       padding: 0;
-      margin-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+  }
+
+  /* On phones a justified column is too narrow to spread words evenly, so the text runs left-aligned
+     at a slightly smaller size. */
+  @media (max-width: 36rem) {
+    .body .prose {
+      font-size: calc(1.0625rem * var(--reading-scale, 1));
+    }
+
+    [data-reading-alignment='justify'] .body .prose {
+      text-align: left;
+      hyphens: manual;
     }
   }
 
