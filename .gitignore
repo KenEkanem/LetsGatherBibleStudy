@@ -16,6 +16,9 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+# Database connection details and certificate for the live site, kept on this computer only
+.env.supabase
+*.crt
 
 # macOS-specific files
 .DS_Store

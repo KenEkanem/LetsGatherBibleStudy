@@ -20,6 +20,8 @@ const SITE_NAME = 'Let’s Gather Bible Study';
 const { title, description = 'In-depth Bible commentaries by topic, and devotionals that work through the Bible chapter by chapter.', noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// The picture shown when a link is shared (WhatsApp, Facebook, X and others). It must be a full address.
+const shareImage = new URL('/images/share.jpg', Astro.site ?? Astro.url);
 ---
 
 <!doctype html>
@@ -35,6 +37,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="An open Bible above the earth, with the words: God’s word lights up my path." />
+    <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
     <Font cssVariable="--font-display" preload />
     <PageState />
