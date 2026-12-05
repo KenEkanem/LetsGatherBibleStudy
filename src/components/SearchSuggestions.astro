@@ -3,7 +3,10 @@ import { BOOKS } from '../lib/bible.ts';
 import { gatheringsByTopic, listCategories } from '../lib/studies.ts';
 
 // Offered as the visitor types in any search box: books of the Bible, then topics and categories.
-const suggestions = [...BOOKS.map((b) => b.name), ...(await gatheringsByTopic()).map((t) => t.topic), ...(await listCategories()).map((c) => c.name)].filter(
+// On every page, so if the database is unreachable (see /status) only the books are offered.
+const topics = await gatheringsByTopic().catch(() => []);
+const categories = await listCategories().catch(() => []);
+const suggestions = [...BOOKS.map((b) => b.name), ...topics.map((t) => t.topic), ...categories.map((c) => c.name)].filter(
   (name, i, list) => list.indexOf(name) === i,
 );
 ---

@@ -576,6 +576,17 @@ test('the health check reports that the site and its database answer', async ({ 
   expect(await response.json()).toMatchObject({ status: 'ok' });
 });
 
+test('the status page shows that the website and database are working', async ({ page }) => {
+  const response = await page.goto('/status');
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()['cache-control']).toBe('no-store');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Everything is working.');
+  await expect(page.locator('.checks li')).toHaveCount(2);
+  await expect(page.locator('.checks .state')).toHaveText(['Working', 'Working']);
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+});
+
 test('public pages pass accessibility checks, link only to working pages and send security headers', async ({ page }) => {
   const pages = ['/', '/lets-gather', '/devotionals', '/devotionals/genesis', '/devotionals/genesis/genesis-chapter-1', '/search?q=Genesis%201', '/about', '/contact', '/no-such-page'];
   const links = new Set<string>();

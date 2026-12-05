@@ -13,7 +13,7 @@ export interface SiteSettings {
   socials: string;
 }
 
-const DEFAULTS: SiteSettings = {
+export const DEFAULT_SETTINGS: SiteSettings = {
   homeTitle: '',
   homeIntro: '',
   aboutTitle: '',
@@ -26,13 +26,13 @@ const DEFAULTS: SiteSettings = {
   socials: '',
 };
 
-const KEYS = Object.keys(DEFAULTS) as (keyof SiteSettings)[];
+const KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function getSettings(): Promise<SiteSettings> {
   const rows = await query<{ key: string; value: string }>('SELECT key, value FROM settings');
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  return { ...DEFAULTS, ...Object.fromEntries(KEYS.filter((k) => k in stored).map((k) => [k, stored[k]])) };
+  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(KEYS.filter((k) => k in stored).map((k) => [k, stored[k]])) };
 }
 
 export function validateSettings(input: SiteSettings): Record<string, string> {

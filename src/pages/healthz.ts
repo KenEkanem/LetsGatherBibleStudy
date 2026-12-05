@@ -1,19 +1,15 @@
 import type { APIRoute } from 'astro';
-import { query } from '../lib/db.ts';
+import { checkHealth } from '../lib/health.ts';
 
 /**
  * For Render's health check and the deploy pipeline: answers 200 when the site and its database work,
- * with the commit Render deployed (RENDER_GIT_COMMIT), so the pipeline can tell when a new version is live.
- * Error details stay in the logs.
+ * with the commit Render deployed, so the pipeline can tell when a new version is live.
+ * People get the same check as a page at /status. Error details stay in the logs.
  */
 export const GET: APIRoute = async () => {
-  const commit = process.env.RENDER_GIT_COMMIT ?? null;
-  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-  try {
-    await query('SELECT 1');
-    return new Response(JSON.stringify({ status: 'ok', commit }), { headers });
-  } catch (error) {
-    console.error('Health check: the database did not answer.', error);
-    return new Response(JSON.stringify({ status: 'database unavailable', commit }), { status: 503, headers });
-  }
+  const health = await checkHealth();
+  return new Response(JSON.stringify({ status: health.ok ? 'ok' : 'database unavailable', commit: health.commit }), {
+    status: health.ok ? 200 : 503,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
 };

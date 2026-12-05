@@ -1,8 +1,9 @@
 ---
 import Icon from './Icon.astro';
-import { getSettings, socialLinks } from '../lib/site.ts';
+import { DEFAULT_SETTINGS, getSettings, socialLinks } from '../lib/site.ts';
 
-const settings = await getSettings();
+// On every page, so it must not break one: if the database is unreachable (see /status), the standard text shows.
+const settings = await getSettings().catch(() => DEFAULT_SETTINGS);
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
 const year = new Date().getFullYear();
 ---

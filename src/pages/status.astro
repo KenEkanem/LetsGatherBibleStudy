@@ -1,0 +1,107 @@
+---
+import Site from '../layouts/Site.astro';
+import { checkHealth } from '../lib/health.ts';
+
+// The same check as /healthz, for people. Checked fresh on every visit.
+const health = await checkHealth();
+Astro.response.status = health.ok ? 200 : 503;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const checked = new Date(health.checkedAt);
+const time = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(checked);
+const rows = [
+  { name: 'Website', ok: true, detail: 'Pages are being served' },
+  {
+    name: 'Database',
+    ok: health.ok,
+    detail: health.ok ? `Answered in ${health.databaseMs} ms` : 'Not answering. Studies and messages cannot load.',
+  },
+];
+---
+
+<Site title="Status" description="Whether Let’s Gather Bible Study and its database are working." noindex>
+  <div class="wrap wrap--narrow">
+    <header class="page-head">
+      <p class="eyebrow">Status</p>
+      <h1>{health.ok ? 'Everything is working.' : 'Something is not working.'}</h1>
+    </header>
+
+    <ul class="checks">
+      {
+        rows.map((row) => (
+          <li>
+            <span class:list={['dot', { down: !row.ok }]} aria-hidden="true" />
+            <span class="name">{row.name}</span>
+            <span class:list={['state', { down: !row.ok }]}>{row.ok ? 'Working' : 'Down'}</span>
+            <span class="detail">{row.detail}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="meta">
+      Checked <time datetime={health.checkedAt}>{time} UTC</time>{health.commit && <>{' · '}Version <code>{health.commit.slice(0, 7)}</code></>}{' · '}<a href="/status">Check again</a>
+    </p>
+  </div>
+</Site>
+
+<style>
+  .checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .checks li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.15rem 0.75rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 4px var(--success-soft);
+  }
+
+  .dot.down {
+    background: var(--error);
+    box-shadow: 0 0 0 4px var(--notice-error);
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .state {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--success);
+  }
+
+  .state.down {
+    color: var(--error);
+  }
+
+  .detail {
+    grid-column: 2 / -1;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .meta {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .meta code {
+    font-size: 0.8125rem;
+  }
+</style>
