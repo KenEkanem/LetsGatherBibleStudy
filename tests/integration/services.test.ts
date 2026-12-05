@@ -31,7 +31,7 @@ describe('authentication', () => {
   });
 
   it('rejects short passwords', async () => {
-    await expect(createUser('owner@example.com', 'Owner', 'short')).rejects.toThrow(/12 characters/);
+    await expect(createUser('owner@example.com', 'Owner', 'short')).rejects.toThrow(/6 characters/);
   });
 
   it('keeps sessions server side, expires them and ends them on sign out', async () => {

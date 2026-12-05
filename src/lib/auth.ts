@@ -3,7 +3,7 @@ import { now, query, queryOne } from './db.ts';
 
 export const SESSION_COOKIE = 'lg_session';
 export const SESSION_DAYS = 14;
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 6;
 
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
 
