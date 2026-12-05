@@ -23,8 +23,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# app data (SQLite database and uploads)
+# app data (local database) and exported backups
 data/
+backups/
 # test output
 test-results/
 playwright-report/

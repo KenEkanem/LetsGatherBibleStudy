@@ -9,11 +9,11 @@ import { formatReference } from '../lib/scripture.ts';
 import { getSettings, socialLinks } from '../lib/site.ts';
 import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
-const settings = getSettings();
-const topics = gatheringsByTopic();
-const books = devotionsByBook();
+const settings = await getSettings();
+const topics = await gatheringsByTopic();
+const books = await devotionsByBook();
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
-const [latest] = latestStudies(1);
+const [latest] = await latestStudies(1);
 ---
 
 <Site>
@@ -29,7 +29,7 @@ const [latest] = latestStudies(1);
       fetchpriority="high"
     />
     <div class="wrap banner-text">
-      <h1 id="banner-title">God’s word <span class="light">lights</span> up my path</h1>
+      <h1 id="banner-title">{settings.homeTitle || <>God’s word <span class="light">lights</span> up my path</>}</h1>
       <p class="intro">
         {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
       </p>
@@ -248,20 +248,19 @@ const [latest] = latestStudies(1);
     opacity: 0.12;
   }
 
-  /* In the Baby Blue theme the photo takes a soft blue wash, so the section sits in the same palette. */
   /* The frosted search box would otherwise cover its magnifying glass. */
   .section--photo :global(.filter svg) {
     z-index: 1;
   }
 
   .section--photo :global(:is(.mini-cards a, .tools input, .views button, .categories a, .button--quiet)) {
-    background-color: color-mix(in srgb, var(--panel) 72%, transparent);
-    backdrop-filter: blur(10px) saturate(1.1);
-    -webkit-backdrop-filter: blur(10px) saturate(1.1);
+    background-color: color-mix(in srgb, var(--panel) 62%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
   }
 
-  .section--photo :global(.mini-cards a:hover) {
-    background-color: color-mix(in srgb, var(--panel) 88%, transparent);
+  .section--photo :global(:is(.mini-cards a, .categories a, .button--quiet):hover) {
+    background-color: color-mix(in srgb, var(--panel) 85%, transparent);
   }
 
   .section--photo :global(.views button[aria-pressed='true']) {

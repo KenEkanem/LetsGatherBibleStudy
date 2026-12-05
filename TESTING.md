@@ -24,7 +24,7 @@ Before the first end-to-end run, install the browser with `npx playwright instal
 
 ### Integration tests (`tests/integration`)
 
-These run against a real SQLite database in memory and a temporary upload folder.
+These run against a fresh in-memory PostgreSQL database for every test (PGlite: real PostgreSQL running inside Node), so they need no database server.
 
 - Creating, editing, publishing, unpublishing and deleting studies. This includes draft visibility, unique addresses, and keeping the address of a renamed published study.
 - Publishing rules: questions are required, and so is a Bible book for Devotionals. Topics group Let's Gather studies A to Z, and key verses are kept per question.
@@ -67,3 +67,7 @@ These use the production build with a fresh data folder:
 An independent review was also carried out (security, access control, data handling and the production setup). Its findings were fixed, and regression tests were added for each one. The fixes are listed in `CHANGELOG.md`.
 
 Not yet verified: the Docker image build (Docker needs administrator rights on the development machine) and a real deployed address.
+
+### Testing against a PostgreSQL server
+
+By default the end-to-end tests use a local PGlite database. To run them against a real PostgreSQL server instead, for example a spare Supabase project, set `DATABASE_URL` to an **empty** database before `npm run test:e2e`. The tests create an admin account and studies in it, so never point them at the live database.

@@ -6,7 +6,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CategoryLinks from '../../components/CategoryLinks.astro';
 import { gatheringsByTopic } from '../../lib/studies.ts';
 
-const topics = gatheringsByTopic();
+const topics = await gatheringsByTopic();
 ---
 
 <Site title="Let’s Gather" description="Let’s Gather Bible commentaries by topic, each with leading questions and full answers.">

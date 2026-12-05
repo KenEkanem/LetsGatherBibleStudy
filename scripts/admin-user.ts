@@ -7,8 +7,8 @@
  */
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
-import { createUser, passwordProblem, setPassword } from '../src/lib/auth.ts';
-import { db } from '../src/lib/db.ts';
+import { createUser, findUser, passwordProblem, setPassword } from '../src/lib/auth.ts';
+import { closeDatabase } from '../src/lib/db.ts';
 
 const [email, name = 'Admin'] = process.argv.slice(2);
 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -50,11 +50,12 @@ if (problem) {
   process.exit(1);
 }
 
-const existing = db().prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: number } | undefined;
+const existing = await findUser(email);
 if (existing) {
-  setPassword(existing.id, password);
+  await setPassword(existing.id, password);
   console.log(`Password updated for ${email}. Any existing sessions have been signed out.`);
 } else {
-  createUser(email, name, password);
+  await createUser(email, name, password);
   console.log(`Admin account created for ${email}.`);
 }
+await closeDatabase();

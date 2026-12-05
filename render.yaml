@@ -1,0 +1,37 @@
+# Render blueprint: the website as one free web service. The database is PostgreSQL on Supabase's free plan,
+# connected through DATABASE_URL and checked against DATABASE_CA. See DEPLOYMENT.md for the full steps.
+services:
+  - type: web
+    name: letsgather-bible-study
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: HOST
+        value: 0.0.0.0
+      # The public address, needed when the site is built. Start with the onrender.com address Render gives.
+      - key: SITE_URL
+        sync: false
+      # Supabase's Session pooler connection string, with the database password filled in.
+      - key: DATABASE_URL
+        sync: false
+      # The text of Supabase's SSL certificate (Project Settings, Database, SSL Configuration).
+      - key: DATABASE_CA
+        sync: false
+      # Optional: email a copy of each contact message. Leave empty to use the admin inbox only.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: '587'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false

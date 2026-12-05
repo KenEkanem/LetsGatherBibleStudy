@@ -8,12 +8,12 @@ if (Astro.request.method === 'POST') {
   if (!form) return badRequest();
   const id = Number(form.get('id'));
   const intent = form.get('intent');
-  if (intent === 'delete') deleteMessage(id);
-  else markRead(id, intent === 'read');
+  if (intent === 'delete') await deleteMessage(id);
+  else await markRead(id, intent === 'read');
   return Astro.redirect('/admin/messages', 303);
 }
 
-const messages = listMessages();
+const messages = await listMessages();
 const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 ---
 

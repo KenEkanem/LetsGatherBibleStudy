@@ -1,16 +1,26 @@
-import { db } from './db.ts';
+import { query } from './db.ts';
 
 export interface SiteSettings {
+  homeTitle: string;
   homeIntro: string;
+  aboutTitle: string;
+  aboutIntro: string;
   about: string;
+  footerAbout: string;
+  readingAlignment: 'left' | 'justify';
   gatherEmail: string;
   prayerEmail: string;
   socials: string;
 }
 
 const DEFAULTS: SiteSettings = {
+  homeTitle: '',
   homeIntro: '',
+  aboutTitle: '',
+  aboutIntro: '',
   about: '',
+  footerAbout: '',
+  readingAlignment: 'justify',
   gatherEmail: '',
   prayerEmail: '',
   socials: '',
@@ -19,8 +29,8 @@ const DEFAULTS: SiteSettings = {
 const KEYS = Object.keys(DEFAULTS) as (keyof SiteSettings)[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function getSettings(): SiteSettings {
-  const rows = db().prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[];
+export async function getSettings(): Promise<SiteSettings> {
+  const rows = await query<{ key: string; value: string }>('SELECT key, value FROM settings');
   const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return { ...DEFAULTS, ...Object.fromEntries(KEYS.filter((k) => k in stored).map((k) => [k, stored[k]])) };
 }
@@ -33,13 +43,18 @@ export function validateSettings(input: SiteSettings): Record<string, string> {
   const invalid = socialLinks(input.socials).findIndex((link) => !link.valid);
   if (invalid >= 0) errors.socials = `Line ${invalid + 1} is not a full web address starting with https://.`;
   if (input.homeIntro.length > 2000) errors.homeIntro = 'Keep the introduction under 2,000 characters.';
+  if (input.homeTitle.length > 200) errors.homeTitle = 'Keep the heading under 200 characters.';
+  if (input.aboutTitle.length > 300) errors.aboutTitle = 'Keep the heading under 300 characters.';
+  if (input.aboutIntro.length > 2000 || input.footerAbout.length > 2000) errors.about = 'Keep About text under 2,000 characters.';
   if (input.about.length > 50_000) errors.about = 'This text is too long.';
+  if (!['left', 'justify'].includes(input.readingAlignment)) errors.readingAlignment = 'Choose a valid reading alignment.';
   return errors;
 }
 
-export function saveSettings(input: SiteSettings): void {
-  const upsert = db().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
-  for (const key of KEYS) upsert.run(key, input[key].trim());
+export async function saveSettings(input: SiteSettings): Promise<void> {
+  for (const key of KEYS) {
+    await query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, input[key].trim()]);
+  }
 }
 
 const PLATFORMS: [RegExp, string][] = [

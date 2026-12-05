@@ -3,10 +3,14 @@ import { Font } from 'astro:assets';
 import Sidebar from '../components/Sidebar.astro';
 import Icon from '../components/Icon.astro';
 import PageState from '../components/PageState.astro';
+import { PAGE_STATE_HASH } from '../components/pageState.ts';
 import ThemeSwitch from '../components/ThemeSwitch.astro';
 import type { NavGroup } from '../components/icons.ts';
 import { unreadCount } from '../lib/messages.ts';
 import '../styles/global.css';
+
+// Listed before anything below waits on the database, while the security policy header can still change.
+Astro.csp?.insertScriptHash(PAGE_STATE_HASH);
 
 interface Props {
   title: string;
@@ -43,12 +47,13 @@ const groups: NavGroup[] = user
       },
       {
         label: 'Inbox',
-        links: [{ href: '/admin/messages', label: 'Messages', icon: 'inbox', current: path.startsWith('/admin/messages'), badge: unreadCount() }],
+        links: [{ href: '/admin/messages', label: 'Messages', icon: 'inbox', current: path.startsWith('/admin/messages'), badge: await unreadCount() }],
       },
       {
         label: 'Settings',
         links: [
           { href: '/admin/settings', label: 'Site details', icon: 'sliders', current: path.startsWith('/admin/settings') },
+          { href: '/admin/about', label: 'About page', icon: 'info', current: path.startsWith('/admin/about') },
           { href: '/admin/account', label: 'Account', icon: 'user', current: path.startsWith('/admin/account') },
         ],
       },

@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The database is now PostgreSQL, ready for Render with Supabase: Supabase in production through `DATABASE_URL`, with the server checked against Supabase's certificate in `DATABASE_CA`, and PGlite (PostgreSQL inside Node) for development and tests. Uploaded documents are stored in the database, so the web service needs no disk. `render.yaml` describes the Render service, and DEPLOYMENT.md has the steps.
+- `node scripts/import-sqlite.ts` copies content from the earlier SQLite version, keeping every study's address. `npm run backup` now exports each table as JSON and each document as a file.
 - Baby Blue, built on the owner's colour #95B9C7, is now the main theme. Study pages read on white with Baby Blue accents.
 - The White theme was retired; visitors who had chosen it get Baby Blue. Warm keeps its soft cream pages and Dark its dark pages, both with Baby Blue accents. Colours are listed in docs/THEMES.md.
 - All theme colours now come from one set of named colours, so the home and About banners, the admin avatar and the footer sunrise follow the chosen theme.

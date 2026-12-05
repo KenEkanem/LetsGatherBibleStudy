@@ -1,7 +1,5 @@
-import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { dataDir, db, now } from './db.ts';
+import { now, query, queryOne } from './db.ts';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
@@ -19,8 +17,6 @@ export interface StudyDocument {
   mimeType: string;
   size: number;
 }
-
-const uploadsDir = () => path.join(dataDir(), 'uploads');
 
 /** Works out the file type from its contents, so a renamed file cannot pass as a document. */
 export function detectType(fileName: string, bytes: Uint8Array): DocumentType | null {
@@ -64,52 +60,38 @@ export function cleanFileName(name: string, type: DocumentType): string {
   return `${base || 'Study'}.${type}`;
 }
 
-export function saveDocument(studyId: number, originalName: string, bytes: Uint8Array): StudyDocument | { error: UploadError } {
+/** Stores the file in the database itself, so the site needs no disk of its own. */
+export async function saveDocument(studyId: number, originalName: string, bytes: Uint8Array): Promise<StudyDocument | { error: UploadError }> {
   if (bytes.byteLength > MAX_UPLOAD_BYTES) return { error: UPLOAD_ERRORS[1] };
   const type = detectType(originalName, bytes);
   if (!type) return { error: UPLOAD_ERRORS[3] };
-  const storedName = `${randomBytes(16).toString('hex')}.${type}`;
-  mkdirSync(uploadsDir(), { recursive: true });
-  writeFileSync(path.join(uploadsDir(), storedName), bytes);
   const name = cleanFileName(originalName, type);
-  const result = db()
-    .prepare('INSERT INTO documents (study_id, name, stored_name, mime_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(studyId, name, storedName, TYPES[type].mime, bytes.byteLength, now());
-  return { id: Number(result.lastInsertRowid), studyId, name, mimeType: TYPES[type].mime, size: bytes.byteLength };
+  const row = await queryOne<{ id: number }>(
+    'INSERT INTO documents (study_id, name, mime_type, size, content, created_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
+    [studyId, name, TYPES[type].mime, bytes.byteLength, bytes, now()],
+  );
+  return { id: row!.id, studyId, name, mimeType: TYPES[type].mime, size: bytes.byteLength };
 }
 
-export function listDocuments(studyId: number): StudyDocument[] {
-  return db()
-    .prepare('SELECT id, study_id AS studyId, name, mime_type AS mimeType, size FROM documents WHERE study_id = ? ORDER BY id')
-    .all(studyId) as unknown as StudyDocument[];
+const COLUMNS = 'd.id, d.study_id AS "studyId", d.name, d.mime_type AS "mimeType", d.size';
+
+export async function listDocuments(studyId: number): Promise<StudyDocument[]> {
+  return query<StudyDocument>(`SELECT ${COLUMNS} FROM documents d WHERE d.study_id = $1 ORDER BY d.id`, [studyId]);
 }
 
 /** Returns the file only if the visitor may see it: anyone for published studies, signed-in admins for drafts. */
-export function readDocument(id: number, isAdmin: boolean): { doc: StudyDocument; bytes: Buffer } | null {
-  const row = db()
-    .prepare(
-      `SELECT d.id, d.study_id AS studyId, d.name, d.mime_type AS mimeType, d.size, d.stored_name AS storedName, s.status
-       FROM documents d JOIN studies s ON s.id = d.study_id WHERE d.id = ?`,
-    )
-    .get(id) as (StudyDocument & { storedName: string; status: string }) | undefined;
+export async function readDocument(id: number, isAdmin: boolean): Promise<{ doc: StudyDocument; bytes: Buffer } | null> {
+  const row = await queryOne<StudyDocument & { content: Uint8Array; status: string }>(
+    `SELECT ${COLUMNS}, d.content, s.status FROM documents d JOIN studies s ON s.id = d.study_id WHERE d.id = $1`,
+    [id],
+  );
   if (!row || (row.status !== 'published' && !isAdmin)) return null;
   const doc = { id: row.id, studyId: row.studyId, name: row.name, mimeType: row.mimeType, size: row.size };
-  try {
-    return { doc, bytes: readFileSync(path.join(uploadsDir(), row.storedName)) };
-  } catch {
-    return null;
-  }
+  return { doc, bytes: Buffer.from(row.content) };
 }
 
-export function deleteDocument(id: number): void {
-  const row = db().prepare('SELECT stored_name FROM documents WHERE id = ?').get(id) as { stored_name: string } | undefined;
-  if (!row) return;
-  db().prepare('DELETE FROM documents WHERE id = ?').run(id);
-  removeFiles([row.stored_name]);
-}
-
-export function removeFiles(storedNames: string[]): void {
-  for (const name of storedNames) rmSync(path.join(uploadsDir(), path.basename(name)), { force: true });
+export async function deleteDocument(id: number): Promise<void> {
+  await query('DELETE FROM documents WHERE id = $1', [id]);
 }
 
 export function formatSize(bytes: number): string {

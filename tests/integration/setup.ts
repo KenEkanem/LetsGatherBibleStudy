@@ -2,18 +2,21 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
-import { openDatabase, useDatabase } from '../../src/lib/db.ts';
+import { closeDatabase, openDatabase, useDatabase } from '../../src/lib/db.ts';
 import type { StudyInput } from '../../src/lib/studies.ts';
 
-/** Gives each test a fresh in-memory database and an empty upload folder. */
+/** Gives each test a fresh in-memory PostgreSQL database (PGlite) and an empty data folder. */
 export function useTestDatabase(): void {
   let dir = '';
-  beforeEach(() => {
+  beforeEach(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'lg-test-'));
     process.env.DATA_DIR = dir;
-    useDatabase(openDatabase(':memory:'));
+    useDatabase(await openDatabase('memory://'));
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(async () => {
+    await closeDatabase();
+    rmSync(dir, { recursive: true, force: true });
+  });
 }
 
 export function studyInput(overrides: Partial<StudyInput> = {}): StudyInput {

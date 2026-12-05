@@ -22,9 +22,9 @@ if (Astro.request.method === 'POST') {
   if (loginLimiter.blocked(key)) {
     error = 'Too many unsuccessful attempts. Please wait 15 minutes and try again.';
   } else {
-    const user = authenticate(email, password);
+    const user = await authenticate(email, password);
     if (user) {
-      const session = createSession(user.id);
+      const session = await createSession(user.id);
       Astro.cookies.set(SESSION_COOKIE, session.token, {
         httpOnly: true,
         sameSite: 'lax',

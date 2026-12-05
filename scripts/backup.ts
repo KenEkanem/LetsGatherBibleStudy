@@ -1,23 +1,34 @@
 /**
- * Copies the database and uploaded documents to a dated folder while the site keeps running.
+ * Exports everything in the database to a dated folder of plain files, as a copy kept off the server.
  *
- *   npm run backup                 -> DATA_DIR/backups/<date and time>
+ *   npm run backup                 -> backups/<date and time>
  *   npm run backup -- /some/folder -> /some/folder
+ *
+ * Each table is written as JSON, and each uploaded document as its own file in documents/.
+ * Uses the same database the site uses: DATABASE_URL when set, otherwise the local one.
  */
-import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { dataDir, db } from '../src/lib/db.ts';
+import { closeDatabase, query } from '../src/lib/db.ts';
 
-const target = path.resolve(process.argv[2] ?? path.join(dataDir(), 'backups', new Date().toISOString().replace(/[:.]/g, '-')));
-if (existsSync(path.join(target, 'site.db'))) {
+const target = path.resolve(process.argv[2] ?? path.join('backups', new Date().toISOString().replace(/[:.]/g, '-')));
+if (existsSync(path.join(target, 'studies.json'))) {
   console.error(`${target} already contains a backup.`);
   process.exit(1);
 }
-mkdirSync(target, { recursive: true });
+mkdirSync(path.join(target, 'documents'), { recursive: true });
 
-// VACUUM INTO writes a consistent copy even while visitors are using the site.
-db().prepare('VACUUM INTO ?').run(path.join(target, 'site.db'));
-const uploads = path.join(dataDir(), 'uploads');
-if (existsSync(uploads)) cpSync(uploads, path.join(target, 'uploads'), { recursive: true });
+for (const table of ['users', 'studies', 'study_refs', 'messages', 'settings']) {
+  const rows = await query(`SELECT * FROM ${table} ORDER BY 1`);
+  writeFileSync(path.join(target, `${table}.json`), JSON.stringify(rows, null, 2));
+}
 
+const documents = await query<{ id: number; study_id: number; name: string; mime_type: string; size: number; created_at: string; content: Uint8Array }>(
+  'SELECT * FROM documents ORDER BY id',
+);
+for (const doc of documents) writeFileSync(path.join(target, 'documents', `${doc.id}-${doc.name}`), doc.content);
+const list = documents.map((doc) => ({ id: doc.id, study_id: doc.study_id, name: doc.name, mime_type: doc.mime_type, size: doc.size, created_at: doc.created_at, file: `${doc.id}-${doc.name}` }));
+writeFileSync(path.join(target, 'documents.json'), JSON.stringify(list, null, 2));
+
+await closeDatabase();
 console.log(`Backup written to ${target}`);

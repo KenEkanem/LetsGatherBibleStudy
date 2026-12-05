@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import { getSettings, socialLinks } from '../lib/site.ts';
 
-const settings = getSettings();
+const settings = await getSettings();
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
 const year = new Date().getFullYear();
 ---
@@ -11,7 +11,7 @@ const year = new Date().getFullYear();
   <div class="columns">
     <div class="about">
       <p class="brand"><Icon name="mark" size={26} /> Let’s Gather Bible Study</p>
-      <p class="small">Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.</p>
+      <p class="small">{settings.footerAbout || 'Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.'}</p>
     </div>
     <nav aria-label="Footer">
       <h2>Read</h2>

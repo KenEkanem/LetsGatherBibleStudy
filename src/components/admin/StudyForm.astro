@@ -18,7 +18,7 @@ const referenceError = Object.entries(errors)
 const errorCount = Object.keys(errors).length;
 const chosen = new Set(values.categories.map((c) => c.toLocaleLowerCase('en-GB')));
 // Existing categories are offered as tick boxes, so the same category is not typed two different ways.
-const categoryChoices = [...knownCategories(), ...values.categories].filter(
+const categoryChoices = [...(await knownCategories()), ...values.categories].filter(
   (name, i, list) => list.findIndex((other) => other.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB')) === i,
 );
 // Always offer one part to fill in. Empty parts are dropped when saving.

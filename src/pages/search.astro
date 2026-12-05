@@ -13,7 +13,7 @@ let heading = '';
 let problem = '';
 
 if (parsed.ok) {
-  results = searchByReference(parsed.ref);
+  results = await searchByReference(parsed.ref);
   // One study covers the passage: open it, at the answer for those verses when there is one.
   if (results.length === 1) {
     const answer = answerForVerses(results[0], parsed.ref);
@@ -23,7 +23,7 @@ if (parsed.ok) {
 } else if (parsed.reason === 'format' || parsed.reason === 'range') {
   problem = parsed.error;
 } else if (query) {
-  results = searchByText(query);
+  results = await searchByText(query);
   heading = `Studies mentioning “${query}”`;
 }
 

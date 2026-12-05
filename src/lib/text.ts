@@ -32,8 +32,9 @@ export function titleCase(text: string): string {
 }
 
 const ALLOWED = {
-  allowedTags: ['h2', 'h3', 'h4', 'p', 'br', 'hr', 'strong', 'em', 'u', 'blockquote', 'ul', 'ol', 'li', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
-  allowedAttributes: { a: ['href', 'rel', 'target'], ol: ['start'] },
+  allowedTags: ['h2', 'h3', 'h4', 'p', 'br', 'hr', 'strong', 'em', 'u', 'blockquote', 'ul', 'ol', 'li', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div'],
+  allowedAttributes: { a: ['href', 'rel', 'target'], ol: ['start'], div: ['class'] },
+  allowedClasses: { div: ['align-left', 'align-center', 'align-right', 'align-justify'] },
   allowedSchemes: ['http', 'https', 'mailto'],
   transformTags: {
     h1: 'h2',
@@ -47,7 +48,17 @@ const ALLOWED = {
 /** Renders the owner's formatted text (Markdown) to HTML that is safe to place on a page. */
 export function renderMarkdown(markdown: string): string {
   if (!markdown.trim()) return '';
-  return sanitizeHtml(marked.parse(markdown, { async: false, gfm: true, breaks: false }), ALLOWED);
+  const blocks: { alignment: string; html: string }[] = [];
+  const withAlignmentBlocks = markdown.replace(/^:::align-(left|center|right|justify)\s*\n([\s\S]*?)\n:::\s*$/gm, (_match, alignment: string, content: string) => {
+    const token = `ALIGNMENTBLOCKTOKEN${blocks.length}END`;
+    blocks.push({ alignment, html: marked.parse(content, { async: false, gfm: true, breaks: false }) });
+    return `\n\n${token}\n\n`;
+  });
+  let html = marked.parse(withAlignmentBlocks, { async: false, gfm: true, breaks: false });
+  blocks.forEach((block, index) => {
+    html = html.replace(`<p>ALIGNMENTBLOCKTOKEN${index}END</p>`, `<div class="align-${block.alignment}">${block.html}</div>`);
+  });
+  return sanitizeHtml(html, ALLOWED);
 }
 
 export function plainText(markdown: string): string {

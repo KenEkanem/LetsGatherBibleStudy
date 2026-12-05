@@ -363,13 +363,14 @@ const id = tools ? `cards-${tools.replace(/\W+/g, '-')}` : undefined;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--line-strong);
-    border-left: 1px solid var(--line-strong);
+    padding: 0 1px 1px 0;
   }
 
+  /* Each tile carries its own edges, overlapping its neighbours by a pixel, so the lines end where
+     the tiles do, even when a row is not full. */
   .mini-cards li {
-    border-right: 1px solid var(--line-strong);
-    border-bottom: 1px solid var(--line-strong);
+    border: 1px solid var(--line-strong);
+    margin: 0 -1px -1px 0;
   }
 
   .mini-cards li[hidden] {

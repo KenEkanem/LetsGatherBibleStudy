@@ -1,0 +1,41 @@
+---
+import { badRequest, readForm } from '../../lib/forms.ts';
+import TextField from '../../components/admin/TextField.astro';
+import Admin from '../../layouts/Admin.astro';
+import { getSettings, saveSettings, validateSettings, type SiteSettings } from '../../lib/site.ts';
+
+let values = await getSettings();
+let errors: Record<string, string> = {};
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
+  const text = (name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
+  values = { ...(await getSettings()), aboutTitle: text('aboutTitle'), aboutIntro: text('aboutIntro'), about: text('about'), footerAbout: text('footerAbout') } satisfies SiteSettings;
+  errors = validateSettings(values);
+  if (!Object.keys(errors).length) {
+    await saveSettings(values);
+    return Astro.redirect('/admin/about?notice=settings', 303);
+  }
+}
+---
+
+<Admin title="About page">
+  <h1>About page and footer</h1>
+  <p class="hint">Edit the About page banner, page text, and the short description in the footer.</p>
+  <form method="post" class="panel settings" novalidate>
+    {Object.keys(errors).length > 0 && <p class="notice notice--error" role="alert">Please check the highlighted fields.</p>}
+    <TextField label="About page heading" name="aboutTitle" id="aboutTitle" value={values.aboutTitle} rows={2} hint="Leave empty to use the standard heading." error={errors.aboutTitle} />
+    <TextField label="About page welcome message" name="aboutIntro" id="aboutIntro" value={values.aboutIntro} rows={4} hint="Shown in the banner. Leave empty to use the standard message." error={errors.about} />
+    <TextField label="About page main text" name="about" id="about" value={values.about} rows={14} formatted hint="Formatted text shown below the banner." error={errors.about} />
+    <TextField label="Footer description" name="footerAbout" id="footerAbout" value={values.footerAbout} rows={3} hint="Short text shown under the site name in the footer." error={errors.about} />
+    <button class="button" type="submit">Save About page</button>
+  </form>
+</Admin>
+
+<script>
+  import '../../scripts/formatting.ts';
+</script>
+
+<style>
+  .settings { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+</style>

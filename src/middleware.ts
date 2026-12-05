@@ -12,7 +12,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const needsUser = isAdmin || pathname.startsWith('/files/');
-  context.locals.user = needsUser ? userForSession(context.cookies.get(SESSION_COOKIE)?.value) : null;
+  context.locals.user = needsUser ? await userForSession(context.cookies.get(SESSION_COOKIE)?.value) : null;
 
   if (isAdmin && pathname !== '/admin/login' && !context.locals.user) {
     return context.redirect(`/admin/login?next=${encodeURIComponent(pathname)}`);

@@ -22,6 +22,13 @@ function format(textarea: HTMLTextAreaElement, kind: string) {
   else if (kind === 'bullets') prefixLines(() => '- ');
   else if (kind === 'numbers') prefixLines((i) => `${i + 1}. `);
   else if (kind === 'quote') prefixLines(() => '> ');
+  else if (kind.startsWith('align-')) {
+    const alignment = kind.slice('align-'.length);
+    const content = value.replace(/^:::align-(?:left|center|right|justify)\s*\n([\s\S]*?)\n:::\s*$/, '$1');
+    const block = `:::align-${alignment}\n${content || 'Text'}\n:::`;
+    textarea.value = block;
+    textarea.setSelectionRange(block.length, block.length);
+  }
   else if (kind === 'link') {
     const url = window.prompt('Web address for the link (starting with https://)');
     if (url) wrap('[', `](${url})`, 'link text');

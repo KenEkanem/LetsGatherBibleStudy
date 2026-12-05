@@ -4,7 +4,11 @@ import SiteHeader from '../components/SiteHeader.astro';
 import Footer from '../components/Footer.astro';
 import SearchSuggestions from '../components/SearchSuggestions.astro';
 import PageState from '../components/PageState.astro';
+import { PAGE_STATE_HASH } from '../components/pageState.ts';
 import '../styles/global.css';
+
+// Listed before anything below waits on the database, while the security policy header can still change.
+Astro.csp?.insertScriptHash(PAGE_STATE_HASH);
 
 interface Props {
   title?: string;

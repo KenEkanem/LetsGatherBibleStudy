@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { db, now } from './db.ts';
+import { now, query, queryOne } from './db.ts';
 
 export const SESSION_COOKIE = 'lg_session';
 export const SESSION_DAYS = 14;
@@ -33,57 +33,66 @@ export function passwordProblem(password: string): string | null {
   return null;
 }
 
-export function createUser(email: string, name: string, password: string): User {
+export async function createUser(email: string, name: string, password: string): Promise<User> {
   const problem = passwordProblem(password);
   if (problem) throw new Error(problem);
-  const result = db()
-    .prepare('INSERT INTO users (email, name, password_hash, created_at) VALUES (?, ?, ?, ?)')
-    .run(email.trim(), name.trim(), hashPassword(password), now());
-  return { id: Number(result.lastInsertRowid), email: email.trim(), name: name.trim() };
+  const row = await queryOne<{ id: number }>('INSERT INTO users (email, name, password_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING id', [
+    email.trim(),
+    name.trim(),
+    hashPassword(password),
+    now(),
+  ]);
+  return { id: row!.id, email: email.trim(), name: name.trim() };
 }
 
-export function setPassword(userId: number, password: string): void {
-  db().prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(password), userId);
-  db().prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+/** The account for an email address, whatever its capitals. */
+export async function findUser(email: string): Promise<User | undefined> {
+  return queryOne<User>('SELECT id, email, name FROM users WHERE lower(email) = lower($1)', [email.trim()]);
+}
+
+export async function setPassword(userId: number, password: string): Promise<void> {
+  await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hashPassword(password), userId]);
+  await query('DELETE FROM sessions WHERE user_id = $1', [userId]);
 }
 
 // Compared against when the email is unknown, so a wrong email takes as long as a wrong password.
 const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
 
-export function authenticate(email: string, password: string): User | null {
-  const row = db().prepare('SELECT id, email, name, password_hash FROM users WHERE email = ?').get(email.trim()) as
-    | (User & { password_hash: string })
-    | undefined;
+export async function authenticate(email: string, password: string): Promise<User | null> {
+  const row = await queryOne<User & { password_hash: string }>('SELECT id, email, name, password_hash FROM users WHERE lower(email) = lower($1)', [
+    email.trim(),
+  ]);
   const valid = verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
   return row && valid ? { id: row.id, email: row.email, name: row.name } : null;
 }
 
-export function checkPassword(userId: number, password: string): boolean {
-  const row = db().prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string } | undefined;
+export async function checkPassword(userId: number, password: string): Promise<boolean> {
+  const row = await queryOne<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [userId]);
   return !!row && verifyPassword(password, row.password_hash);
 }
 
 const tokenId = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /** Starts a session and returns the token for the cookie. Only its hash is stored. */
-export function createSession(userId: number): { token: string; expires: Date } {
+export async function createSession(userId: number): Promise<{ token: string; expires: Date }> {
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  db().prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-  db().prepare('INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').run(tokenId(token), userId, expires.getTime(), now());
+  await query('DELETE FROM sessions WHERE expires_at < $1', [Date.now()]);
+  await query('INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES ($1, $2, $3, $4)', [tokenId(token), userId, expires.getTime(), now()]);
   return { token, expires };
 }
 
-export function userForSession(token: string | undefined): User | null {
+export async function userForSession(token: string | undefined): Promise<User | null> {
   if (!token) return null;
-  const row = db()
-    .prepare('SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?')
-    .get(tokenId(token), Date.now()) as User | undefined;
+  const row = await queryOne<User>('SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = $1 AND s.expires_at > $2', [
+    tokenId(token),
+    Date.now(),
+  ]);
   return row ? { id: row.id, email: row.email, name: row.name } : null;
 }
 
-export function endSession(token: string | undefined): void {
-  if (token) db().prepare('DELETE FROM sessions WHERE id = ?').run(tokenId(token));
+export async function endSession(token: string | undefined): Promise<void> {
+  if (token) await query('DELETE FROM sessions WHERE id = $1', [tokenId(token)]);
 }
 
 /** Counts attempts per key in a sliding window. Kept in memory, which suits a single server process. */

@@ -6,9 +6,9 @@ import CategoryLinks from '../../components/CategoryLinks.astro';
 import { resultCards } from '../../lib/cards.ts';
 import { listCategories, studiesInCategory } from '../../lib/studies.ts';
 
-const category = listCategories().find((c) => c.slug === Astro.params.slug);
+const category = (await listCategories()).find((c) => c.slug === Astro.params.slug);
 if (!category) return Astro.rewrite('/404');
-const studies = studiesInCategory(category.slug);
+const studies = await studiesInCategory(category.slug);
 ---
 
 <Site title={`${category.name} | Categories`} description={`Let’s Gather Bible studies about ${category.name}.`}>

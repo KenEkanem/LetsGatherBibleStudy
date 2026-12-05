@@ -3,7 +3,8 @@ import Site from '../layouts/Site.astro';
 import { getSettings } from '../lib/site.ts';
 import { renderMarkdown } from '../lib/text.ts';
 
-const about = getSettings().about;
+const settings = await getSettings();
+const about = settings.about;
 // The four circles of the Let’s Gather mark, drawn large and cut into thin vertical slats.
 const circles = [
   { x: 110, y: 110, fill: 'url(#about-warm)' },
@@ -18,10 +19,9 @@ const circles = [
     <div class="wrap banner-inner">
       <div class="text">
         <p class="kicker">About Let’s Gather</p>
-        <h1 id="about-title">Read, discuss and pray through the Bible together.</h1>
+        <h1 id="about-title">{settings.aboutTitle || 'Read, discuss and pray through the Bible together.'}</h1>
         <p class="intro">
-          Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key
-          verses of each chapter.
+          {settings.aboutIntro || 'Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key verses of each chapter.'}
         </p>
       </div>
       <svg class="mark" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
@@ -54,9 +54,7 @@ const circles = [
         <div class="prose" set:html={renderMarkdown(about)} />
       ) : (
         <div class="prose">
-          <p>
-            Every study opens with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.
-          </p>
+          <p>Every study opens with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.</p>
           <p>
             Read the <a href="/lets-gather">Let’s Gather commentaries</a> by topic, or the <a href="/devotionals">Devotionals</a> by book of the Bible.
           </p>

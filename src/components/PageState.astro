@@ -1,23 +1,8 @@
 ---
-import { createHash } from 'node:crypto';
+import { PAGE_STATE_HASH, PAGE_STATE_SCRIPT } from './pageState.ts';
 
-// Runs before the page paints, so the theme and sidebar never flash or jump.
-// Theme: the visitor's saved choice, otherwise dark when the device prefers it, otherwise Baby Blue.
-// A saved choice of the old White theme, or anything unknown, becomes Baby Blue.
-// Sidebar: the saved choice, otherwise an icon rail on tablets and the full sidebar on larger screens.
-// View: topics in a grid or a list, as last chosen.
-const code = `(() => {
-  const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-  const root = document.documentElement;
-  const saved = read('lg-theme');
-  root.dataset.theme = ['blue', 'warm', 'dark'].includes(saved) ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'blue';
-  const tablet = matchMedia('(min-width: 48.01rem) and (max-width: 75rem)').matches;
-  root.dataset.sidebar = read('lg-sidebar') || (tablet ? 'collapsed' : 'expanded');
-  root.dataset.view = read('lg-view') === 'list' ? 'list' : 'grid';
-})();`;
-
-// Inline scripts are only allowed by the content security policy when their hash is listed.
-Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(code).digest('base64')}`);
+// Also listed by the layouts before they wait on the database; see pageState.ts.
+Astro.csp?.insertScriptHash(PAGE_STATE_HASH);
 ---
 
-<script is:inline set:html={code} />
+<script is:inline set:html={PAGE_STATE_SCRIPT} />

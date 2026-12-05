@@ -14,7 +14,7 @@ if (Astro.request.method === 'POST') {
   section = form.get('section') === 'devotion' ? 'devotion' : 'gathering';
 
   if (form.get('intent') === 'blank') {
-    const { id } = createStudy({ section, topic: '', categories: [], title: 'Untitled study', summary: '', sessionDate: null, references: [], intro: '', parts: [emptyPart()], conclusion: '' });
+    const { id } = await createStudy({ section, topic: '', categories: [], title: 'Untitled study', summary: '', sessionDate: null, references: [], intro: '', parts: [emptyPart()], conclusion: '' });
     return Astro.redirect(`/admin/studies/${id}?notice=created`, 303);
   }
 
@@ -34,11 +34,11 @@ if (Astro.request.method === 'POST') {
     if (!imported) {
       error = 'This document could not be read. Check that it opens in Word and is saved as .docx, then try again.';
     } else {
-      const { id, errors } = createStudy(imported.study);
+      const { id, errors } = await createStudy(imported.study);
       if (!id) {
         error = `The document was read, but the study could not be created: ${Object.values(errors).join(' ')}`;
       } else {
-        saveDocument(id, upload!.name, bytes);
+        await saveDocument(id, upload!.name, bytes);
         return Astro.redirect(`/admin/studies/${id}?notice=imported&q=${imported.report.questions}&a=${imported.report.answered}`, 303);
       }
     }

@@ -343,15 +343,61 @@ test('site details appear in the footer and on the contact page', async ({ page 
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
   await page.getByLabel('Prayer request email').fill('prayer@example.org');
   await page.getByLabel('Social media links').fill('https://www.instagram.com/letsgather');
-  await page.getByRole('textbox', { name: 'About page' }).fill('## Our story\n\nWe gather weekly.');
   await page.getByRole('button', { name: 'Save site details' }).click();
+  await expect(page.getByText('The site details have been saved.')).toBeVisible();
+
+  // The About page and the footer description have their own editor.
+  await page.getByRole('link', { name: 'About page' }).click();
+  await page.getByRole('textbox', { name: 'About page main text' }).fill('## Our story\n\nWe gather weekly.');
+  await page.getByRole('textbox', { name: 'Footer description' }).fill('We read the Bible together every week.');
+  await page.getByRole('button', { name: 'Save About page' }).click();
   await expect(page.getByText('The site details have been saved.')).toBeVisible();
 
   await page.goto('/contact');
   await expect(page.getByRole('link', { name: 'prayer@example.org' }).first()).toBeVisible();
   await expect(page.locator('footer').getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/letsgather');
+  await expect(page.locator('footer')).toContainText('We read the Bible together every week.');
   await page.goto('/about');
   await expect(page.getByRole('heading', { name: 'Our story' })).toBeVisible();
+});
+
+test('the owner searches the studies list, switches its view and sees each study’s kind', async ({ page }) => {
+  await signIn(page);
+  const studies = page.locator('.studies li');
+  // In the list of all studies each one is labelled Commentary or Devotional.
+  await expect(studies.filter({ hasText: 'The Name of Jesus Held High' }).locator('.kind')).toHaveText('Commentary');
+  await expect(studies.filter({ hasText: 'Genesis Chapter 1' }).locator('.kind')).toHaveText('Devotional');
+
+  await page.getByLabel('Search studies').fill('genesis');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/q=genesis/);
+  await expect(page.getByRole('status')).toContainText('match “genesis”');
+  await expect(studies.first()).toContainText('Genesis');
+  await page.getByRole('link', { name: 'Devotionals' }).click();
+  await expect(page).toHaveURL(/section=devotion/);
+  await expect(page).toHaveURL(/q=genesis/);
+  await expect(page.locator('.kind')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Clear search' }).click();
+
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-admin-view', 'list');
+  await page.getByRole('button', { name: 'Grid' }).click();
+  await expect(root).toHaveAttribute('data-admin-view', 'grid');
+  await page.reload();
+  await expect(root).toHaveAttribute('data-admin-view', 'grid');
+  await page.getByRole('button', { name: 'List' }).click();
+
+  // Paging: ten to a page, with 50 and 100 as choices.
+  await page.goto('/admin');
+  const pages = page.getByRole('navigation', { name: 'Pages of studies' });
+  const total = Number((await pages.locator('.range').textContent())!.match(/of (\d+)/)![1]);
+  await expect(studies).toHaveCount(Math.min(total, 10));
+  await expect(pages.getByRole('link', { name: '10 per page' })).toHaveAttribute('aria-current', 'true');
+  await pages.getByRole('link', { name: '50 per page' }).click();
+  await expect(page).toHaveURL(/per=50/);
+  await expect(studies).toHaveCount(Math.min(total, 50));
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
 });
 
 test('the owner edits, unpublishes and deletes a study', async ({ page }) => {

@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { rateLimiter } from './auth.ts';
-import { db, now } from './db.ts';
+import { now, query, queryOne } from './db.ts';
 import { getSettings } from './site.ts';
 
 export type MessageKind = 'general' | 'prayer';
@@ -31,29 +31,31 @@ export function validateMessage(input: MessageInput): Record<string, string> {
   return errors;
 }
 
-export function saveMessage(input: MessageInput): number {
-  const result = db()
-    .prepare('INSERT INTO messages (kind, name, email, body, created_at) VALUES (?, ?, ?, ?, ?)')
-    .run(input.kind, input.name.trim(), input.email.trim(), input.body.trim(), now());
-  return Number(result.lastInsertRowid);
+export async function saveMessage(input: MessageInput): Promise<number> {
+  const row = await queryOne<{ id: number }>('INSERT INTO messages (kind, name, email, body, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id', [
+    input.kind,
+    input.name.trim(),
+    input.email.trim(),
+    input.body.trim(),
+    now(),
+  ]);
+  return row!.id;
 }
 
-export function listMessages(): Message[] {
-  return db()
-    .prepare('SELECT id, kind, name, email, body, created_at AS createdAt, read_at AS readAt FROM messages ORDER BY id DESC')
-    .all() as unknown as Message[];
+export async function listMessages(): Promise<Message[]> {
+  return query<Message>('SELECT id, kind, name, email, body, created_at AS "createdAt", read_at AS "readAt" FROM messages ORDER BY id DESC');
 }
 
-export function unreadCount(): number {
-  return (db().prepare('SELECT COUNT(*) AS n FROM messages WHERE read_at IS NULL').get() as { n: number }).n;
+export async function unreadCount(): Promise<number> {
+  return (await queryOne<{ n: number }>('SELECT COUNT(*)::int AS n FROM messages WHERE read_at IS NULL'))!.n;
 }
 
-export function markRead(id: number, read: boolean): void {
-  db().prepare('UPDATE messages SET read_at = ? WHERE id = ?').run(read ? now() : null, id);
+export async function markRead(id: number, read: boolean): Promise<void> {
+  await query('UPDATE messages SET read_at = $1 WHERE id = $2', [read ? now() : null, id]);
 }
 
-export function deleteMessage(id: number): void {
-  db().prepare('DELETE FROM messages WHERE id = ?').run(id);
+export async function deleteMessage(id: number): Promise<void> {
+  await query('DELETE FROM messages WHERE id = $1', [id]);
 }
 
 /**
@@ -62,7 +64,7 @@ export function deleteMessage(id: number): void {
  */
 export async function notify(input: MessageInput): Promise<void> {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
-  const settings = getSettings();
+  const settings = await getSettings();
   const to = input.kind === 'prayer' ? settings.prayerEmail || settings.gatherEmail : settings.gatherEmail;
   if (!SMTP_HOST || !SMTP_FROM || !to) return;
   try {

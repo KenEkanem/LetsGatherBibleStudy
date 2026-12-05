@@ -1,92 +1,112 @@
 # Deployment
 
-The site is a single Node.js process plus one data folder: the SQLite database and uploaded documents. It needs a host with a **persistent disk**. Serverless hosts such as Netlify, Vercel and Cloudflare Pages do not keep files between requests, so they are not suitable.
+The site is one Node.js web service plus a PostgreSQL database. Everything is in the database: studies, messages, settings, admin accounts and the uploaded Word and PDF documents. The web service keeps no files of its own, so it can run on a host without a disk.
+
+The chosen setup is **Render** for the website and **Supabase** for the PostgreSQL database, both on their free plans.
 
 ## Current status
 
-Not deployed yet. These steps need the owner:
+Not deployed yet. These steps need the owner or her developer:
 
-1. Approve a host and its monthly cost (options below).
-2. Register the domain, or confirm one she already owns.
-3. Provide SMTP details if contact messages should also arrive by email (optional).
+1. Create a Supabase account and a Render account (both free, no card needed to start).
+2. Follow the steps below.
+3. Optionally, register a domain and provide SMTP details for email notifications.
 
-Everything else is prepared and tested: the Docker image definition, HTTPS through Caddy, environment settings, the admin account script and backups.
+## Why Supabase for the database
 
-## Hosting options
+Render's own free PostgreSQL is deleted 30 days after it is created (unless upgraded to a paid plan) and has no backups, so it is only fit for trying things out. Supabase's free plan has no time limit. The site only uses Supabase as a PostgreSQL database; its other features (its own sign-in, file storage and so on) are not used. Check both providers' current terms before signing up, as free plans change.
 
-| Option | Approximate cost | Notes |
+| Part | Plan | Limits to know |
 | --- | --- | --- |
-| Small VPS (Hetzner, DigitalOcean or similar) with Docker | about $4 to $6 a month | **Recommended.** Uses `docker-compose.yml` as it is. Caddy provides HTTPS automatically. |
-| Fly.io machine with a volume | about $2 to $5 a month | Deploy from the `Dockerfile`, mount a volume at `/data`, and let Fly handle HTTPS (Caddy is not needed). |
-| Render web service with a disk | about $7 a month or more | Disks need a paid plan. Mount the disk at `/data`. |
-
-Prices change, so check them before signing up.
+| Website on Render | Free web service | Sleeps after a period without visitors; the first visit afterwards takes a little while to wake it. Upgrade to a paid instance to keep it always on. |
+| Database on Supabase | Free | 500 MB of database per project (enough for hundreds of studies with their documents). The project is **paused after 7 days without any activity**; a paused project keeps its data but the site cannot reach it until it is restored from the Supabase dashboard. Any visit to the site counts as activity. Upgrading later keeps the same data. |
 
 ## Environment variables
 
-See `.env.example`.
+See `.env.example` and `render.yaml`.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `SITE_URL` | Yes, **at build time** | The public address, for example `https://letsgatherbiblestudy.com`. Sets canonical links. It also lets the app trust the HTTPS proxy, which form origin checks and per-visitor rate limits depend on. |
-| `DOMAIN` | With Docker Compose | The domain on its own, for Caddy's certificate. |
-| `DATA_DIR` | No (default `./data`, `/data` in Docker) | Where the database and documents are stored. |
-| `HOST`, `PORT` | No (`0.0.0.0`, `4321` in Docker) | Where the Node server listens. |
+| `DATABASE_URL` | Yes, in production | Supabase's **Session pooler** connection string, with the database password filled in. Without it the app keeps a local PGlite database in `DATA_DIR` (for development). |
+| `DATABASE_CA` | Yes, with Supabase | The text of Supabase's SSL certificate (the downloaded `.crt` file). The connection is encrypted and the server is checked against this certificate. It can be pasted with its line breaks, or on one line with `\n` between lines. |
+| `SITE_URL` | Yes, **at build time** | The public address, for example `https://letsgather-bible-study.onrender.com`. Sets canonical links and lets the app trust Render's HTTPS proxy, which form origin checks and per-visitor rate limits depend on. Change it and redeploy when a custom domain is added. |
+| `HOST`, `PORT` | Set by `render.yaml` and Render | Where the Node server listens. |
+| `NODE_VERSION` | Set by `render.yaml` | Node 24. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | No | Email each contact message to the addresses set under **Site details**. Port 465 uses TLS directly, and other ports use STARTTLS. |
+| `DATA_DIR` | No | Only for local development or self-hosting without `DATABASE_URL`: where the local database is kept. |
 
-No secrets are stored in the code. The only secrets are the admin password, which is typed at a prompt and stored as a hash, and the optional SMTP password.
+No secrets are stored in the code. The only secrets are the database connection string, the admin password (typed at a prompt and stored as a hash) and the optional SMTP password.
 
-## Deploying to a VPS with Docker Compose
+## Deploying to Render with Supabase
 
-1. Create a small Ubuntu or Debian server and install Docker.
-2. Point the domain's DNS at the server: an `A` record for the domain and for `www`, plus `AAAA` records if the server has IPv6.
-3. Copy this repository to the server, then create the settings file:
+### 1. Create the database on Supabase
 
-   ```sh
-   cp .env.example .env
-   nano .env   # set SITE_URL, DOMAIN and, optionally, SMTP_*
-   ```
+1. Sign up at supabase.com and create a project. Choose the region **Central EU (Frankfurt)**, next to the Render region in `render.yaml`. Set a strong database password and keep it somewhere safe.
+2. Open **Connect** at the top of the project, choose **Session pooler**, and copy the connection string. It looks like `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`. Put the database password in place of `[YOUR-PASSWORD]`. If the password contains characters such as `@`, `:` or `/`, choose a password without them, or they break the address.
+   - Use the **Session pooler**, not the **Direct connection**: on the free plan the direct address only works over IPv6, which Render does not offer.
+3. In **Project Settings**, **Database**, **SSL Configuration**, choose **Download certificate**. Its text is `DATABASE_CA`.
 
-4. Build and start:
+The site creates its tables itself on first start, so nothing else needs doing in Supabase.
 
-   ```sh
-   docker compose up -d --build
-   ```
+### 2. Create the website on Render
 
-   Caddy obtains the HTTPS certificate on first start. Ports 80 and 443 must be open.
+1. Push this repository to GitHub (or GitLab).
+2. In Render, choose **New** then **Blueprint**, and select the repository. Render reads `render.yaml` and proposes one free web service.
+3. When asked for the secret values, set:
+   - `DATABASE_URL`: the Supabase session pooler connection string.
+   - `DATABASE_CA`: the whole text of the downloaded certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
+   - `SITE_URL`: `https://<service name>.onrender.com` (Render shows the address; change it later if you add a domain).
+   - SMTP values only if email notifications are wanted.
+4. Create the service. Render builds the site and starts it. The first deploy takes a few minutes.
 
-5. Create Ermelinda's admin account. She types her own password at the prompt:
+### 3. Create Ermelinda's admin account and copy the content
 
-   ```sh
-   docker compose exec app npm run admin -- her-email@example.com "Ermelinda"
-   ```
+Render's free plan has no shell, so these run once from a computer with this repository and Node 24, pointed at the Supabase database:
 
-6. Run the smoke tests below.
+```sh
+export DATABASE_URL='postgresql://...session pooler connection string...'
+export DATABASE_CA="$(cat prod-ca-2021.crt)"   # the downloaded certificate file
+
+# The existing studies, documents, messages and settings from the earlier version (data/site.db and data/uploads).
+node scripts/import-sqlite.ts data
+
+# Ermelinda's admin account. She types her own password at the prompt.
+npm run admin -- her-email@example.com "Ermelinda"
+```
+
+The import keeps every study's address and refuses to run twice. If there is no earlier content, skip it.
+
+### 4. Check it
+
+Run the smoke tests below against the `onrender.com` address.
 
 ### Updating
 
-```sh
-git pull
-docker compose up -d --build
-```
+Push to the repository, then choose **Manual Deploy** in Render (automatic deploys are off in `render.yaml`, so nothing goes live by accident; turn them on if preferred). The database schema is upgraded automatically on start. Take a backup first.
 
-The database is upgraded automatically on start. Take a backup first.
+### Adding a domain later
+
+Add the domain in the Render service settings and follow its DNS instructions, then set `SITE_URL` to the new address and redeploy.
 
 ## Backups
 
-All content lives in the `app-data` volume (`/data` in the container). To take a consistent copy while the site is running:
+- **Supabase's** free plan does not include backups that can be restored from its dashboard (paid plans do), so the copy below is the backup. Take one regularly, and always before an update.
+- **A copy you keep:** from any computer with the repository, export everything to plain files:
 
-```sh
-docker compose exec app npm run backup
-```
+  ```sh
+  DATABASE_URL='postgresql://...' DATABASE_CA="$(cat prod-ca-2021.crt)" npm run backup
+  ```
 
-This writes `/data/backups/<date>/` containing `site.db` and `uploads/`. **Copy backups off the server**, for example to a computer or cloud storage:
+  This writes `backups/<date>/` with each table as JSON and every uploaded document as its own file. Keep these copies somewhere safe, away from Render and Supabase.
 
-```sh
-docker compose cp app:/data/backups ./backups
-```
+## Self-hosting with Docker (alternative)
 
-To restore, stop the app, replace `/data/site.db` and `/data/uploads` with the backup copies, and start it again.
+`Dockerfile`, `docker-compose.yml` and `Caddyfile` still work for a small server with Docker. Without `DATABASE_URL` the app keeps its PostgreSQL database (PGlite) in the `/data` volume; set `DATABASE_URL` to use a separate PostgreSQL server instead.
+
+1. Copy the repository to the server, then `cp .env.example .env` and set `SITE_URL`, `DOMAIN` and optionally `DATABASE_URL` and `SMTP_*`.
+2. `docker compose up -d --build`. Caddy obtains the HTTPS certificate on first start; ports 80 and 443 must be open.
+3. `docker compose exec app npm run admin -- her-email@example.com "Ermelinda"`.
+4. Back up with `docker compose exec app npm run backup -- /data/backups/latest`, then copy `/data/backups` off the server.
 
 ## Production smoke tests
 
@@ -98,10 +118,12 @@ Run these after every deployment, against the real address:
 4. Signing in at `/admin` works, and signing out returns to the sign-in page.
 5. A test message sent from `/contact` appears under **Messages**, and by email if SMTP is set. Delete it afterwards.
 6. `/no-such-page` shows the custom "page not found" page.
-7. The response headers include `content-security-policy`, `x-frame-options: DENY` and `strict-transport-security`.
+7. The response headers include `content-security-policy` and `x-frame-options: DENY`.
 
 ## Operational notes
 
-- Rate limits (5 failed sign-ins per 15 minutes, 5 contact messages per hour per visitor) are kept in memory. They reset when the app restarts, which suits a single server.
-- Logs go to standard output. View them with `docker compose logs app`. Messages and passwords are never logged.
-- Uploads are limited to 15 MB in the app and 20 MB at the proxy.
+- Rate limits (5 failed sign-ins per 15 minutes, 5 contact messages per hour per visitor) are kept in memory. They reset when the app restarts or wakes from sleep, which suits a single small site.
+- Logs go to standard output. View them in the Render dashboard under **Logs** (or `docker compose logs app` when self-hosting). Messages and passwords are never logged.
+- The database connection uses a small pool (up to 5 connections), well within the Supabase pooler's free limits.
+- If the site shows errors after a quiet week, check whether the Supabase project was paused, and restore it from the Supabase dashboard.
+- Uploads are limited to 15 MB each (and 20 MB at the Caddy proxy when self-hosting). They are stored in the database, so they count towards Supabase's 500 MB.

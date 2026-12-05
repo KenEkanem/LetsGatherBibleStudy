@@ -1,4 +1,4 @@
-import { db, now, transaction } from './db.ts';
+import { now, query, queryOne, transaction, type Param } from './db.ts';
 import { bookOrder, getBook } from './bible.ts';
 import { formatReference, parseReference, rangeKeys, versesInLabel, type ScriptureRef } from './scripture.ts';
 import { isValidDate, searchText, slugify } from './text.ts';
@@ -103,11 +103,14 @@ export function validateStudy(input: StudyInput, forPublish: boolean): { refs: S
   return { refs, errors };
 }
 
-function uniqueSlug(title: string, excludeId?: number): string {
+async function uniqueSlug(title: string, excludeId?: number): Promise<string> {
   const base = slugify(title);
-  const taken = new Set(
-    (db().prepare('SELECT slug FROM studies WHERE (slug = ? OR slug LIKE ?) AND id IS NOT ?').all(base, `${base}-%`, excludeId ?? null) as { slug: string }[]).map((r) => r.slug),
-  );
+  const rows = await query<{ slug: string }>('SELECT slug FROM studies WHERE (slug = $1 OR slug LIKE $2) AND id IS DISTINCT FROM $3::int', [
+    base,
+    `${base}-%`,
+    excludeId ?? null,
+  ]);
+  const taken = new Set(rows.map((r) => r.slug));
   let slug = base;
   for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
   return slug;
@@ -143,33 +146,45 @@ function cleanParts(parts: Part[]): Part[] {
     .filter((part) => part.title || part.scripture || part.intro || part.context || part.questions.length);
 }
 
-function saveRefs(studyId: number, refs: ScriptureRef[]): void {
-  db().prepare('DELETE FROM study_refs WHERE study_id = ?').run(studyId);
-  const insert = db().prepare(
-    `INSERT INTO study_refs (study_id, position, book, start_chapter, start_verse, end_chapter, end_verse, start_key, end_key)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  refs.forEach((ref, i) => {
+async function saveRefs(studyId: number, refs: ScriptureRef[]): Promise<void> {
+  await query('DELETE FROM study_refs WHERE study_id = $1', [studyId]);
+  for (const [i, ref] of refs.entries()) {
     const keys = rangeKeys(ref);
-    insert.run(studyId, i, ref.book, ref.startChapter, ref.startVerse, ref.endChapter, ref.endVerse, keys.start, keys.end);
-  });
+    await query(
+      `INSERT INTO study_refs (study_id, position, book, start_chapter, start_verse, end_chapter, end_verse, start_key, end_key)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [studyId, i, ref.book, ref.startChapter, ref.startVerse, ref.endChapter, ref.endVerse, keys.start, keys.end],
+    );
+  }
 }
 
-export function createStudy(input: StudyInput): { id?: number; errors: FieldErrors } {
+export async function createStudy(input: StudyInput): Promise<{ id?: number; errors: FieldErrors }> {
   const { refs, errors } = validateStudy(input, false);
   if (Object.keys(errors).length) return { errors };
   const parts = cleanParts(input.parts);
-  const id = transaction(() => {
+  const id = await transaction(async () => {
     const time = now();
-    const result = db()
-      .prepare(
-        `INSERT INTO studies (section, topic, categories, slug, title, summary, session_date, intro, parts, conclusion, search_text, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(input.section, topicFor(input), JSON.stringify(cleanCategories(input.categories)), uniqueSlug(input.title), input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), time, time);
-    const studyId = Number(result.lastInsertRowid);
-    saveRefs(studyId, refs);
-    return studyId;
+    const row = await queryOne<{ id: number }>(
+      `INSERT INTO studies (section, topic, categories, slug, title, summary, session_date, intro, parts, conclusion, search_text, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      [
+        input.section,
+        topicFor(input),
+        JSON.stringify(cleanCategories(input.categories)),
+        await uniqueSlug(input.title),
+        input.title.trim(),
+        input.summary.trim(),
+        input.sessionDate,
+        input.intro.trim(),
+        JSON.stringify(parts),
+        input.conclusion.trim(),
+        searchText({ ...input, parts }),
+        time,
+        time,
+      ],
+    );
+    await saveRefs(row!.id, refs);
+    return row!.id;
   });
   return { id, errors: {} };
 }
@@ -179,53 +194,64 @@ export function createStudy(input: StudyInput): { id?: number; errors: FieldErro
  * for the status it ends up with, so a published study never goes live half finished and a failed
  * save never changes whether the study is public.
  */
-export function saveStudy(id: number, input: StudyInput, status: Status): { errors: FieldErrors } {
-  const existing = getStudy(id);
+export async function saveStudy(id: number, input: StudyInput, status: Status): Promise<{ errors: FieldErrors }> {
+  const existing = await getStudy(id);
   if (!existing) return { errors: { study: 'This study no longer exists.' } };
   const { refs, errors } = validateStudy(input, status === 'published');
   if (Object.keys(errors).length) return { errors };
   const parts = cleanParts(input.parts);
-  transaction(() => {
+  await transaction(async () => {
     // Once a study has been published its address stays the same, so shared links keep working.
-    const slug = !existing.publishedAt && existing.title !== input.title.trim() ? uniqueSlug(input.title, id) : existing.slug;
+    const slug = !existing.publishedAt && existing.title !== input.title.trim() ? await uniqueSlug(input.title, id) : existing.slug;
     const time = now();
-    db()
-      .prepare(
-        `UPDATE studies SET section = ?, topic = ?, categories = ?, slug = ?, title = ?, summary = ?, session_date = ?, intro = ?, parts = ?, conclusion = ?,
-         search_text = ?, status = ?, published_at = CASE WHEN ? = 'published' THEN COALESCE(published_at, ?) ELSE published_at END, updated_at = ?
-         WHERE id = ?`,
-      )
-      .run(input.section, topicFor(input), JSON.stringify(cleanCategories(input.categories)), slug, input.title.trim(), input.summary.trim(), input.sessionDate, input.intro.trim(), JSON.stringify(parts), input.conclusion.trim(), searchText({ ...input, parts }), status, status, time, time, id);
-    saveRefs(id, refs);
+    await query(
+      `UPDATE studies SET section = $1, topic = $2, categories = $3, slug = $4, title = $5, summary = $6, session_date = $7, intro = $8, parts = $9,
+       conclusion = $10, search_text = $11, status = $12,
+       published_at = CASE WHEN $12 = 'published' THEN COALESCE(published_at, $13) ELSE published_at END, updated_at = $13
+       WHERE id = $14`,
+      [
+        input.section,
+        topicFor(input),
+        JSON.stringify(cleanCategories(input.categories)),
+        slug,
+        input.title.trim(),
+        input.summary.trim(),
+        input.sessionDate,
+        input.intro.trim(),
+        JSON.stringify(parts),
+        input.conclusion.trim(),
+        searchText({ ...input, parts }),
+        status,
+        time,
+        id,
+      ],
+    );
+    await saveRefs(id, refs);
   });
   return { errors: {} };
 }
 
 /** Saves changes and keeps the current status. */
-export function updateStudy(id: number, input: StudyInput): { errors: FieldErrors } {
-  const existing = getStudy(id);
+export async function updateStudy(id: number, input: StudyInput): Promise<{ errors: FieldErrors }> {
+  const existing = await getStudy(id);
   if (!existing) return { errors: { study: 'This study no longer exists.' } };
   return saveStudy(id, input, existing.status);
 }
 
 /** Publishes the study as it is currently saved. */
-export function publishStudy(id: number): { errors: FieldErrors } {
-  const study = getStudy(id);
+export async function publishStudy(id: number): Promise<{ errors: FieldErrors }> {
+  const study = await getStudy(id);
   if (!study) return { errors: { study: 'This study no longer exists.' } };
   return saveStudy(id, { ...study, references: study.references.map(formatReference) }, 'published');
 }
 
-export function unpublishStudy(id: number): void {
-  db().prepare(`UPDATE studies SET status = 'draft', updated_at = ? WHERE id = ?`).run(now(), id);
+export async function unpublishStudy(id: number): Promise<void> {
+  await query(`UPDATE studies SET status = 'draft', updated_at = $1 WHERE id = $2`, [now(), id]);
 }
 
-/** Removes the study and returns the stored file names of its documents so the caller can delete the files. */
-export function deleteStudy(id: number): string[] {
-  return transaction(() => {
-    const files = (db().prepare('SELECT stored_name FROM documents WHERE study_id = ?').all(id) as { stored_name: string }[]).map((r) => r.stored_name);
-    db().prepare('DELETE FROM studies WHERE id = ?').run(id);
-    return files;
-  });
+/** Removes the study, with its references and documents. */
+export async function deleteStudy(id: number): Promise<void> {
+  await query('DELETE FROM studies WHERE id = $1', [id]);
 }
 
 interface StudyRow {
@@ -255,12 +281,9 @@ interface RefRow {
   end_verse: number | null;
 }
 
-function hydrate(rows: StudyRow[]): Study[] {
+async function hydrate(rows: StudyRow[]): Promise<Study[]> {
   if (!rows.length) return [];
-  const ids = rows.map((r) => r.id);
-  const refRows = db()
-    .prepare(`SELECT * FROM study_refs WHERE study_id IN (${ids.map(() => '?').join(',')}) ORDER BY position`)
-    .all(...ids) as unknown as RefRow[];
+  const refRows = await query<RefRow>('SELECT * FROM study_refs WHERE study_id = ANY($1::int[]) ORDER BY position', [rows.map((r) => r.id)]);
   return rows.map((row) => ({
     id: row.id,
     section: row.section,
@@ -284,34 +307,34 @@ function hydrate(rows: StudyRow[]): Study[] {
   }));
 }
 
-const all = (sql: string, ...params: (string | number | null)[]) => hydrate(db().prepare(sql).all(...params) as unknown as StudyRow[]);
+const all = async (sql: string, ...params: Param[]) => hydrate(await query<StudyRow>(sql, params));
 
-export function getStudy(id: number): Study | undefined {
-  return all('SELECT * FROM studies WHERE id = ?', id)[0];
+export async function getStudy(id: number): Promise<Study | undefined> {
+  return (await all('SELECT * FROM studies WHERE id = $1', id))[0];
 }
 
 /** A published study by its address. Pages redirect when the section or book in the link is out of date. */
-export function getPublishedStudy(slug: string): Study | undefined {
-  return all(`SELECT * FROM studies WHERE slug = ? AND status = 'published'`, slug)[0];
+export async function getPublishedStudy(slug: string): Promise<Study | undefined> {
+  return (await all(`SELECT * FROM studies WHERE slug = $1 AND status = 'published'`, slug))[0];
 }
 
-export function listStudies(filter: { section?: Section; status?: Status } = {}): Study[] {
+export async function listStudies(filter: { section?: Section; status?: Status } = {}): Promise<Study[]> {
   return all(
-    `SELECT * FROM studies WHERE (?1 IS NULL OR section = ?1) AND (?2 IS NULL OR status = ?2) ORDER BY updated_at DESC`,
+    `SELECT * FROM studies WHERE ($1::text IS NULL OR section = $1) AND ($2::text IS NULL OR status = $2) ORDER BY updated_at DESC, id DESC`,
     filter.section ?? null,
     filter.status ?? null,
   );
 }
 
 /** Published Let's Gather studies, newest session first. */
-export function listGatherings(): Study[] {
+export async function listGatherings(): Promise<Study[]> {
   return all(`SELECT * FROM studies WHERE section = 'gathering' AND status = 'published' ORDER BY COALESCE(session_date, published_at) DESC, id DESC`);
 }
 
 /** Published Let’s Gather studies grouped by topic, A to Z, each topic's studies newest first. */
-export function gatheringsByTopic(): { topic: string; studies: Study[] }[] {
+export async function gatheringsByTopic(): Promise<{ topic: string; studies: Study[] }[]> {
   const groups = new Map<string, { topic: string; studies: Study[] }>();
-  for (const study of listGatherings()) {
+  for (const study of await listGatherings()) {
     const key = study.topic.toLocaleLowerCase('en-GB');
     const group = groups.get(key) ?? { topic: study.topic, studies: [] };
     // When the same topic was typed with different capitals, show the capitalised spelling.
@@ -326,15 +349,15 @@ export function gatheringsByTopic(): { topic: string; studies: Study[] }[] {
 export const categorySlug = (name: string) => slugify(name);
 
 /** Every category name in use, including on drafts, A to Z. Offered as choices in the study editor. */
-export function knownCategories(): string[] {
-  const names = all('SELECT * FROM studies').flatMap((study) => study.categories);
+export async function knownCategories(): Promise<string[]> {
+  const names = (await all('SELECT * FROM studies')).flatMap((study) => study.categories);
   return cleanCategories(names).sort((a, b) => a.localeCompare(b, 'en-GB', { sensitivity: 'base' }));
 }
 
 /** Categories used by published studies, A to Z, with how many studies each has. */
-export function listCategories(): { name: string; slug: string; count: number }[] {
+export async function listCategories(): Promise<{ name: string; slug: string; count: number }[]> {
   const groups = new Map<string, { name: string; slug: string; count: number }>();
-  for (const study of all(`SELECT * FROM studies WHERE status = 'published'`)) {
+  for (const study of await all(`SELECT * FROM studies WHERE status = 'published'`)) {
     for (const name of study.categories) {
       const slug = categorySlug(name);
       const group = groups.get(slug) ?? { name, slug, count: 0 };
@@ -346,22 +369,21 @@ export function listCategories(): { name: string; slug: string; count: number }[
 }
 
 /** Published studies in a category, Let’s Gather first, each section newest first. */
-export function studiesInCategory(slug: string): Study[] {
-  return all(`SELECT * FROM studies WHERE status = 'published' ORDER BY section DESC, COALESCE(session_date, published_at) DESC, id DESC`).filter((study) =>
-    study.categories.some((name) => categorySlug(name) === slug),
-  );
+export async function studiesInCategory(slug: string): Promise<Study[]> {
+  const studies = await all(`SELECT * FROM studies WHERE status = 'published' ORDER BY section DESC, COALESCE(session_date, published_at) DESC, id DESC`);
+  return studies.filter((study) => study.categories.some((name) => categorySlug(name) === slug));
 }
 
-export function latestStudies(limit: number): Study[] {
-  return all(`SELECT * FROM studies WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT ?`, limit);
+export async function latestStudies(limit: number): Promise<Study[]> {
+  return all(`SELECT * FROM studies WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT $1`, limit);
 }
 
 /** The book a devotion study is filed under: the book of its first Scripture reference. */
 export const studyBook = (study: Study) => study.references[0]?.book;
 
 /** Published devotion studies grouped by Bible book in canonical order, each book's studies in passage order. */
-export function devotionsByBook(): { book: string; studies: Study[] }[] {
-  const studies = all(`SELECT * FROM studies WHERE section = 'devotion' AND status = 'published'`);
+export async function devotionsByBook(): Promise<{ book: string; studies: Study[] }[]> {
+  const studies = await all(`SELECT * FROM studies WHERE section = 'devotion' AND status = 'published'`);
   const groups = new Map<string, Study[]>();
   for (const study of studies) {
     const book = studyBook(study);
@@ -421,26 +443,26 @@ export function answerForVerses(study: Pick<Study, 'parts' | 'references'>, quer
   return null;
 }
 
-export function searchByReference(query: ScriptureRef): Study[] {
-  const { start, end } = rangeKeys(query);
+export async function searchByReference(ref: ScriptureRef): Promise<Study[]> {
+  const { start, end } = rangeKeys(ref);
   return all(
     `SELECT s.* FROM studies s
      JOIN (SELECT study_id, MIN(end_key - start_key) AS span FROM study_refs
-           WHERE book = ? AND start_key <= ? AND end_key >= ? GROUP BY study_id) m ON m.study_id = s.id
+           WHERE book = $1 AND start_key <= $2 AND end_key >= $3 GROUP BY study_id) m ON m.study_id = s.id
      WHERE s.status = 'published'
      ORDER BY m.span ASC, s.published_at DESC`,
-    query.book,
+    ref.book,
     end,
     start,
   );
 }
 
 /** Finds published studies containing every word of the query. */
-export function searchByText(query: string): Study[] {
-  const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 1).slice(0, 8);
+export async function searchByText(text: string): Promise<Study[]> {
+  const words = text.toLowerCase().split(/\s+/).filter((w) => w.length > 1).slice(0, 8);
   if (!words.length) return [];
-  const candidates = all(
-    `SELECT * FROM studies WHERE status = 'published' AND ${words.map(() => `search_text LIKE ? ESCAPE '\\'`).join(' AND ')}`,
+  const candidates = await all(
+    `SELECT * FROM studies WHERE status = 'published' AND ${words.map((_, i) => `search_text LIKE $${i + 1} ESCAPE '\\'`).join(' AND ')}`,
     ...words.map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`),
   );
   const inTitle = (s: Study) => words.filter((w) => s.title.toLowerCase().includes(w)).length;

@@ -430,6 +430,11 @@ a.card:hover,
   color: var(--ink-soft);
 }
 
+.prose .align-left { text-align: left; }
+.prose .align-center { text-align: center; }
+.prose .align-right { text-align: right; }
+.prose .align-justify { text-align: justify; }
+
 .prose > * + * {
   margin-top: 1.1em;
 }

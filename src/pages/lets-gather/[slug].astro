@@ -5,11 +5,12 @@ import { getPublishedStudy, SECTIONS, studyPath } from '../../lib/studies.ts';
 import { listDocuments } from '../../lib/documents.ts';
 import { excerpt, plainText } from '../../lib/text.ts';
 
-const study = getPublishedStudy(Astro.params.slug ?? '');
+const study = await getPublishedStudy(Astro.params.slug ?? '');
 if (!study) return Astro.rewrite('/404');
 if (studyPath(study) !== Astro.url.pathname) return Astro.redirect(studyPath(study), 301);
+const documents = await listDocuments(study.id);
 ---
 
 <Site title={study.title} description={study.summary || excerpt(plainText(study.intro), 160) || undefined}>
-  <StudyArticle study={study} documents={listDocuments(study.id)} crumbs={[{ href: SECTIONS.gathering.path, label: SECTIONS.gathering.name }]} />
+  <StudyArticle study={study} documents={documents} crumbs={[{ href: SECTIONS.gathering.path, label: SECTIONS.gathering.name }]} />
 </Site>

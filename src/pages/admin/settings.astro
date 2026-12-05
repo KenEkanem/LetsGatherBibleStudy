@@ -4,17 +4,17 @@ import Admin from '../../layouts/Admin.astro';
 import TextField from '../../components/admin/TextField.astro';
 import { getSettings, saveSettings, validateSettings, type SiteSettings } from '../../lib/site.ts';
 
-let values = getSettings();
+let values = await getSettings();
 let errors: Record<string, string> = {};
 
 if (Astro.request.method === 'POST') {
   const form = await readForm(Astro.request);
   if (!form) return badRequest();
   const text = (name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
-  values = { homeIntro: text('homeIntro'), about: text('about'), gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
+  values = { ...(await getSettings()), homeTitle: text('homeTitle'), homeIntro: text('homeIntro'), readingAlignment: text('readingAlignment') as SiteSettings['readingAlignment'], gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
   errors = validateSettings(values);
   if (!Object.keys(errors).length) {
-    saveSettings(values);
+    await saveSettings(values);
     return Astro.redirect('/admin/settings?notice=settings', 303);
   }
 }
@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST') {
 
 <Admin title="Site details">
   <h1>Site details</h1>
-  <p class="hint">Contact details, social links and the text on the home and About pages.</p>
+  <p class="hint">Contact details, social links, and home page welcome text.</p>
 
   <form method="post" class="panel settings" novalidate>
     {
@@ -56,8 +56,16 @@ if (Astro.request.method === 'POST') {
     />
 
     <h2>Pages</h2>
-    <TextField label="Home page introduction" name="homeIntro" id="homeIntro" value={values.homeIntro} rows={4} hint="Plain text under the main heading. Leave empty to use the standard introduction." error={errors.homeIntro} />
-    <TextField label="About page" name="about" id="about" value={values.about} rows={14} formatted hint="Leave empty to show a short standard description." error={errors.about} />
+    <TextField label="Home page welcome heading" name="homeTitle" id="homeTitle" value={values.homeTitle} rows={2} hint="Leave empty to use the standard heading." error={errors.homeTitle} />
+    <TextField label="Home page welcome message" name="homeIntro" id="homeIntro" value={values.homeIntro} rows={4} hint="Plain text under the main heading. Leave empty to use the standard introduction." error={errors.homeIntro} />
+    <div class="field">
+      <label for="readingAlignment">Reading text alignment</label>
+      <p class="hint" id="readingAlignment-hint">This applies to published study reading. The default is justified text.</p>
+      <select id="readingAlignment" name="readingAlignment" aria-describedby="readingAlignment-hint">
+        <option value="justify" selected={values.readingAlignment === 'justify'}>Justify</option>
+        <option value="left" selected={values.readingAlignment === 'left'}>Left</option>
+      </select>
+    </div>
 
     <button class="button" type="submit">Save site details</button>
   </form>

@@ -5,7 +5,7 @@ import { BOOKS } from '../../lib/bible.ts';
 import { versesInLabel } from '../../lib/scripture.ts';
 import { answerId, devotionsByBook, studyPath } from '../../lib/studies.ts';
 
-const groups = devotionsByBook();
+const groups = await devotionsByBook();
 // A book chosen in a link, such as the book in a devotional's breadcrumb, starts selected.
 const selected = BOOKS.find((b) => b.id === Astro.url.searchParams.get('book'))?.id;
 const byBook = new Map(groups.map((g) => [g.book, g.studies]));

@@ -1,18 +1,18 @@
 ---
 import Admin from '../../../../layouts/Admin.astro';
-import { listDocuments, removeFiles } from '../../../../lib/documents.ts';
+import { listDocuments } from '../../../../lib/documents.ts';
 import { deleteStudy, getStudy } from '../../../../lib/studies.ts';
 
 const id = Number(Astro.params.id);
-const study = getStudy(id);
+const study = await getStudy(id);
 if (!study) return Astro.rewrite('/404');
 
 if (Astro.request.method === 'POST') {
-  removeFiles(deleteStudy(id));
+  await deleteStudy(id);
   return Astro.redirect('/admin?notice=deleted', 303);
 }
 
-const documents = listDocuments(id);
+const documents = await listDocuments(id);
 ---
 
 <Admin title={`Delete: ${study.title}`}>

@@ -4,7 +4,7 @@ import Site from '../layouts/Site.astro';
 import { contactLimiter, notify, saveMessage, validateMessage, type MessageInput } from '../lib/messages.ts';
 import { getSettings } from '../lib/site.ts';
 
-const settings = getSettings();
+const settings = await getSettings();
 const sent = Astro.url.searchParams.get('sent');
 let values: MessageInput = { kind: Astro.url.searchParams.get('type') === 'prayer' ? 'prayer' : 'general', name: '', email: '', body: '' };
 let errors: Record<string, string> = {};
@@ -26,7 +26,7 @@ if (Astro.request.method === 'POST') {
       failure = 'We have received several messages from you in the last hour. Please wait a little before sending another.';
     } else {
       contactLimiter.hit(Astro.clientAddress);
-      saveMessage(values);
+      await saveMessage(values);
       void notify(values);
       return Astro.redirect(`/contact?sent=${values.kind}`, 303);
     }

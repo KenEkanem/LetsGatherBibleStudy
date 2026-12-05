@@ -6,16 +6,41 @@ import { formatReference } from '../../lib/scripture.ts';
 import { listStudies, questionCount, SECTIONS, type Section } from '../../lib/studies.ts';
 import { formatDate } from '../../lib/text.ts';
 
+/** What each kind of study is called on its badge in the list of all studies. */
+const KINDS: Record<Section, string> = { gathering: 'Commentary', devotion: 'Devotional' };
+
 const sectionParam = Astro.url.searchParams.get('section');
 const section = sectionParam === 'gathering' || sectionParam === 'devotion' ? (sectionParam as Section) : undefined;
-const studies = listStudies({ section });
-const all = listStudies();
-const counts = { published: all.filter((s) => s.status === 'published').length, drafts: all.filter((s) => s.status === 'draft').length, unread: unreadCount() };
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+// Every word searched for must appear in the study's title, topic, section or Bible references.
+const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+const matching = (await listStudies({ section })).filter((study) => {
+  const text = [study.title, study.topic, SECTIONS[study.section].name, KINDS[study.section], ...study.references.map(formatReference)].join(' ').toLowerCase();
+  return words.every((word) => text.includes(word));
+});
+
+// Ten studies to a page by default, or 50 or 100. The page and size are in the address.
+const PAGE_SIZES = [10, 50, 100];
+const perParam = Number(Astro.url.searchParams.get('per'));
+const per = PAGE_SIZES.includes(perParam) ? perParam : PAGE_SIZES[0];
+const pageCount = Math.max(1, Math.ceil(matching.length / per));
+const page = Math.min(Math.max(1, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)), pageCount);
+const first = (page - 1) * per;
+const studies = matching.slice(first, first + per);
+const pageLink = (target: number, size = per) =>
+  withSearch({ ...(section ? { section } : {}), ...(size !== PAGE_SIZES[0] ? { per: String(size) } : {}), ...(target > 1 ? { page: String(target) } : {}) });
+const all = await listStudies();
+const counts = { published: all.filter((s) => s.status === 'published').length, drafts: all.filter((s) => s.status === 'draft').length, unread: await unreadCount() };
 const firstName = Astro.locals.user!.name.split(' ')[0];
+// The filters keep any search, so switching section does not lose it.
+const withSearch = (params: Record<string, string>) => {
+  const search = new URLSearchParams({ ...params, ...(query ? { q: query } : {}) }).toString();
+  return search ? `/admin?${search}` : '/admin';
+};
 const filters = [
-  { href: '/admin', label: 'All studies', active: !section },
-  { href: '/admin?section=gathering', label: SECTIONS.gathering.name, active: section === 'gathering' },
-  { href: '/admin?section=devotion', label: SECTIONS.devotion.name, active: section === 'devotion' },
+  { href: withSearch({}), label: 'All studies', active: !section },
+  { href: withSearch({ section: 'gathering' }), label: SECTIONS.gathering.name, active: section === 'gathering' },
+  { href: withSearch({ section: 'devotion' }), label: SECTIONS.devotion.name, active: section === 'devotion' },
 ];
 ---
 
@@ -47,21 +72,48 @@ const filters = [
     </nav>
   </div>
 
+  <div class="toolbar">
+    <form class="search" action="/admin" method="get" role="search">
+      {section && <input type="hidden" name="section" value={section} />}
+      {per !== PAGE_SIZES[0] && <input type="hidden" name="per" value={per} />}
+      <label for="study-search" class="visually-hidden">Search studies</label>
+      <input id="study-search" type="search" name="q" value={query} placeholder="Search by title, topic or passage" maxlength="120" autocomplete="off" />
+      <button class="button" type="submit"><Icon name="search" size={18} /> Search</button>
+    </form>
+    <div class="views" role="group" aria-label="View" hidden>
+      <button type="button" data-admin-view="list" aria-pressed="true"><Icon name="list" size={18} /> List</button>
+      <button type="button" data-admin-view="grid" aria-pressed="false"><Icon name="grid" size={18} /> Grid</button>
+    </div>
+  </div>
+
   {
-    studies.length === 0 ? (
-      <p class="empty">
-        No studies yet. <a href="/admin/studies/new">Add the first one</a>, either by uploading a Word document or by typing it in.
+    query && (
+      <p class="results" role="status">
+        {matching.length} {matching.length === 1 ? 'study matches' : 'studies match'} “{query}”. <a href={section ? `/admin?section=${section}` : '/admin'}>Clear search</a>
       </p>
+    )
+  }
+
+  {
+    matching.length === 0 ? (
+      query ? (
+        <p class="empty">No studies match these words. Try a title, a topic such as Anxiety, or a passage such as Genesis 1.</p>
+      ) : (
+        <p class="empty">
+          No studies yet. <a href="/admin/studies/new">Add the first one</a>, either by uploading a Word document or by typing it in.
+        </p>
+      )
     ) : (
       <ul class="studies">
         {studies.map((study) => (
           <li class="card">
             <div class="main">
+              {!section && <span class:list={['kind', study.section]}>{KINDS[study.section]}</span>}
               <a class="card-link title" href={`/admin/studies/${study.id}`}>
                 {study.title}
               </a>
               <p class="detail">
-                {[SECTIONS[study.section].name, study.references[0] && formatReference(study.references[0]), `${questionCount(study)} questions`, `changed ${formatDate(study.updatedAt)}`]
+                {[study.references[0] && formatReference(study.references[0]), `${questionCount(study)} questions`, `changed ${formatDate(study.updatedAt)}`]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
@@ -72,7 +124,54 @@ const filters = [
       </ul>
     )
   }
+
+  {
+    matching.length > 0 && (
+      <nav class="pager" aria-label="Pages of studies">
+        <p class="range">
+          Showing {first + 1}–{first + studies.length} of {matching.length} {matching.length === 1 ? 'study' : 'studies'}
+        </p>
+        <div class="per">
+          <span class="per-label" aria-hidden="true">
+            Per page
+          </span>
+          {PAGE_SIZES.map((size) => (
+            <a href={pageLink(1, size)} aria-current={size === per ? 'true' : undefined} aria-label={`${size} per page`}>
+              {size}
+            </a>
+          ))}
+        </div>
+        <div class="steps">
+          {page > 1 ? <a href={pageLink(page - 1)} rel="prev">Previous</a> : <span aria-disabled="true">Previous</span>}
+          {page < pageCount ? <a href={pageLink(page + 1)} rel="next">Next</a> : <span aria-disabled="true">Next</span>}
+        </div>
+      </nav>
+    )
+  }
 </Admin>
+
+<script>
+  // List or grid, remembered on this device. The choice is applied before the page draws (see PageState).
+  const root = document.documentElement;
+  const views = document.querySelector<HTMLElement>('.views');
+  if (views) {
+    views.hidden = false;
+    const buttons = [...views.querySelectorAll<HTMLButtonElement>('button')];
+    const show = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.adminView === (root.dataset.adminView ?? 'list'))));
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        root.dataset.adminView = button.dataset.adminView;
+        try {
+          localStorage.setItem('lg-admin-view', button.dataset.adminView ?? 'list');
+        } catch {
+          // Storage can be unavailable, e.g. in private windows. The view still changes on this page.
+        }
+        show();
+      }),
+    );
+    show();
+  }
+</script>
 
 <style>
   .welcome {
@@ -109,7 +208,7 @@ const filters = [
 
   .stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 6.5rem));
     gap: 0.6rem;
     margin: 0;
   }
@@ -202,9 +301,187 @@ const filters = [
     color: var(--success);
   }
 
+  /* Paging under the list, as on the Let’s Gather page: the count on the left, page size and Previous and Next on the right. */
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+  }
+
+  .range {
+    margin-right: auto;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .per,
+  .steps {
+    display: flex;
+    align-items: center;
+  }
+
+  .steps {
+    margin-left: auto;
+  }
+
+  .per-label {
+    margin-right: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .pager :is(a, span[aria-disabled]) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.5rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .pager :is(a, span[aria-disabled]) + :is(a, span[aria-disabled]) {
+    margin-left: -1px;
+  }
+
+  .pager a:hover {
+    background: var(--panel-soft);
+  }
+
+  .pager a[aria-current='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .pager span[aria-disabled] {
+    color: var(--muted);
+    opacity: 0.55;
+  }
+
+  /* Search on the left, list or grid on the right. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .search {
+    display: flex;
+    flex: 1 1 20rem;
+    max-width: 32rem;
+  }
+
+  .search input {
+    margin: 0;
+    border-right: 0;
+  }
+
+  .search .button {
+    flex: none;
+  }
+
+  .views {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .views[hidden] {
+    display: none;
+  }
+
+  .views button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.6rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .views button + button {
+    margin-left: -1px;
+  }
+
+  .views button:hover {
+    color: var(--ink);
+  }
+
+  .views button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .results {
+    margin-bottom: 0.9rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+
+  /* The kind of study, shown as a badge in the list of all studies. */
+  .kind {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .kind.gathering {
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+  }
+
+  .kind.devotion {
+    background: var(--notice);
+    color: var(--success);
+  }
+
+  .kind + .title {
+    display: block;
+  }
+
+  /* Grid: studies as cards in columns, status under the details. */
+  :global(html[data-admin-view='grid']) .studies {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  :global(html[data-admin-view='grid']) .studies li {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 1.1rem 1.2rem;
+  }
+
+  :global(html[data-admin-view='grid']) .main {
+    width: 100%;
+  }
+
+
   @media (max-width: 52rem) {
     .welcome {
       grid-template-columns: 1fr;
+    }
+
+    .stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

@@ -8,7 +8,7 @@ import { getStudy, saveStudy, studyPath, type StudyInput } from '../../../../lib
 import { formatDate } from '../../../../lib/text.ts';
 
 const id = Number(Astro.params.id);
-const study = getStudy(id);
+const study = await getStudy(id);
 if (!study) return Astro.rewrite('/404');
 
 let values: StudyInput = { ...study, references: study.references.map(formatReference) };
@@ -20,7 +20,7 @@ if (Astro.request.method === 'POST') {
   const intent = String(form.get('intent') ?? 'save');
   values = parseStudyForm(form);
   const status = intent === 'publish' ? 'published' : intent === 'unpublish' ? 'draft' : study.status;
-  ({ errors } = saveStudy(id, values, status));
+  ({ errors } = await saveStudy(id, values, status));
 
   if (!Object.keys(errors).length) {
     if (intent === 'preview') return Astro.redirect(`/admin/studies/${id}/preview`, 303);
@@ -29,8 +29,8 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const current = getStudy(id)!;
-const documents = listDocuments(id);
+const current = (await getStudy(id))!;
+const documents = await listDocuments(id);
 const uploadError = UPLOAD_ERRORS[Number(Astro.url.searchParams.get('upload-error') ?? -1)];
 ---
 
