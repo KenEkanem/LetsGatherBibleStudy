@@ -1,0 +1,86 @@
+# Checks every push and pull request, and deploys the live branch to Render once everything passes.
+#
+# Setup (once), see DEPLOYMENT.md, "Automatic deploys":
+# - In Render, turn Auto-Deploy off, so nothing goes live before the checks pass.
+# - Copy the service's Deploy Hook (Render: Settings, Deploy Hook) into the GitHub secret RENDER_DEPLOY_HOOK_URL.
+# - Optionally set the GitHub variable SITE_URL to the live address (default below).
+name: Check and deploy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  check:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - name: Unit and integration tests
+        run: npm test
+      - run: npm run build
+
+      - name: Install the browser for the end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end and accessibility tests
+        run: npm run test:e2e
+
+      - name: Keep the test traces when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Render and check the live site
+    needs: check
+    # The branch Render serves. Change it here if the live site moves to another branch.
+    if: github.event_name != 'pull_request' && github.ref_name == 'ux-postgres'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time; a newer push waits for the current one instead of cutting it short.
+    concurrency:
+      group: deploy-live
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL || 'https://letsgatherbiblestudy.onrender.com' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Ask Render to deploy this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::The secret RENDER_DEPLOY_HOOK_URL is not set. See DEPLOYMENT.md, Automatic deploys."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null -X POST "${HOOK}&ref=${GITHUB_SHA}"
+          echo "Render is deploying ${GITHUB_SHA::7}."
+
+      - name: Wait for the new version and check the live site
+        run: node scripts/smoke.ts "${{ vars.SITE_URL || 'https://letsgatherbiblestudy.onrender.com' }}" "$GITHUB_SHA"

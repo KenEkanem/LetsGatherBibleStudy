@@ -569,6 +569,13 @@ test('unknown pages return a helpful 404', async ({ page }) => {
   expect((await page.request.get('/files/999/missing.pdf')).status()).toBe(404);
 });
 
+test('the health check reports that the site and its database answer', async ({ request }) => {
+  const response = await request.get('/healthz');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(await response.json()).toMatchObject({ status: 'ok' });
+});
+
 test('public pages pass accessibility checks, link only to working pages and send security headers', async ({ page }) => {
   const pages = ['/', '/lets-gather', '/devotionals', '/devotionals/genesis', '/devotionals/genesis/genesis-chapter-1', '/search?q=Genesis%201', '/about', '/contact', '/no-such-page'];
   const links = new Set<string>();
