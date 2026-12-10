@@ -2,15 +2,11 @@
 import Site from '../layouts/Site.astro';
 import { getContent } from '../lib/content.ts';
 import { emphasis, renderMarkdown } from '../lib/text.ts';
+import { logoVersion } from '../lib/logo.ts';
 
 const content = await getContent();
-// The four circles of the Let’s Gather mark, drawn large and cut into thin vertical slats.
-const circles = [
-  { x: 110, y: 110, fill: 'url(#about-warm)' },
-  { x: 210, y: 110, fill: 'url(#about-warm)' },
-  { x: 110, y: 210, fill: 'url(#about-warm)' },
-  { x: 210, y: 210, fill: 'url(#about-gold)' },
-];
+// The uploaded site logo is shown large here; without one, the standard picture.
+const logo = await logoVersion().catch(() => null);
 ---
 
 <Site title="About" description="About Let’s Gather Bible Study: Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.">
@@ -21,27 +17,22 @@ const circles = [
         <h1 id="about-title" data-size={content.size('aboutTitle')} set:html={emphasis(content.text('aboutTitle'))} />
         <p class="intro" data-size={content.size('aboutIntro')}>{content.text('aboutIntro')}</p>
       </div>
-      <svg class="mark" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="about-warm" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" class="stop light-start" />
-            <stop offset="1" class="stop light-end" />
-          </linearGradient>
-          <linearGradient id="about-gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" class="stop accent-start" />
-            <stop offset="1" class="stop accent-end" />
-          </linearGradient>
-          <pattern id="about-slats" width="9" height="320" patternUnits="userSpaceOnUse">
-            <rect width="5.5" height="320" fill="#fff" />
-          </pattern>
-          <mask id="about-slat-mask">
-            <rect width="320" height="320" fill="url(#about-slats)" />
-          </mask>
-        </defs>
-        <g mask="url(#about-slat-mask)">
-          {circles.map((c) => <circle cx={c.x} cy={c.y} r="66" fill={c.fill} />)}
-        </g>
-      </svg>
+      {
+        logo ? (
+          <img class="art" src={`/logo?v=${encodeURIComponent(logo)}`} alt="" fetchpriority="high" />
+        ) : (
+          <img
+            class="art"
+            src="/images/about-800.webp"
+            srcset="/images/about-480.webp 480w, /images/about-800.webp 800w, /images/about-1197.webp 1197w"
+            sizes="(max-width: 48rem) 90vw, 28rem"
+            width="1197"
+            height="1280"
+            alt="A woman seen from behind, holding an open Bible up high and a sword at her side, standing before the Earth."
+            fetchpriority="high"
+          />
+        )
+      }
     </div>
   </section>
 
@@ -51,7 +42,7 @@ const circles = [
 </Site>
 
 <style>
-  /* A dark banner in every theme: the statement on the left, the slatted mark on the right. */
+  /* A dark banner in every theme: the statement on the left, the picture on the right. */
   .about-banner {
     background:
       radial-gradient(ellipse 40% 55% at 72% 50%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 70%),
@@ -91,27 +82,15 @@ const circles = [
     color: rgb(255 255 255 / 0.85);
   }
 
-  /* The mark's gradients follow the theme's accent colour (set in the stylesheet, as inline styles are not allowed). */
-  .light-start {
-    stop-color: color-mix(in srgb, var(--brand-light) 45%, white);
-  }
-
-  .light-end {
-    stop-color: color-mix(in srgb, var(--brand-shade) 80%, black);
-  }
-
-  .accent-start {
-    stop-color: var(--brand-light);
-  }
-
-  .accent-end {
-    stop-color: var(--brand-shade);
-  }
-
-  .mark {
+  /* The picture is light, so it sits on the dark banner as a rounded card. */
+  .art {
     justify-self: center;
-    width: min(100%, 26rem);
+    width: min(100%, 28rem);
     height: auto;
+    max-height: 34rem;
+    object-fit: contain;
+    border-radius: 1.25rem;
+    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.5);
   }
 
   .body {
@@ -130,10 +109,9 @@ const circles = [
       min-height: 0;
     }
 
-    .mark {
+    .art {
       order: -1;
-      width: min(60%, 14rem);
-      justify-self: start;
+      width: min(100%, 22rem);
     }
   }
 </style>
