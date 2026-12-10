@@ -7,13 +7,18 @@ import { bookCards, topicCards } from '../lib/cards.ts';
 import { devotionsByBook, gatheringsByTopic, latestStudies, SECTIONS, studyPath } from '../lib/studies.ts';
 import { formatReference } from '../lib/scripture.ts';
 import { getSettings, socialLinks } from '../lib/site.ts';
-import { formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
+import { getContent } from '../lib/content.ts';
+import { emphasis, formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 const settings = await getSettings();
+const content = await getContent();
 const topics = await gatheringsByTopic();
 const books = await devotionsByBook();
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
 const [latest] = await latestStudies(1);
+const title = content.text('homeTitle');
+// A sentence-length heading is set smaller so it does not bury the picture.
+const longTitle = title.replace(/\*/g, '').length > 40;
 ---
 
 <Site>
@@ -29,10 +34,9 @@ const [latest] = await latestStudies(1);
       fetchpriority="high"
     />
     <div class="wrap banner-text">
-      <h1 id="banner-title">{settings.homeTitle || <>God’s word <span class="light">lights</span> up my path</>}</h1>
-      <p class="intro">
-        {settings.homeIntro || 'In-depth Bible commentaries organised by topic, and devotionals that walk through the Bible book by book, explaining the key verses of each chapter.'}
-      </p>
+      <h1 id="banner-title" class:list={{ long: longTitle }} data-size={content.size('homeTitle')} set:html={emphasis(title)} />
+      <p class="intro" data-size={content.size('homeIntro')}>{content.text('homeIntro')}</p>
+      <p class="tagline">{content.text('homeTagline')}</p>
       <form class="banner-search" action="/search" method="get" role="search">
         <label for="search-q" class="visually-hidden">Scripture reference or word</label>
         <Icon name="search" size={20} />
@@ -71,12 +75,12 @@ const [latest] = await latestStudies(1);
   <section class="section section--photo" id="lets-gather" aria-labelledby="lets-gather-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="label">Bible commentaries by topic</p>
-        <h2 id="lets-gather-title">Let’s Gather</h2>
-        <p>In-depth commentaries, one topic at a time. Each study opens with its leading questions, and every question leads to a full answer.</p>
+        <p class="label">{content.text('home.gather.label')}</p>
+        <h2 id="lets-gather-title" data-size={content.size('home.gather.title')} set:html={emphasis(content.text('home.gather.title'))} />
+        <p>{content.text('home.gather.text')}</p>
       </div>
       <CategoryLinks />
-      {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">The first commentaries are being prepared.</p>}
+      {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" /> : <p class="empty">{content.text('home.gather.empty')}</p>}
       <p class="more">
         <a class="button button--quiet" href="/lets-gather">See all Let’s Gather commentaries</a>
       </p>
@@ -86,11 +90,11 @@ const [latest] = await latestStudies(1);
   <section class="section section--tint" id="devotionals" aria-labelledby="devotionals-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="label">Book by book</p>
-        <h2 id="devotionals-title">Devotionals</h2>
-        <p>Studies that work through the Bible chapter by chapter, explaining the key verses of each chapter. These are the books with devotionals so far.</p>
+        <p class="label">{content.text('home.devotionals.label')}</p>
+        <h2 id="devotionals-title" data-size={content.size('home.devotionals.title')} set:html={emphasis(content.text('home.devotionals.title'))} />
+        <p>{content.text('home.devotionals.text')}</p>
       </div>
-      {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">The first devotionals are being prepared.</p>}
+      {books.length > 0 ? <MiniCards items={bookCards(books)} /> : <p class="empty">{content.text('home.devotionals.empty')}</p>}
       <p class="more">
         <a class="button button--quiet" href="/devotionals">See all 66 books of the Bible</a>
       </p>
@@ -100,21 +104,10 @@ const [latest] = await latestStudies(1);
   <section class="section" id="about" aria-labelledby="about-title">
     <div class="wrap split">
       <div class="section-head">
-        <p class="label">About</p>
-        <h2 id="about-title">About Let’s Gather</h2>
+        <p class="label">{content.text('home.about.label')}</p>
+        <h2 id="about-title" data-size={content.size('home.about.title')} set:html={emphasis(content.text('home.about.title'))} />
       </div>
-      {
-        settings.about ? (
-          <div class="prose" set:html={renderMarkdown(settings.about)} />
-        ) : (
-          <div class="prose">
-            <p>
-              Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book. Every study opens
-              with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.
-            </p>
-          </div>
-        )
-      }
+      <div class="prose" set:html={renderMarkdown(content.text('about'))} />
     </div>
   </section>
 
@@ -135,29 +128,29 @@ const [latest] = await latestStudies(1);
     </svg>
     <div class="wrap split">
       <div class="section-head">
-        <p class="label">Reach out</p>
-        <h2 id="contact-title">Write to us</h2>
-        <p>Send a message about the studies, or share a prayer request. Everything you send is private.</p>
+        <p class="label">{content.text('home.contact.label')}</p>
+        <h2 id="contact-title" data-size={content.size('home.contact.title')} set:html={emphasis(content.text('home.contact.title'))} />
+        <p>{content.text('home.contact.text')}</p>
       </div>
       <ul class="contact-tiles">
         <li>
           <Icon name="chat" />
-          <h3>Send a message</h3>
-          <p>Questions or thoughts about a study.</p>
+          <h3>{content.text('home.contact.messageTitle')}</h3>
+          <p>{content.text('home.contact.messageText')}</p>
           <a href="/contact">Open the message form</a>
         </li>
         <li>
           <Icon name="heart" />
-          <h3>Prayer requests</h3>
-          <p>Share what you would like prayer for.</p>
+          <h3>{content.text('home.contact.prayerTitle')}</h3>
+          <p>{content.text('home.contact.prayerText')}</p>
           <a href="/contact?type=prayer">Send a prayer request</a>
         </li>
         {
           settings.gatherEmail && (
             <li>
               <Icon name="mail" />
-              <h3>Email</h3>
-              <p>Write to Let’s Gather directly.</p>
+              <h3>{content.text('home.contact.emailTitle')}</h3>
+              <p>{content.text('home.contact.emailText')}</p>
               <a href={`mailto:${settings.gatherEmail}`}>{settings.gatherEmail}</a>
             </li>
           )
@@ -166,8 +159,8 @@ const [latest] = await latestStudies(1);
           socials.length > 0 && (
             <li>
               <Icon name="people" />
-              <h3>Follow</h3>
-              <p>New studies and updates.</p>
+              <h3>{content.text('home.contact.followTitle')}</h3>
+              <p>{content.text('home.contact.followText')}</p>
               <span class="social-links">
                 {socials.map((link) => (
                   <a href={link.url} rel="me noopener noreferrer" target="_blank">
@@ -303,15 +296,23 @@ const [latest] = await latestStudies(1);
   .banner h1 {
     max-width: 14ch;
     isolation: isolate;
-    font-size: clamp(3rem, 9vw, 6.5rem);
+    font-size: calc(clamp(3rem, 9vw, 6.5rem) * var(--scale, 1));
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.015em;
   }
 
-  /* "lights" glows in the theme's accent, as if lit from within, with a soft halo of light behind it.
-     The banner itself sits on the dark photo in every theme. */
-  .light {
+  /* A sentence-length heading is set smaller and wider so it does not bury the picture. */
+  .banner h1.long {
+    max-width: 24ch;
+    font-size: calc(clamp(2rem, 5vw, 3.75rem) * var(--scale, 1));
+    line-height: 1.08;
+  }
+
+  /* Words the admin marks with *asterisks* glow in the theme's accent, as if lit from within,
+     with a soft halo of light behind them. The banner itself sits on the dark photo in every theme. */
+  .banner h1 :global(em) {
+    font-style: normal;
     position: relative;
     display: inline-block;
     color: var(--lights);
@@ -321,7 +322,7 @@ const [latest] = await latestStudies(1);
       0 0 1.1em color-mix(in srgb, var(--lights-glow) 35%, transparent);
   }
 
-  .light::before {
+  .banner h1 :global(em)::before {
     content: '';
     position: absolute;
     inset: -0.55em -0.7em;
@@ -332,7 +333,7 @@ const [latest] = await latestStudies(1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .light::before {
+    .banner h1 :global(em)::before {
       animation: glow 4.5s ease-in-out infinite;
     }
 
@@ -347,8 +348,16 @@ const [latest] = await latestStudies(1);
   .intro {
     max-width: 36rem;
     margin-top: 1.25rem;
-    font-size: clamp(1.05rem, 1.7vw, 1.2rem);
+    font-size: calc(clamp(1.05rem, 1.7vw, 1.2rem) * var(--scale, 1));
     color: rgb(255 255 255 / 0.88);
+  }
+
+  .tagline {
+    margin-top: 1rem;
+    font-size: clamp(0.85rem, 1.3vw, 0.95rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--lights);
   }
 
   /* One field: the magnifying glass on the left, the Search button tucked inside on the right. */

@@ -3,8 +3,11 @@ import { badRequest, readForm } from '../lib/forms.ts';
 import Site from '../layouts/Site.astro';
 import { contactLimiter, notify, saveMessage, validateMessage, type MessageInput } from '../lib/messages.ts';
 import { getSettings } from '../lib/site.ts';
+import { getContent } from '../lib/content.ts';
+import { emphasis } from '../lib/text.ts';
 
 const settings = await getSettings();
+const content = await getContent();
 const sent = Astro.url.searchParams.get('sent');
 let values: MessageInput = { kind: Astro.url.searchParams.get('type') === 'prayer' ? 'prayer' : 'general', name: '', email: '', body: '' };
 let errors: Record<string, string> = {};
@@ -39,9 +42,9 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
 <Site title="Contact" description="Write to Let’s Gather Bible Study or send a prayer request.">
   <div class="wrap wrap--narrow">
     <header class="page-head">
-      <p class="eyebrow">Contact</p>
-      <h1>Write to <em>us</em></h1>
-      <p class="lede">Send a message about the studies, or share a prayer request. Everything you send here is private.</p>
+      <p class="eyebrow">{content.text('contact.label')}</p>
+      <h1 data-size={content.size('contact.title')} set:html={emphasis(content.text('contact.title'))} />
+      <p class="lede" data-size={content.size('contact.intro')}>{content.text('contact.intro')}</p>
     </header>
 
     {
@@ -71,7 +74,7 @@ const describedBy = (name: string) => (errors[name] ? `${name}-error` : undefine
       sent ? (
         <div class="notice sent" role="status">
           <p>
-            {sent === 'prayer' ? 'Thank you. Your prayer request has been received.' : 'Thank you. Your message has been received.'}
+            {content.text(sent === 'prayer' ? 'contact.sentPrayer' : 'contact.sentMessage')}
           </p>
           <p>
             <a href="/contact">Send another message</a>

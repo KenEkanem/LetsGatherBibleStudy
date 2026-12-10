@@ -4,8 +4,11 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BOOKS } from '../../lib/bible.ts';
 import { versesInLabel } from '../../lib/scripture.ts';
 import { answerId, devotionsByBook, studyPath } from '../../lib/studies.ts';
+import { getContent } from '../../lib/content.ts';
+import { emphasis } from '../../lib/text.ts';
 
 const groups = await devotionsByBook();
+const content = await getContent();
 // A book chosen in a link, such as the book in a devotional's breadcrumb, starts selected.
 const selected = BOOKS.find((b) => b.id === Astro.url.searchParams.get('book'))?.id;
 const byBook = new Map(groups.map((g) => [g.book, g.studies]));
@@ -48,8 +51,8 @@ const picker = BOOKS.map((book) => {
   <div class="wrap">
     <header class="page-head">
       <Breadcrumbs trail={[]} current="Devotionals" />
-      <h1>Let’s Gather <em>Devotionals</em></h1>
-      <p class="lede">Genesis to Revelation: studies that work through the Bible chapter by chapter, explaining the key verses of every chapter.</p>
+      <h1 data-size={content.size('devotionals.title')} set:html={emphasis(content.text('devotionals.title'))} />
+      <p class="lede" data-size={content.size('devotionals.intro')}>{content.text('devotionals.intro')}</p>
     </header>
 
     <form class="picker" data-books={JSON.stringify(picker)} hidden>
@@ -82,7 +85,7 @@ const picker = BOOKS.map((book) => {
       <p class="status" role="status" aria-live="polite"></p>
     </form>
 
-    {groups.length === 0 && <p class="empty none-yet">The first devotionals are being prepared. Please check back soon.</p>}
+    {groups.length === 0 && <p class="empty none-yet">{content.text('devotionals.empty')}</p>}
   </div>
 </Site>
 

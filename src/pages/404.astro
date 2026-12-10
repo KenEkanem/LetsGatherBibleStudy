@@ -1,15 +1,19 @@
 ---
 import Site from '../layouts/Site.astro';
+import { getContent, STANDARD_CONTENT } from '../lib/content.ts';
+import { emphasis } from '../lib/text.ts';
 
 Astro.response.status = 404;
+// A missing page must still show something if the database is unreachable.
+const content = await getContent().catch(() => STANDARD_CONTENT);
 ---
 
 <Site title="Page not found" noindex>
   <div class="wrap wrap--narrow">
     <header class="page-head">
-      <p class="eyebrow">Page not found</p>
-      <h1>This page could not be <em>found.</em></h1>
-      <p class="lede">It may have moved, or the study may no longer be published. Try the search bar above, or start from one of these.</p>
+      <p class="eyebrow">{content.text('notFound.label')}</p>
+      <h1 data-size={content.size('notFound.title')} set:html={emphasis(content.text('notFound.title'))} />
+      <p class="lede" data-size={content.size('notFound.intro')}>{content.text('notFound.intro')}</p>
     </header>
     <div class="chips links">
       <a class="button" href="/lets-gather">Let’s Gather commentaries</a>

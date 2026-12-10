@@ -5,19 +5,22 @@ import { topicCards } from '../../lib/cards.ts';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CategoryLinks from '../../components/CategoryLinks.astro';
 import { gatheringsByTopic } from '../../lib/studies.ts';
+import { getContent } from '../../lib/content.ts';
+import { emphasis } from '../../lib/text.ts';
 
 const topics = await gatheringsByTopic();
+const content = await getContent();
 ---
 
 <Site title="Let’s Gather" description="Let’s Gather Bible commentaries by topic, each with leading questions and full answers.">
   <div class="wrap">
     <header class="page-head">
       <Breadcrumbs trail={[]} current="Let’s Gather" />
-      <h1>Let’s <em>Gather</em></h1>
-      <p class="lede">In-depth Bible commentaries, one topic at a time, listed A to Z. Each study opens with its leading questions, and every question leads to a full answer.</p>
+      <h1 data-size={content.size('lets-gather.title')} set:html={emphasis(content.text('lets-gather.title'))} />
+      <p class="lede" data-size={content.size('lets-gather.intro')}>{content.text('lets-gather.intro')}</p>
     </header>
 
     <CategoryLinks />
-    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" paged /> : <p class="empty">The first commentaries are being prepared. Please check back soon.</p>}
+    {topics.length > 0 ? <MiniCards items={topicCards(topics)} tools="topics" paged /> : <p class="empty">{content.text('lets-gather.empty')}</p>}
   </div>
 </Site>

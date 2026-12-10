@@ -61,6 +61,12 @@ export function renderMarkdown(markdown: string): string {
   return sanitizeHtml(html, ALLOWED);
 }
 
+/** Page wording as HTML: everything escaped, and words wrapped in *asterisks* emphasised. */
+export function emphasis(text: string): string {
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return escaped.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
 export function plainText(markdown: string): string {
   return sanitizeHtml(marked.parse(markdown, { async: false }), { allowedTags: [], allowedAttributes: {} })
     .replace(/&amp;/g, '&')

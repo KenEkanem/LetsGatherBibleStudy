@@ -384,13 +384,27 @@ a.card:hover,
 }
 
 .page-head h1 {
-  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  font-size: calc(clamp(2.6rem, 6vw, 4.2rem) * var(--scale, 1));
   line-height: 1.02;
   margin-top: 0.35rem;
 }
 
+/* Text sizes the admin chooses for big headings and intros in the Content Manager.
+   Each rule that sizes such text multiplies its font size by --scale. */
+[data-size='small'] {
+  --scale: 0.8;
+}
+
+[data-size='large'] {
+  --scale: 1.2;
+}
+
+[data-size='extra-large'] {
+  --scale: 1.4;
+}
+
 .lede {
-  font-size: clamp(1.05rem, 1.8vw, 1.2rem);
+  font-size: calc(clamp(1.05rem, 1.8vw, 1.2rem) * var(--scale, 1));
   color: var(--ink-soft);
   margin-top: 1rem;
   max-width: 40rem;
@@ -718,7 +732,7 @@ fieldset {
 
 .section-head h2 {
   margin-top: 0.75rem;
-  font-size: clamp(2rem, 4.5vw, 2.9rem);
+  font-size: calc(clamp(2rem, 4.5vw, 2.9rem) * var(--scale, 1));
   line-height: 1.08;
 }
 

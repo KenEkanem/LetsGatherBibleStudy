@@ -1,10 +1,9 @@
 ---
 import Site from '../layouts/Site.astro';
-import { getSettings } from '../lib/site.ts';
-import { renderMarkdown } from '../lib/text.ts';
+import { getContent } from '../lib/content.ts';
+import { emphasis, renderMarkdown } from '../lib/text.ts';
 
-const settings = await getSettings();
-const about = settings.about;
+const content = await getContent();
 // The four circles of the Let’s Gather mark, drawn large and cut into thin vertical slats.
 const circles = [
   { x: 110, y: 110, fill: 'url(#about-warm)' },
@@ -18,11 +17,9 @@ const circles = [
   <section class="about-banner" aria-labelledby="about-title">
     <div class="wrap banner-inner">
       <div class="text">
-        <p class="kicker">About Let’s Gather</p>
-        <h1 id="about-title">{settings.aboutTitle || 'Read, discuss and pray through the Bible together.'}</h1>
-        <p class="intro">
-          {settings.aboutIntro || 'Let’s Gather Bible Study shares in-depth Bible commentaries organised by topic, and devotionals that work through the Bible book by book, explaining the key verses of each chapter.'}
-        </p>
+        <p class="kicker">{content.text('about.label')}</p>
+        <h1 id="about-title" data-size={content.size('aboutTitle')} set:html={emphasis(content.text('aboutTitle'))} />
+        <p class="intro" data-size={content.size('aboutIntro')}>{content.text('aboutIntro')}</p>
       </div>
       <svg class="mark" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
         <defs>
@@ -49,18 +46,7 @@ const circles = [
   </section>
 
   <div class="wrap wrap--narrow body">
-    {
-      about ? (
-        <div class="prose" set:html={renderMarkdown(about)} />
-      ) : (
-        <div class="prose">
-          <p>Every study opens with its leading questions or key verses, each linked to a full explanation, and the full study can be downloaded at the end.</p>
-          <p>
-            Read the <a href="/lets-gather">Let’s Gather commentaries</a> by topic, or the <a href="/devotionals">Devotionals</a> by book of the Bible.
-          </p>
-        </div>
-      )
-    }
+    <div class="prose" set:html={renderMarkdown(content.text('about'))} />
   </div>
 </Site>
 
@@ -92,7 +78,7 @@ const circles = [
   h1 {
     max-width: 14ch;
     margin-top: 0.9rem;
-    font-size: clamp(2.4rem, 5.5vw, 4.25rem);
+    font-size: calc(clamp(2.4rem, 5.5vw, 4.25rem) * var(--scale, 1));
     font-weight: 800;
     line-height: 1.05;
     letter-spacing: -0.015em;
@@ -101,7 +87,7 @@ const circles = [
   .intro {
     max-width: 34rem;
     margin-top: 1.25rem;
-    font-size: clamp(1.02rem, 1.6vw, 1.15rem);
+    font-size: calc(clamp(1.02rem, 1.6vw, 1.15rem) * var(--scale, 1));
     color: rgb(255 255 255 / 0.85);
   }
 
