@@ -1,4 +1,5 @@
 ---
+import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
 import type { IconName } from './icons.ts';
@@ -18,7 +19,7 @@ const query = path === '/search' ? (Astro.url.searchParams.get('q') ?? '').slice
 <header class="site-header">
   <div class="bar">
     <a class="brand" href="/">
-      <Icon name="mark" size={28} />
+      <Logo size={28} />
       <span>Let’s Gather <small>Bible Study</small></span>
     </a>
     <nav class="primary" aria-label="Main">

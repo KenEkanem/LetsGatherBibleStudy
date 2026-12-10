@@ -1,4 +1,5 @@
 ---
+import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import type { NavGroup } from './icons.ts';
 
@@ -14,7 +15,7 @@ const { home, label, tag, groups } = Astro.props;
 
 <div class="mobile-bar">
   <a class="brand" href={home}>
-    <span class="mark"><Icon name="mark" size={32} /></span>
+    <span class="mark"><Logo size={32} /></span>
     <span>Let’s Gather</span>
   </a>
   <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar">
@@ -26,7 +27,7 @@ const { home, label, tag, groups } = Astro.props;
 <aside class="sidebar" id="sidebar">
   <div class="top">
     <a class="brand" href={home} title="Let’s Gather">
-      <span class="mark"><Icon name="mark" size={32} /></span>
+      <span class="mark"><Logo size={32} /></span>
       <span class="text">Let’s Gather{tag && <small> {tag}</small>}</span>
     </a>
     <button class="collapse-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">

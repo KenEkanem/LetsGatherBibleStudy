@@ -97,6 +97,15 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // Files that belong to the site rather than to a study, such as the logo.
+  `
+  CREATE TABLE site_files (
+    name TEXT PRIMARY KEY,
+    mime_type TEXT NOT NULL,
+    content BYTEA NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function dataDir(): string {

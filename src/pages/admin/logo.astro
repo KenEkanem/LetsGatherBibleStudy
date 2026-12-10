@@ -1,0 +1,129 @@
+---
+import ContentManager from '../../components/admin/ContentManager.astro';
+import Logo from '../../components/Logo.astro';
+import { badRequest, readForm } from '../../lib/forms.ts';
+import { checkLogo, logoVersion, removeLogo, saveLogo } from '../../lib/logo.ts';
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  if (!form) return badRequest();
+  if (form.get('intent') === 'remove') {
+    await removeLogo();
+    return Astro.redirect('/admin/logo?notice=logo-removed', 303);
+  }
+  const file = form.get('logo');
+  const upload = file instanceof File ? file : null;
+  error = checkLogo(upload) ?? (await saveLogo(new Uint8Array(await upload!.arrayBuffer()))) ?? '';
+  if (!error) return Astro.redirect('/admin/logo?notice=logo', 303);
+}
+
+const custom = Boolean(await logoVersion());
+---
+
+<ContentManager title="Logo" current="logo">
+  <section aria-labelledby="group-title">
+    <header class="group-head">
+      <p class="eyebrow">Site</p>
+      <h2 id="group-title">Logo</h2>
+      <p class="hint">Shown beside the site name at the top and bottom of every page, in the admin menu and on the sign-in page.</p>
+    </header>
+
+    <div class="panel">
+      <p class="field-name">{custom ? 'Your logo' : 'Standard Let’s Gather mark'}</p>
+      <div class="previews">
+        <div class="preview light" aria-label="On the light theme" role="img">
+          <Logo size={32} />
+          <span>Let’s Gather</span>
+        </div>
+        <div class="preview dark" aria-label="On the dark theme" role="img">
+          <Logo size={32} />
+          <span>Let’s Gather</span>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="upload" novalidate>
+        <div class="field">
+          <label for="logo">{custom ? 'Replace the logo' : 'Upload a logo'}</label>
+          <p class="hint" id="logo-hint">
+            PNG, JPG, WebP or SVG, up to 2 MB. A square or wide image with a transparent background works best. It is shown about 32 pixels tall, so check it on both backgrounds above.
+          </p>
+          <input id="logo" name="logo" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" aria-describedby={error ? 'logo-hint logo-error' : 'logo-hint'} aria-invalid={error ? 'true' : undefined} />
+          {error && <p class="field-error" id="logo-error">{error}</p>}
+        </div>
+        <div class="actions">
+          <button class="button" type="submit">Upload logo</button>
+          {
+            custom && (
+              <button class="button button--quiet" type="submit" name="intent" value="remove" formnovalidate>
+                Use the standard mark
+              </button>
+            )
+          }
+        </div>
+      </form>
+    </div>
+  </section>
+</ContentManager>
+
+<style>
+  .group-head {
+    margin-bottom: 1rem;
+  }
+
+  .group-head h2 {
+    font-size: 1.9rem;
+    margin-top: 0.2rem;
+  }
+
+  .field-name {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .previews {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  /* Each preview shows the logo as it sits beside the site name, on a light and on a dark page. */
+  .preview {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.15rem;
+  }
+
+  .preview.light {
+    background: #fff;
+    color: #14161a;
+  }
+
+  .preview.dark {
+    background: #14161a;
+    color: #fff;
+  }
+
+  .upload {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 2rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>

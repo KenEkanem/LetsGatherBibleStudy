@@ -1,9 +1,11 @@
 ---
-import Icon from './Icon.astro';
+import Logo from './Logo.astro';
 import { DEFAULT_SETTINGS, getSettings, socialLinks } from '../lib/site.ts';
+import { getContent, STANDARD_CONTENT } from '../lib/content.ts';
 
 // On every page, so it must not break one: if the database is unreachable (see /status), the standard text shows.
 const settings = await getSettings().catch(() => DEFAULT_SETTINGS);
+const content = await getContent().catch(() => STANDARD_CONTENT);
 const socials = socialLinks(settings.socials).filter((link) => link.valid);
 const year = new Date().getFullYear();
 ---
@@ -11,8 +13,8 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
   <div class="columns">
     <div class="about">
-      <p class="brand"><Icon name="mark" size={26} /> Let’s Gather Bible Study</p>
-      <p class="small">{settings.footerAbout || 'Bible commentaries by topic and devotionals by book, to read, discuss and pray through together.'}</p>
+      <p class="brand"><Logo size={26} /> Let’s Gather Bible Study</p>
+      <p class="small">{content.text('footerAbout')}</p>
     </div>
     <nav aria-label="Footer">
       <h2>Read</h2>

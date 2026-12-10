@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import { logoVersion } from '../lib/logo.ts';
+
+interface Props {
+  /** Height in pixels; the uploaded logo keeps its own proportions. */
+  size: 26 | 28 | 32;
+}
+
+const { size } = Astro.props;
+// On every page, so it must not break one: if the database is unreachable, the standard mark shows.
+const version = await logoVersion().catch(() => null);
+---
+
+{version ? <img class="logo" src={`/logo?v=${encodeURIComponent(version)}`} alt="" height={size} data-height={size} /> : <Icon name="mark" size={size} />}
+
+<style>
+  .logo {
+    height: 2rem;
+    width: auto;
+    max-width: 10rem;
+    object-fit: contain;
+  }
+
+  .logo[data-height='26'] {
+    height: 26px;
+  }
+
+  .logo[data-height='28'] {
+    height: 28px;
+  }
+
+  .logo[data-height='32'] {
+    height: 32px;
+  }
+</style>
