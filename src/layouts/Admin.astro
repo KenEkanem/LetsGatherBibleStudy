@@ -26,6 +26,10 @@ const NOTICES: Record<string, string> = {
   uploaded: 'The document has been added.',
   removed: 'The document has been removed.',
   settings: 'The site details have been saved.',
+  content: 'Saved. The change is live on the website.',
+  restored: 'The standard wording is back on the website.',
+  logo: 'The new logo is live on the website.',
+  'logo-removed': 'The standard Let’s Gather mark is back on the website.',
   password: 'Your password has been changed.',
 };
 
@@ -52,8 +56,7 @@ const groups: NavGroup[] = user
       {
         label: 'Settings',
         links: [
-          { href: '/admin/settings', label: 'Site details', icon: 'sliders', current: path.startsWith('/admin/settings') },
-          { href: '/admin/about', label: 'About page', icon: 'info', current: path.startsWith('/admin/about') },
+          { href: '/admin/content', label: 'Content Manager', icon: 'edit', current: ['/admin/content', '/admin/settings', '/admin/logo'].some((p) => path.startsWith(p)) },
           { href: '/admin/account', label: 'Account', icon: 'user', current: path.startsWith('/admin/account') },
         ],
       },

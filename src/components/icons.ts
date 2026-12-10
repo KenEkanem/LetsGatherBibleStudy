@@ -10,7 +10,6 @@ export const ICONS = {
   'arrow-left': 'fluent:arrow-left-24-regular',
   download: 'fluent:arrow-download-24-regular',
   inbox: 'fluent:mail-inbox-24-regular',
-  sliders: 'fluent:options-24-regular',
   user: 'fluent:person-24-regular',
   logout: 'fluent:sign-out-24-regular',
   plus: 'fluent:add-24-regular',
@@ -29,6 +28,8 @@ export const ICONS = {
   warm: 'fluent:drink-coffee-24-regular',
   moon: 'fluent:weather-moon-24-regular',
   drop: 'fluent:drop-24-regular',
+  edit: 'fluent:edit-24-regular',
+  open: 'fluent:open-24-regular',
   /** The Let’s Gather logo, from src/icons/mark.svg. */
   mark: 'mark',
 } as const;

@@ -1,6 +1,6 @@
 ---
 import { badRequest, readForm } from '../../lib/forms.ts';
-import Admin from '../../layouts/Admin.astro';
+import ContentManager from '../../components/admin/ContentManager.astro';
 import TextField from '../../components/admin/TextField.astro';
 import { getSettings, saveSettings, validateSettings, type SiteSettings } from '../../lib/site.ts';
 
@@ -11,7 +11,7 @@ if (Astro.request.method === 'POST') {
   const form = await readForm(Astro.request);
   if (!form) return badRequest();
   const text = (name: string) => String(form.get(name) ?? '').replace(/\r\n/g, '\n');
-  values = { ...(await getSettings()), homeTitle: text('homeTitle'), homeIntro: text('homeIntro'), readingAlignment: text('readingAlignment') as SiteSettings['readingAlignment'], gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
+  values = { ...(await getSettings()), readingAlignment: text('readingAlignment') as SiteSettings['readingAlignment'], gatherEmail: text('gatherEmail').trim(), prayerEmail: text('prayerEmail').trim(), socials: text('socials') } satisfies SiteSettings;
   errors = validateSettings(values);
   if (!Object.keys(errors).length) {
     await saveSettings(values);
@@ -20,71 +20,79 @@ if (Astro.request.method === 'POST') {
 }
 ---
 
-<Admin title="Site details">
-  <h1>Site details</h1>
-  <p class="hint">Contact details, social links, and home page welcome text.</p>
+<ContentManager title="Site details" current="site-details">
+  <section aria-labelledby="group-title">
+    <header class="group-head">
+      <p class="eyebrow">Site</p>
+      <h2 id="group-title">Site details</h2>
+      <p class="hint">Contact emails, social media links and how study text is aligned.</p>
+    </header>
 
-  <form method="post" class="panel settings" novalidate>
-    {
-      Object.keys(errors).length > 0 && (
-        <p class="notice notice--error" role="alert">
-          Please check the highlighted fields.
-        </p>
-      )
-    }
-    <h2>Contact</h2>
-    <div class="field">
-      <label for="gatherEmail">Let’s Gather email</label>
-      <p class="hint" id="gatherEmail-hint">Shown on the contact page and in the footer. Contact form messages are sent here when email sending is set up.</p>
-      <input id="gatherEmail" name="gatherEmail" type="email" value={values.gatherEmail} aria-describedby={errors.gatherEmail ? 'gatherEmail-hint gatherEmail-error' : 'gatherEmail-hint'} aria-invalid={errors.gatherEmail ? 'true' : undefined} />
-      {errors.gatherEmail && <p class="field-error" id="gatherEmail-error">{errors.gatherEmail}</p>}
-    </div>
-    <div class="field">
-      <label for="prayerEmail">Prayer request email</label>
-      <p class="hint" id="prayerEmail-hint">Prayer requests from the contact form are sent here.</p>
-      <input id="prayerEmail" name="prayerEmail" type="email" value={values.prayerEmail} aria-describedby={errors.prayerEmail ? 'prayerEmail-hint prayerEmail-error' : 'prayerEmail-hint'} aria-invalid={errors.prayerEmail ? 'true' : undefined} />
-      {errors.prayerEmail && <p class="field-error" id="prayerEmail-error">{errors.prayerEmail}</p>}
-    </div>
-    <TextField
-      label="Social media links"
-      name="socials"
-      id="socials"
-      value={values.socials}
-      rows={4}
-      hint="One full web address per line, for example https://www.instagram.com/yourname. The platform name is added automatically."
-      error={errors.socials}
-    />
+    <form method="post" class="panel settings" novalidate>
+      {
+        Object.keys(errors).length > 0 && (
+          <p class="notice notice--error" role="alert">
+            Please check the highlighted fields.
+          </p>
+        )
+      }
+      <h3>Contact</h3>
+      <div class="field">
+        <label for="gatherEmail">Let’s Gather email</label>
+        <p class="hint" id="gatherEmail-hint">Shown on the contact page and in the footer. Contact form messages are sent here when email sending is set up.</p>
+        <input id="gatherEmail" name="gatherEmail" type="email" value={values.gatherEmail} aria-describedby={errors.gatherEmail ? 'gatherEmail-hint gatherEmail-error' : 'gatherEmail-hint'} aria-invalid={errors.gatherEmail ? 'true' : undefined} />
+        {errors.gatherEmail && <p class="field-error" id="gatherEmail-error">{errors.gatherEmail}</p>}
+      </div>
+      <div class="field">
+        <label for="prayerEmail">Prayer request email</label>
+        <p class="hint" id="prayerEmail-hint">Prayer requests from the contact form are sent here.</p>
+        <input id="prayerEmail" name="prayerEmail" type="email" value={values.prayerEmail} aria-describedby={errors.prayerEmail ? 'prayerEmail-hint prayerEmail-error' : 'prayerEmail-hint'} aria-invalid={errors.prayerEmail ? 'true' : undefined} />
+        {errors.prayerEmail && <p class="field-error" id="prayerEmail-error">{errors.prayerEmail}</p>}
+      </div>
+      <TextField
+        label="Social media links"
+        name="socials"
+        id="socials"
+        value={values.socials}
+        rows={4}
+        hint="One full web address per line, for example https://www.instagram.com/yourname. The platform name is added automatically."
+        error={errors.socials}
+      />
 
-    <h2>Pages</h2>
-    <TextField label="Home page welcome heading" name="homeTitle" id="homeTitle" value={values.homeTitle} rows={2} hint="Leave empty to use the standard heading." error={errors.homeTitle} />
-    <TextField label="Home page welcome message" name="homeIntro" id="homeIntro" value={values.homeIntro} rows={4} hint="Plain text under the main heading. Leave empty to use the standard introduction." error={errors.homeIntro} />
-    <div class="field">
-      <label for="readingAlignment">Reading text alignment</label>
-      <p class="hint" id="readingAlignment-hint">This applies to published study reading. The default is justified text.</p>
-      <select id="readingAlignment" name="readingAlignment" aria-describedby="readingAlignment-hint">
-        <option value="justify" selected={values.readingAlignment === 'justify'}>Justify</option>
-        <option value="left" selected={values.readingAlignment === 'left'}>Left</option>
-      </select>
-    </div>
+      <h3>Reading</h3>
+      <div class="field">
+        <label for="readingAlignment">Reading text alignment</label>
+        <p class="hint" id="readingAlignment-hint">This applies to published study reading. The default is justified text.</p>
+        <select id="readingAlignment" name="readingAlignment" aria-describedby="readingAlignment-hint">
+          <option value="justify" selected={values.readingAlignment === 'justify'}>Justify</option>
+          <option value="left" selected={values.readingAlignment === 'left'}>Left</option>
+        </select>
+      </div>
 
-    <button class="button" type="submit">Save site details</button>
-  </form>
-</Admin>
+      <button class="button" type="submit">Save site details</button>
+    </form>
+  </section>
+</ContentManager>
 
 <style>
-  .settings {
-    margin-top: 1.5rem;
+  .group-head {
+    margin-bottom: 1rem;
   }
 
-  .settings h2 {
+  .group-head h2 {
     font-size: 1.9rem;
+    margin-top: 0.2rem;
   }
 
-  .settings h2 + * {
+  .settings h3 {
+    font-size: 1.4rem;
+  }
+
+  .settings h3 + * {
     margin-top: 1rem;
   }
 
-  .settings h2:not(:first-of-type) {
+  .settings h3:not(:first-of-type) {
     margin-top: 2.5rem;
     padding-top: 2rem;
     border-top: 1px solid var(--line);

@@ -1,0 +1,248 @@
+---
+import ContentManager from '../../components/admin/ContentManager.astro';
+import Icon from '../../components/Icon.astro';
+import TextField from '../../components/admin/TextField.astro';
+import { badRequest, readForm } from '../../lib/forms.ts';
+import { FIELDS, GROUPS, SIZES, getContent, isContentKey, isSize, restoreField, saveField, validateField, type ContentKey, type GroupId } from '../../lib/content.ts';
+import { emphasis, plainText } from '../../lib/text.ts';
+
+const isGroup = (id: string | null): id is GroupId => !!id && Object.hasOwn(GROUPS, id);
+const groupParam = Astro.url.searchParams.get('group');
+let group: GroupId = isGroup(groupParam) ? groupParam : 'home-banner';
+
+// The field being edited stays open after a failed save, with what was typed.
+let editing: { key: ContentKey; value: string; size: string; error?: string } | undefined;
+
+if (Astro.request.method === 'POST') {
+  const form = await readForm(Astro.request);
+  const key = String(form?.get('key') ?? '');
+  if (!form || !isContentKey(key)) return badRequest();
+  group = FIELDS[key].group;
+  const back = (notice: string) => Astro.redirect(`/admin/content?group=${group}&notice=${notice}#${key}`, 303);
+  if (form.get('intent') === 'restore') {
+    await restoreField(key);
+    return back('restored');
+  }
+  const value = String(form.get('value') ?? '');
+  const size = String(form.get('size') ?? 'standard');
+  const error = validateField(key, value) ?? (isSize(size) ? undefined : 'Choose one of the sizes.');
+  if (!error) {
+    await saveField(key, value, isSize(size) ? size : undefined);
+    return back('content');
+  }
+  editing = { key, value, size, error };
+}
+
+const content = await getContent();
+const current = GROUPS[group];
+const fields = (Object.keys(FIELDS) as ContentKey[]).filter((key) => FIELDS[key].group === group);
+const rows = { line: 2, text: 4, formatted: 12 } as const;
+---
+
+<ContentManager title={current.title} current={group}>
+  <section class="group" aria-labelledby="group-title">
+    <header class="group-head">
+      <div>
+        <p class="eyebrow">{current.page}</p>
+        <h2 id="group-title">{current.title}</h2>
+        <p class="hint">{current.description}</p>
+      </div>
+      <a class="button button--quiet" href={current.href} target="_blank" rel="noopener">
+        View on site <Icon name="open" size={16} />
+      </a>
+    </header>
+
+    <ul class="fields panel">
+      {
+        fields.map((key) => {
+          const field = FIELDS[key];
+          const open = editing?.key === key;
+          const value = open ? editing!.value : content.text(key);
+          const size = open ? editing!.size : (content.size(key) ?? 'standard');
+          const shownSize = content.size(key);
+          return (
+            <li id={key}>
+              <details open={open}>
+                <summary>
+                  <span class="field-name">{field.label}</span>
+                  {field.kind === 'formatted' ? (
+                    <span class="preview">{plainText(content.text(key))}</span>
+                  ) : (
+                    <span class="preview" set:html={emphasis(content.text(key))} />
+                  )}
+                  <span class="marks">
+                    {shownSize && <span class="chip">{SIZES[shownSize]} size</span>}
+                    {content.changed(key) && <span class="chip">Edited</span>}
+                  </span>
+                  <span class="edit" aria-hidden="true">
+                    <Icon name="edit" size={18} />
+                  </span>
+                </summary>
+                <form method="post" action={`/admin/content?group=${group}`} class="editor" novalidate>
+                  <input type="hidden" name="key" value={key} />
+                  <TextField label={field.label} name="value" id={`${key}-value`} value={value} rows={rows[field.kind]} hint={field.where} error={open ? editing!.error : undefined} formatted={field.kind === 'formatted'} />
+                  {field.sized && (
+                    <div class="field size">
+                      <label for={`${key}-size`}>Text size</label>
+                      <select id={`${key}-size`} name="size">
+                        {(Object.keys(SIZES) as (keyof typeof SIZES)[]).map((option) => (
+                          <option value={option} selected={option === size}>
+                            {SIZES[option]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div class="actions">
+                    <button class="button" type="submit">
+                      Save
+                    </button>
+                    <a class="button button--quiet" href={`/admin/content?group=${group}#${key}`}>
+                      Cancel
+                    </a>
+                    {content.changed(key) && (
+                      <button class="button button--quiet restore" type="submit" name="intent" value="restore">
+                        Restore standard wording
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </details>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+</ContentManager>
+
+<script>
+  import '../../scripts/formatting.ts';
+</script>
+
+<style>
+  .group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .group-head h2 {
+    font-size: 1.9rem;
+    margin-top: 0.2rem;
+  }
+
+  .group-head .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .fields {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .fields li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'name marks edit'
+      'preview preview edit';
+    gap: 0.3rem 0.75rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover {
+    background: var(--panel-soft);
+  }
+
+  .field-name {
+    grid-area: name;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .preview {
+    grid-area: preview;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .marks {
+    grid-area: marks;
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .marks .chip {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.55rem;
+  }
+
+  .edit {
+    grid-area: edit;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--muted);
+  }
+
+  summary:hover .edit,
+  details[open] .edit {
+    color: var(--ink);
+  }
+
+  details[open] summary {
+    background: var(--panel-soft);
+  }
+
+  .editor {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .size select {
+    max-width: 14rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .actions .restore {
+    margin-left: auto;
+  }
+
+  @media (max-width: 52rem) {
+    .actions .restore {
+      margin-left: 0;
+    }
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { GROUPS, type GroupId } from '../../lib/content.ts';
+
+interface Props {
+  /** The browser tab title of the part being edited. */
+  title: string;
+  current: GroupId | 'site-details' | 'logo';
+}
+
+const { title, current } = Astro.props;
+const links = [
+  ...(Object.keys(GROUPS) as GroupId[]).map((id) => ({ id, page: GROUPS[id].page, title: GROUPS[id].title, href: `/admin/content?group=${id}` })),
+  { id: 'logo', page: 'Site', title: 'Logo', href: '/admin/logo' },
+  { id: 'site-details', page: 'Site', title: 'Site details', href: '/admin/settings' },
+];
+const pages = [...new Set(links.map((link) => link.page))];
+---
+
+<Admin title={`${title} | Content Manager`} wide>
+  <h1>Content Manager</h1>
+  <p class="hint">Edit what visitors see across the website. Changes go live as soon as you save.</p>
+
+  <div class="manager">
+    <nav class="groups" aria-label="Parts of the website">
+      {
+        pages.map((page) => (
+          <div>
+            <p class="eyebrow">{page}</p>
+            <ul>
+              {links
+                .filter((link) => link.page === page)
+                .map((link) => (
+                  <li>
+                    <a href={link.href} aria-current={link.id === current ? 'page' : undefined}>
+                      {link.title}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+    <slot />
+  </div>
+</Admin>
+
+<style>
+  .manager {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+    margin-top: 1.75rem;
+  }
+
+  .groups {
+    display: grid;
+    gap: 1.25rem;
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .groups ul {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+  }
+
+  .groups a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-left: 2px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .groups a:hover {
+    background: var(--panel-soft);
+  }
+
+  .groups a[aria-current='page'] {
+    border-left-color: var(--accent);
+    background: var(--panel-soft);
+    font-weight: 600;
+  }
+
+  @media (max-width: 52rem) {
+    .manager {
+      grid-template-columns: 1fr;
+    }
+
+    .groups {
+      position: static;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    }
+  }
+</style>
