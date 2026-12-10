@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, formatDate, plainText, readingMinutes, renderMarkdown, slugify, titleCase } from '../../src/lib/text.ts';
+import { emphasis, excerpt, formatDate, plainText, readingMinutes, renderMarkdown, slugify, titleCase } from '../../src/lib/text.ts';
 import { parseStudyForm } from '../../src/lib/forms.ts';
 
 describe('slugify', () => {
@@ -108,5 +108,13 @@ describe('readingMinutes', () => {
   it('never shows less than a minute, and ignores formatting', () => {
     expect(readingMinutes(study(''))).toBe(1);
     expect(readingMinutes(study('**bold** _words_ [a link](https://example.org)'))).toBe(1);
+  });
+});
+
+describe('emphasis', () => {
+  it('puts words in asterisks in emphasis and escapes everything else', () => {
+    expect(emphasis('Where the *living Word* of God')).toBe('Where the <em>living Word</em> of God');
+    expect(emphasis('<script>alert(1)</script> & *"you"*')).toBe('&lt;script&gt;alert(1)&lt;/script&gt; &amp; <em>&quot;you&quot;</em>');
+    expect(emphasis('A lone * stays')).toBe('A lone * stays');
   });
 });

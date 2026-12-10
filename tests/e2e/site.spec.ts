@@ -336,7 +336,8 @@ test('the contact form validates, thanks the visitor and reaches the admin inbox
 
 test('site details appear in the footer and on the contact page', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('link', { name: 'Site details' }).click();
+  await page.getByRole('link', { name: 'Content Manager' }).click();
+  await page.getByRole('navigation', { name: 'Parts of the website' }).getByRole('link', { name: 'Site details' }).click();
   await page.getByLabel('Let’s Gather email').fill('hello@example.org');
   await page.getByLabel('Prayer request email').fill('not-an-email');
   await page.getByRole('button', { name: 'Save site details' }).click();
@@ -346,12 +347,24 @@ test('site details appear in the footer and on the contact page', async ({ page 
   await page.getByRole('button', { name: 'Save site details' }).click();
   await expect(page.getByText('The site details have been saved.')).toBeVisible();
 
-  // The About page and the footer description have their own editor.
-  await page.getByRole('link', { name: 'About page' }).click();
-  await page.getByRole('textbox', { name: 'About page main text' }).fill('## Our story\n\nWe gather weekly.');
-  await page.getByRole('textbox', { name: 'Footer description' }).fill('We read the Bible together every week.');
-  await page.getByRole('button', { name: 'Save About page' }).click();
-  await expect(page.getByText('The site details have been saved.')).toBeVisible();
+  // The wording of the pages is edited in the same Content Manager, one piece at a time, starting from what is on the site.
+  await page.getByRole('navigation', { name: 'Parts of the website' }).getByRole('link', { name: 'About' }).click();
+  await page.locator('#about summary').click();
+  await expect(page.getByRole('textbox', { name: 'Main text' })).toHaveValue(/^Let’s Gather Bible Study shares/);
+  await page.getByRole('textbox', { name: 'Main text' }).fill('## Our story\n\nWe gather weekly.');
+  await page.locator('#about').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved. The change is live on the website.')).toBeVisible();
+  await page.locator('#aboutTitle summary').click();
+  await page.getByRole('textbox', { name: 'Heading' }).fill('We *gather* weekly');
+  await page.locator('#aboutTitle').getByLabel('Text size').selectOption('large');
+  await page.locator('#aboutTitle').getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#aboutTitle')).toContainText('Large size');
+
+  await page.getByRole('navigation', { name: 'Parts of the website' }).getByRole('link', { name: 'Footer' }).click();
+  await page.locator('#footerAbout summary').click();
+  await page.getByRole('textbox', { name: 'Description' }).fill('We read the Bible together every week.');
+  await page.locator('#footerAbout').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved. The change is live on the website.')).toBeVisible();
 
   await page.goto('/contact');
   await expect(page.getByRole('link', { name: 'prayer@example.org' }).first()).toBeVisible();
@@ -359,6 +372,45 @@ test('site details appear in the footer and on the contact page', async ({ page 
   await expect(page.locator('footer')).toContainText('We read the Bible together every week.');
   await page.goto('/about');
   await expect(page.getByRole('heading', { name: 'Our story' })).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1, name: 'We gather weekly' });
+  await expect(heading).toHaveAttribute('data-size', 'large');
+  await expect(heading.locator('em')).toHaveText('gather');
+
+  // Restoring brings back the standard wording and size.
+  await page.goto('/admin/content?group=about');
+  await page.locator('#aboutTitle summary').click();
+  await page.locator('#aboutTitle').getByRole('button', { name: 'Restore standard wording' }).click();
+  await expect(page.getByText('The standard wording is back on the website.')).toBeVisible();
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { level: 1, name: 'Read, discuss and pray through the Bible together.' })).not.toHaveAttribute('data-size');
+});
+
+test('the owner uploads a logo, sees it across the site, and goes back to the standard mark', async ({ page }) => {
+  // A one-pixel PNG.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9GtQAAAABJRU5ErkJggg==', 'base64');
+  await signIn(page);
+  await page.getByRole('link', { name: 'Content Manager' }).click();
+  await page.getByRole('navigation', { name: 'Parts of the website' }).getByRole('link', { name: 'Logo' }).click();
+  await page.getByLabel('Upload a logo').setInputFiles({ name: 'logo.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
+  await page.getByRole('button', { name: 'Upload logo' }).click();
+  await expect(page.getByText('Upload a PNG, JPG, WebP or SVG image.')).toBeVisible();
+  await page.getByLabel('Upload a logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Upload logo' }).click();
+  await expect(page.getByText('The new logo is live on the website.')).toBeVisible();
+
+  await page.goto('/');
+  for (const place of [page.locator('.site-header .brand img'), page.locator('footer .brand img')]) {
+    await expect(place).toHaveAttribute('src', /^\/logo\?v=/);
+  }
+  const logo = await page.request.get((await page.locator('.site-header .brand img').getAttribute('src'))!);
+  expect(logo.headers()['content-type']).toBe('image/png');
+
+  await page.goto('/admin/logo');
+  await page.getByRole('button', { name: 'Use the standard mark' }).click();
+  await expect(page.getByText('The standard Let’s Gather mark is back on the website.')).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('.site-header .brand img')).toHaveCount(0);
+  await expect(page.locator('.site-header .brand svg')).toHaveCount(1);
 });
 
 test('the owner searches the studies list, switches its view and sees each study’s kind', async ({ page }) => {
@@ -538,6 +590,11 @@ test('the Baby Blue theme passes accessibility checks on every main page and in 
   await check('/admin/messages');
   await page.goto('/admin/settings');
   await check('/admin/settings');
+  await page.goto('/admin/content?group=about');
+  await page.locator('#about summary').click();
+  await check('/admin/content');
+  await page.goto('/admin/logo');
+  await check('/admin/logo');
 });
 
 test('on desktop everything is in the header, and on phones everything is in the menu', async ({ page }) => {

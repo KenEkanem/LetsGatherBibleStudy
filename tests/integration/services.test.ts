@@ -7,6 +7,8 @@ import { checkUpload, cleanFileName, deleteDocument, listDocuments, readDocument
 import { importDocx } from '../../src/lib/importDocx.ts';
 import { deleteMessage, listMessages, markRead, saveMessage, unreadCount, validateMessage } from '../../src/lib/messages.ts';
 import { getSettings, saveSettings, socialLinks, validateSettings } from '../../src/lib/site.ts';
+import { FIELDS, getContent, restoreField, saveField, validateField } from '../../src/lib/content.ts';
+import { detectLogoType, logoVersion, readLogo, removeLogo, saveLogo } from '../../src/lib/logo.ts';
 import { createStudy, deleteStudy, publishStudy } from '../../src/lib/studies.ts';
 import { studyInput, useTestDatabase } from './setup.ts';
 
@@ -165,5 +167,62 @@ describe.runIf(existsSync(SOURCE))('importing the owner’s documents', () => {
     const { id, errors } = await createStudy(study);
     expect(errors).toEqual({});
     expect(id).toBeDefined();
+  });
+});
+
+describe('page wording', () => {
+  it('shows the standard wording until it is changed, and restores it', async () => {
+    expect((await getContent()).text('aboutTitle')).toBe(FIELDS.aboutTitle.value);
+    await saveField('aboutTitle', '  We *gather* weekly  ', 'large');
+    let content = await getContent();
+    expect(content.text('aboutTitle')).toBe('We *gather* weekly');
+    expect(content.size('aboutTitle')).toBe('large');
+    expect(content.changed('aboutTitle')).toBe(true);
+    await restoreField('aboutTitle');
+    content = await getContent();
+    expect(content.text('aboutTitle')).toBe(FIELDS.aboutTitle.value);
+    expect(content.size('aboutTitle')).toBeUndefined();
+    expect(content.changed('aboutTitle')).toBe(false);
+  });
+
+  it('treats empty or standard wording as unchanged, and ignores sizes on text that has none', async () => {
+    await saveField('footerAbout', '', 'large');
+    await saveField('homeTagline', FIELDS.homeTagline.value);
+    const content = await getContent();
+    expect(content.changed('footerAbout')).toBe(false);
+    expect(content.changed('homeTagline')).toBe(false);
+    expect(content.size('footerAbout')).toBeUndefined();
+  });
+
+  it('limits the length by kind of text', () => {
+    expect(validateField('homeTitle', 'x'.repeat(301))).toMatch(/under 300/);
+    expect(validateField('about', 'x'.repeat(3000))).toBeUndefined();
+  });
+});
+
+describe('logo', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  it('recognises images by their contents, not their names', () => {
+    expect(detectLogoType(PNG)).toBe('image/png');
+    expect(detectLogoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
+    expect(detectLogoType(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 '))).toBe('image/webp');
+    expect(detectLogoType(new TextEncoder().encode('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBe('image/svg+xml');
+    expect(detectLogoType(new TextEncoder().encode('<html><svg></svg></html>'))).toBeNull();
+    expect(detectLogoType(new TextEncoder().encode('%PDF-1.4'))).toBeNull();
+  });
+
+  it('stores, replaces and removes the logo', async () => {
+    expect(await logoVersion()).toBeNull();
+    expect(await saveLogo(new TextEncoder().encode('not an image'))).toMatch(/PNG, JPG, WebP or SVG/);
+    expect(await saveLogo(PNG)).toBeNull();
+    const first = await logoVersion();
+    expect(first).not.toBeNull();
+    expect(await readLogo()).toEqual({ type: 'image/png', bytes: Buffer.from(PNG) });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await saveLogo(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
+    expect(await logoVersion()).not.toBe(first);
+    await removeLogo();
+    expect(await readLogo()).toBeNull();
   });
 });
