@@ -5,8 +5,8 @@ import icon from 'astro-icon';
 import { ICONS } from './src/components/icons.ts';
 import { execSync } from 'node:child_process';
 
-// The public address, e.g. https://letsgatherbiblestudy.com. Behind a reverse proxy this lets Astro trust
-// X-Forwarded-Proto/Host/For from that domain, so form origin checks and per-visitor rate limits work.
+// The public address, e.g. https://www.letsgatherbiblestudy.com. Used for canonical links, for the
+// cross-site form check, and to trust the proxy's forwarded headers for this host.
 const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined;
 
 // The commit being built, reported by /healthz so the deploy check can tell when a new version is live.
@@ -34,8 +34,12 @@ export default defineConfig({
   // Images are resized ahead of time (public/images), so visitors can never trigger image processing.
   image: { service: passthroughImageService() },
   security: {
-    checkOrigin: true,
-    ...(site && { allowedDomains: [{ hostname: site.hostname, protocol: site.protocol.slice(0, -1) }] }),
+    // Forms from other sites are refused in src/middleware.ts (see src/lib/origin.ts), against SITE_URL.
+    checkOrigin: false,
+    // The public host is trusted over http as well, because HCode's edge does not pass on that the
+    // visitor used HTTPS. Trusting the host also lets Astro trust X-Forwarded-For, so per-visitor
+    // rate limits see each visitor rather than the proxy.
+    ...(site && { allowedDomains: [{ hostname: site.hostname }] }),
     csp: {
       directives: [
         "default-src 'self'",

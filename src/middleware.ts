@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { SESSION_COOKIE, userForSession } from './lib/auth.ts';
+import { isCrossSiteForm } from './lib/origin.ts';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -9,6 +10,9 @@ const SECURITY_HEADERS = {
 };
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  if (isCrossSiteForm(context.request, context.site?.origin)) {
+    return new Response('Cross-site POST form submissions are forbidden', { status: 403, headers: { 'Content-Type': 'text/plain' } });
+  }
   const { pathname } = context.url;
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const needsUser = isAdmin || pathname.startsWith('/files/');

@@ -80,7 +80,9 @@ The domain's DNS is at HostAfrica (name servers `dan1`–`dan4.host-ww.net`).
 
 1. In HCode, **Domains**, **Add domain**: `www.letsgatherbiblestudy.com`. At the DNS provider, add a **CNAME** record `www` → `connect.hcode.site`, and remove any other A, AAAA or CNAME record for `www`.
 2. **Add domain** again: `letsgatherbiblestudy.com`. HCode shows an **A** record for `@` (its redirect service) and a **TXT** record proving ownership; add both, and remove the other A records on `@` and any AAAA record. The bare domain then redirects to www (it never serves the site itself).
-3. Wait for **Ready** on www and **Redirecting** on the bare domain. HCode issues the HTTPS certificates itself; a proxy in front (such as Cloudflare's orange cloud) must be off.
+3. Wait for **Ready** on www and **Redirecting** on the bare domain. HCode issues the HTTPS certificates itself.
+
+The DNS is now on **Cloudflare** (name servers `*.ns.cloudflare.com`). Keep both records **DNS only** (grey cloud), not proxied: HCode's own edge already sits in front of the site, and a proxy in front of it stops HCode renewing certificates.
 
 Then run the smoke tests below.
 
@@ -135,6 +137,7 @@ Run these after every deployment, against the real address:
 
 ## Operational notes
 
+- Forms posted from other websites are refused (`src/lib/origin.ts`). A form is accepted when its origin is `SITE_URL` or matches the host it was sent to. Astro's own check is off because HCode's edge does not tell the app that visitors use HTTPS.
 - Rate limits (5 failed sign-ins per 15 minutes, 5 contact messages per hour per visitor) are kept in memory. They reset when the app restarts, which suits a single small site; HCode runs one copy of the app.
 - Logs go to standard output. View them in the HCode dashboard (or `docker compose logs app` when self-hosting). Messages and passwords are never logged.
 - The database connection uses a small pool (up to 5 connections), well within the database's limit of 100.
