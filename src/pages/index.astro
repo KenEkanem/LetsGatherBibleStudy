@@ -8,6 +8,7 @@ import { devotionsByBook, gatheringsByTopic, latestStudies, SECTIONS, studyPath 
 import { formatReference } from '../lib/scripture.ts';
 import { getSettings, socialLinks } from '../lib/site.ts';
 import { getContent } from '../lib/content.ts';
+import { siteStructuredData } from '../lib/seo.ts';
 import { emphasis, formatDate, readingMinutes, renderMarkdown } from '../lib/text.ts';
 
 const settings = await getSettings();
@@ -21,7 +22,7 @@ const title = content.text('homeTitle');
 const longTitle = title.replace(/\*/g, '').length > 40;
 ---
 
-<Site>
+<Site structuredData={siteStructuredData(new URL('/', Astro.site), socials.map((link) => link.url))}>
   <section class="banner" aria-labelledby="banner-title">
     <img
       class="banner-image"

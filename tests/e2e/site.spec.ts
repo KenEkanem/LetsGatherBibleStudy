@@ -671,6 +671,33 @@ test('public pages pass accessibility checks, link only to working pages and sen
   }
 });
 
+test('search engines get a sitemap of every public page, crawl rules, and a description of each study', async ({ page, request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /admin');
+  expect(robots).toMatch(/^Sitemap: https?:\/\/[^\s]+\/sitemap\.xml$/m);
+
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.headers()['content-type']).toContain('application/xml');
+  const locations = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  expect(locations).toEqual(expect.arrayContaining(['/', '/lets-gather', '/devotionals', '/about', '/contact', '/devotionals/genesis/genesis-chapter-1']));
+  // Only published studies: every listed page opens.
+  for (const path of locations) expect((await request.get(path)).status(), path).toBe(200);
+
+  expect(await (await request.get('/indexnow.txt')).text()).toMatch(/^[0-9a-f]{32}$/);
+
+  await page.goto('/devotionals/genesis/genesis-chapter-1');
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  const [article, breadcrumbs] = data['@graph'];
+  expect(article['@type']).toBe('Article');
+  expect(article.description).toBe(await page.locator('meta[name="description"]').getAttribute('content'));
+  expect(breadcrumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual(['Home', 'Devotionals', 'Genesis', await page.locator('h1').textContent()]);
+
+  await page.goto('/');
+  await expect(page).toHaveTitle('Let’s Gather Bible Study: Bible commentaries and devotionals');
+  expect(JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)['@graph'][1]['@type']).toBe('WebSite');
+});
+
 test('no browser errors were logged', () => {
   expect(consoleErrors).toEqual([]);
 });

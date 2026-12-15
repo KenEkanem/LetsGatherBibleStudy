@@ -99,7 +99,14 @@ HCode deploys a push even if the checks fail, so run the tests before pushing to
 
 Any copy of the site can be checked by hand: `node scripts/smoke.ts https://www.letsgatherbiblestudy.com`.
 
-## Backups
+## Search engines
+
+- `/sitemap.xml` lists every public page and published study, and `/robots.txt` points to it and keeps crawlers out of `/admin`, `/search`, `/status` and `/healthz`.
+- When a public study is published, changed, unpublished or deleted, the site notifies IndexNow (Bing, Yandex and others) in the background. The key is served at `/indexnow.txt`. Only the live build does this, never a local copy.
+- **Google Search Console** (once): add `letsgatherbiblestudy.com` as a Domain property, verify it with the TXT record Google gives (in Cloudflare DNS), then submit `https://www.letsgatherbiblestudy.com/sitemap.xml` under **Sitemaps**.
+- **Bing Webmaster Tools** (once): import the site from Google Search Console.
+
+
 
 - **HCode** backs the database up daily. Restore from **Backups**, **View files & restore** (a restore replaces all current data; HCode takes a safety backup first). **Back up now** takes one on demand, for example before an update.
 - **A copy you keep:** from any computer with the repository, export everything to plain files:

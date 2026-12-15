@@ -4,7 +4,7 @@ import StudyArticle from '../../../components/StudyArticle.astro';
 import { getBook } from '../../../lib/bible.ts';
 import { bookPath, getPublishedStudy, SECTIONS, studyBook, studyPath } from '../../../lib/studies.ts';
 import { listDocuments } from '../../../lib/documents.ts';
-import { excerpt, plainText } from '../../../lib/text.ts';
+import { studyDescription, studyStructuredData } from '../../../lib/seo.ts';
 
 const study = await getPublishedStudy(Astro.params.slug ?? '');
 if (!study) return Astro.rewrite('/404');
@@ -12,15 +12,17 @@ if (!study) return Astro.rewrite('/404');
 if (studyPath(study) !== Astro.url.pathname) return Astro.redirect(studyPath(study), 301);
 const book = getBook(studyBook(study)!)!;
 const documents = await listDocuments(study.id);
+const crumbs = [
+  { href: SECTIONS.devotion.path, label: SECTIONS.devotion.name },
+  { href: bookPath(book.id), label: book.name },
+];
 ---
 
-<Site title={study.title} description={study.summary || excerpt(plainText(study.intro), 160) || undefined}>
-  <StudyArticle
-    study={study}
-    documents={documents}
-    crumbs={[
-      { href: SECTIONS.devotion.path, label: SECTIONS.devotion.name },
-      { href: bookPath(book.id), label: book.name },
-    ]}
-  />
+<Site
+  title={study.title}
+  description={studyDescription(study)}
+  article={{ published: study.sessionDate ?? study.publishedAt, modified: study.updatedAt }}
+  structuredData={studyStructuredData(study, new URL(Astro.url.pathname, Astro.site), crumbs)}
+>
+  <StudyArticle study={study} documents={documents} crumbs={crumbs} />
 </Site>

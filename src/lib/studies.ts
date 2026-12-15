@@ -2,6 +2,7 @@ import { now, query, queryOne, transaction, type Param } from './db.ts';
 import { bookOrder, getBook } from './bible.ts';
 import { formatReference, parseReference, rangeKeys, versesInLabel, type ScriptureRef } from './scripture.ts';
 import { isValidDate, searchText, slugify } from './text.ts';
+import { notifySearchEngines } from './seo.ts';
 
 export type Section = 'gathering' | 'devotion';
 export type Status = 'draft' | 'published';
@@ -228,7 +229,17 @@ export async function saveStudy(id: number, input: StudyInput, status: Status): 
     );
     await saveRefs(id, refs);
   });
+  if (status === 'published' || existing.status === 'published') announceChange(existing, await getStudy(id));
   return { errors: {} };
+}
+
+/**
+ * Tells search engines about a public study that changed: its page (old and new address, if it
+ * moved) and the pages that list studies.
+ */
+function announceChange(before: Study | undefined, after: Study | undefined): void {
+  const pages = [before, after].filter((s): s is Study => !!s);
+  notifySearchEngines(['/', ...pages.flatMap((s) => [studyPath(s), SECTIONS[s.section].path])]);
 }
 
 /** Saves changes and keeps the current status. */
@@ -246,12 +257,16 @@ export async function publishStudy(id: number): Promise<{ errors: FieldErrors }>
 }
 
 export async function unpublishStudy(id: number): Promise<void> {
+  const study = await getStudy(id);
   await query(`UPDATE studies SET status = 'draft', updated_at = $1 WHERE id = $2`, [now(), id]);
+  if (study?.status === 'published') announceChange(study, undefined);
 }
 
 /** Removes the study, with its references and documents. */
 export async function deleteStudy(id: number): Promise<void> {
+  const study = await getStudy(id);
   await query('DELETE FROM studies WHERE id = $1', [id]);
+  if (study?.status === 'published') announceChange(study, undefined);
 }
 
 interface StudyRow {

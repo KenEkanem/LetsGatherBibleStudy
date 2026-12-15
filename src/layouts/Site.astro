@@ -6,6 +6,7 @@ import SearchSuggestions from '../components/SearchSuggestions.astro';
 import PageState from '../components/PageState.astro';
 import { PAGE_STATE_HASH } from '../components/pageState.ts';
 import SiteIcon from '../components/SiteIcon.astro';
+import { jsonLd, SITE_NAME } from '../lib/seo.ts';
 import '../styles/global.css';
 
 // Listed before anything below waits on the database, while the security policy header can still change.
@@ -15,11 +16,21 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  /** Set on study pages, so link previews and search engines treat them as articles. */
+  article?: { published?: string | null; modified: string };
+  /** schema.org data describing the page to search engines. */
+  structuredData?: object;
 }
 
-const SITE_NAME = 'Let’s Gather Bible Study';
-const { title, description = 'In-depth Bible commentaries by topic, and devotionals that work through the Bible chapter by chapter.', noindex = false } = Astro.props;
-const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+const {
+  title,
+  description = 'In-depth Bible commentaries by topic, and devotionals that work through the Bible chapter by chapter.',
+  noindex = false,
+  article,
+  structuredData,
+} = Astro.props;
+// The home page title says what the site offers, as that is what people search for.
+const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME}: Bible commentaries and devotionals`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // The picture shown when a link is shared (WhatsApp, Facebook, X and others). It must be a full address.
 const shareImage = new URL('/images/share.jpg', Astro.site ?? Astro.url);
@@ -38,7 +49,9 @@ const shareImage = new URL('/images/share.jpg', Astro.site ?? Astro.url);
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article?.published && <meta property="article:published_time" content={article.published} />}
+    {article && <meta property="article:modified_time" content={article.modified} />}
     <meta property="og:locale" content="en_GB" />
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:type" content="image/jpeg" />
@@ -47,6 +60,7 @@ const shareImage = new URL('/images/share.jpg', Astro.site ?? Astro.url);
     <meta property="og:image:alt" content="An open Bible above the earth, with the words: God’s word lights up my path." />
     <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
+    {structuredData && <script type="application/ld+json" is:inline set:html={jsonLd(structuredData)} />}
     <Font cssVariable="--font-display" preload />
     <PageState />
   </head>
