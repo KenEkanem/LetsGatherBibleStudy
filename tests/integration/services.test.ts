@@ -8,7 +8,8 @@ import { importDocx } from '../../src/lib/importDocx.ts';
 import { deleteMessage, listMessages, markRead, saveMessage, unreadCount, validateMessage } from '../../src/lib/messages.ts';
 import { getSettings, saveSettings, socialLinks, validateSettings } from '../../src/lib/site.ts';
 import { FIELDS, getContent, restoreField, saveField, validateField } from '../../src/lib/content.ts';
-import { detectLogoType, logoVersion, readLogo, removeLogo, saveLogo } from '../../src/lib/logo.ts';
+import sharp from 'sharp';
+import { detectLogoType, logoVersion, readIcon, readLogo, removeLogo, saveLogo } from '../../src/lib/logo.ts';
 import { createStudy, deleteStudy, publishStudy } from '../../src/lib/studies.ts';
 import { studyInput, useTestDatabase } from './setup.ts';
 
@@ -213,16 +214,46 @@ describe('logo', () => {
   });
 
   it('stores, replaces and removes the logo', async () => {
+    const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#000' } }).png().toBuffer();
+    const jpeg = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#fff' } }).jpeg().toBuffer();
     expect(await logoVersion()).toBeNull();
     expect(await saveLogo(new TextEncoder().encode('not an image'))).toMatch(/PNG, JPG, WebP or SVG/);
-    expect(await saveLogo(PNG)).toBeNull();
+    // Looks like a PNG from its first bytes, but is damaged.
+    expect(await saveLogo(PNG)).toMatch(/could not be read/);
+    expect(await logoVersion()).toBeNull();
+    expect(await saveLogo(png)).toBeNull();
     const first = await logoVersion();
     expect(first).not.toBeNull();
-    expect(await readLogo()).toEqual({ type: 'image/png', bytes: Buffer.from(PNG) });
+    expect(await readLogo()).toEqual({ type: 'image/png', bytes: png });
     await new Promise((resolve) => setTimeout(resolve, 5));
-    await saveLogo(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
+    expect(await saveLogo(jpeg)).toBeNull();
     expect(await logoVersion()).not.toBe(first);
     await removeLogo();
     expect(await readLogo()).toBeNull();
+  });
+
+  it('makes square tab and home-screen icons from the logo, and remakes them for a new logo', async () => {
+    expect(await readIcon(64)).toBeNull();
+    // A tall picture, as logos often are: the icon is cropped square.
+    const tall = await sharp({ create: { width: 120, height: 200, channels: 3, background: '#336699' } }).png().toBuffer();
+    expect(await saveLogo(tall)).toBeNull();
+    for (const size of [64, 180] as const) {
+      const meta = await sharp((await readIcon(size))!).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual(['png', size, size]);
+    }
+    const first = await readIcon(64);
+    expect(await readIcon(64)).toEqual(first);
+    // A logo stored before icons existed gets them when first asked for.
+    await query("DELETE FROM site_files WHERE name LIKE 'icon-%'");
+    expect(await readIcon(64)).toEqual(first);
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await saveLogo(await sharp({ create: { width: 50, height: 50, channels: 3, background: '#ff0000' } }).png().toBuffer());
+    const { data } = await sharp((await readIcon(64))!).raw().toBuffer({ resolveWithObject: true });
+    expect([...data.subarray(0, 3)]).toEqual([255, 0, 0]);
+
+    await removeLogo();
+    expect(await readIcon(64)).toBeNull();
+    expect(await queryOne("SELECT name FROM site_files WHERE name LIKE 'icon-%'")).toBeUndefined();
   });
 });

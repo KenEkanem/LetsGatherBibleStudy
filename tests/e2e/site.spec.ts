@@ -387,7 +387,7 @@ test('site details appear in the footer and on the contact page', async ({ page 
 
 test('the owner uploads a logo, sees it across the site, and goes back to the standard mark', async ({ page }) => {
   // A one-pixel PNG.
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/eL9GtQAAAABJRU5ErkJggg==', 'base64');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
   await signIn(page);
   await page.getByRole('link', { name: 'Content Manager' }).click();
   await page.getByRole('navigation', { name: 'Parts of the website' }).getByRole('link', { name: 'Logo' }).click();
@@ -404,6 +404,11 @@ test('the owner uploads a logo, sees it across the site, and goes back to the st
   }
   const logo = await page.request.get((await page.locator('.site-header .brand img').getAttribute('src'))!);
   expect(logo.headers()['content-type']).toBe('image/png');
+  // The browser tab and home-screen icons follow the logo.
+  const tabIcon = page.locator('link[rel="icon"]');
+  await expect(tabIcon).toHaveAttribute('href', /^\/favicon\.png\?v=/);
+  expect((await page.request.get((await tabIcon.getAttribute('href'))!)).headers()['content-type']).toBe('image/png');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /^\/apple-touch-icon\.png\?v=/);
 
   await page.goto('/admin/logo');
   await page.getByRole('button', { name: 'Use the standard mark' }).click();
@@ -411,6 +416,8 @@ test('the owner uploads a logo, sees it across the site, and goes back to the st
   await page.goto('/');
   await expect(page.locator('.site-header .brand img')).toHaveCount(0);
   await expect(page.locator('.site-header .brand svg')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
+  expect((await page.request.get('/favicon.png')).status()).toBe(404);
 });
 
 test('the owner searches the studies list, switches its view and sees each study’s kind', async ({ page }) => {

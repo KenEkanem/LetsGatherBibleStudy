@@ -1,0 +1,18 @@
+---
+import { logoVersion } from '../lib/logo.ts';
+
+// In every page's head, so it must not break one: if the database is unreachable, the standard mark shows.
+const version = await logoVersion().catch(() => null);
+const v = version && `?v=${encodeURIComponent(version)}`;
+---
+
+{
+  v ? (
+    <>
+      <link rel="icon" href={`/favicon.png${v}`} type="image/png" sizes="64x64" />
+      <link rel="apple-touch-icon" href={`/apple-touch-icon.png${v}`} />
+    </>
+  ) : (
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  )
+}

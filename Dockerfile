@@ -5,9 +5,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-ARG SITE_URL=https://letsgatherbiblestudy.com
+ARG SITE_URL=https://www.letsgatherbiblestudy.com
 ENV SITE_URL=$SITE_URL
-RUN test -n "$SITE_URL" || (echo "Set the SITE_URL build argument, for example https://letsgatherbiblestudy.com" && exit 1)
+RUN test -n "$SITE_URL" || (echo "Set the SITE_URL build argument, for example https://www.letsgatherbiblestudy.com" && exit 1)
 RUN npm run build && npm prune --omit=dev
 
 FROM node:24-slim

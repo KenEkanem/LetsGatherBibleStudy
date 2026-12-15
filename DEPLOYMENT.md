@@ -2,7 +2,7 @@
 
 The site is one Node.js web service plus a PostgreSQL database. Everything is in the database: studies, messages, settings, admin accounts, the logo and the uploaded Word and PDF documents. The web service keeps no files of its own.
 
-The chosen setup is **HCode** (managed app hosting from HostAfrica, Solo plan): the website and its PostgreSQL database both run there, next to each other. The domain is **letsgatherbiblestudy.com**. The content was first kept on Supabase and is copied over once (step 4).
+The chosen setup is **HCode** (managed app hosting from HostAfrica, Solo plan): the website and its PostgreSQL database both run there, next to each other. The site's address is **www.letsgatherbiblestudy.com**; HCode redirects the bare `letsgatherbiblestudy.com` to it (HCode only serves an app on a subdomain such as www). The content was first kept on Supabase and is copied over once (step 4).
 
 | Part | Limits to know (Solo) |
 | --- | --- |
@@ -16,7 +16,7 @@ Check HCode's current terms, as plans change.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `SITE_URL` | **Build arguments** (and Environment variables) | `https://letsgatherbiblestudy.com`. Read when the site is built: sets canonical links, and only form posts from this address are accepted, so admin sign-in and the contact form only work on it. After changing it, run a full **Deploy** (not Restart or Apply settings, which reuse the last build). |
+| `SITE_URL` | **Build arguments** (and Environment variables) | `https://www.letsgatherbiblestudy.com` (also the Dockerfile's default). Read when the site is built: sets canonical links, and only form posts from this address are accepted, so admin sign-in and the contact form only work on it. After changing it, run a full **Deploy** (not Restart or Apply settings, which reuse the last build). |
 | `DATABASE_URL` | Environment variables, **Secret** | The database's **Internal connection** address from HCode. Without it the app keeps a local PGlite database in `DATA_DIR` (for development). |
 | `DATABASE_CA` | Leave empty on HCode | Only for a database that needs its own certificate, such as Supabase. |
 | `HOST`, `PORT` | Set by the Dockerfile | Where the Node server listens (`0.0.0.0`, port 4321). |
@@ -33,7 +33,7 @@ In HCode, **Create a project** from the GitHub repository (install the HCode Git
 
 - **Build settings:** App type **Web app**, Build mode **Dockerfile** (HCode finds `./Dockerfile`), Start command **empty**, port **4321**. The port cannot be changed after the first deploy.
 - **Details:** untick **Deploy immediately after setup** (the database comes first). Set the variables as in the table above: `SITE_URL` filled in, `DOMAIN`, `SMTP_PORT` and `SMTP_FROM` cleared, the rest empty.
-- **Optional settings, Build arguments:** `SITE_URL=https://letsgatherbiblestudy.com`. Without it the build stops with "Set the SITE_URL build argument". For an existing project this is under **Settings**, **Build configuration**, **Build args**.
+- **Optional settings, Build arguments:** `SITE_URL=https://www.letsgatherbiblestudy.com`, or leave it out to use the Dockerfile's default (the same address). For an existing project this is under **Settings**, **Build configuration**, **Build args**.
 
 ### 2. Create the database
 
@@ -76,7 +76,13 @@ HCode's **Run command** cannot answer the password prompt, so this runs from a c
 
 ### 6. Connect the domain
 
-In HCode, add `letsgatherbiblestudy.com` and `www.letsgatherbiblestudy.com` to the project. At the domain's registrar, point `www` with a CNAME to `connect.hcode.site`, and the bare domain as HCode's **Root domains** page describes. HCode issues the HTTPS certificates. Then run the smoke tests below.
+The domain's DNS is at HostAfrica (name servers `dan1`–`dan4.host-ww.net`).
+
+1. In HCode, **Domains**, **Add domain**: `www.letsgatherbiblestudy.com`. At the DNS provider, add a **CNAME** record `www` → `connect.hcode.site`, and remove any other A, AAAA or CNAME record for `www`.
+2. **Add domain** again: `letsgatherbiblestudy.com`. HCode shows an **A** record for `@` (its redirect service) and a **TXT** record proving ownership; add both, and remove the other A records on `@` and any AAAA record. The bare domain then redirects to www (it never serves the site itself).
+3. Wait for **Ready** on www and **Redirecting** on the bare domain. HCode issues the HTTPS certificates itself; a proxy in front (such as Cloudflare's orange cloud) must be off.
+
+Then run the smoke tests below.
 
 ### Automatic deploys
 
@@ -87,9 +93,9 @@ HCode deploys every push to `master` itself, through its GitHub App. `.github/wo
 
 HCode deploys a push even if the checks fail, so run the tests before pushing to `master` (see `TESTING.md`), and use HCode's one-click rollback if a bad version goes live.
 
-**Setup, once:** in GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**, add `SITE_URL` = `https://letsgatherbiblestudy.com`. Until it is set, the live check is skipped.
+**Setup, once:** in GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**, add `SITE_URL` = `https://www.letsgatherbiblestudy.com`. Until it is set, the live check is skipped.
 
-Any copy of the site can be checked by hand: `node scripts/smoke.ts https://letsgatherbiblestudy.com`.
+Any copy of the site can be checked by hand: `node scripts/smoke.ts https://www.letsgatherbiblestudy.com`.
 
 ## Backups
 

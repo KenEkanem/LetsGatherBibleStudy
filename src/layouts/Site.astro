@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import SearchSuggestions from '../components/SearchSuggestions.astro';
 import PageState from '../components/PageState.astro';
 import { PAGE_STATE_HASH } from '../components/pageState.ts';
+import SiteIcon from '../components/SiteIcon.astro';
 import '../styles/global.css';
 
 // Listed before anything below waits on the database, while the security policy header can still change.
@@ -32,7 +33,7 @@ const shareImage = new URL('/images/share.jpg', Astro.site ?? Astro.url);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <SiteIcon />
     <meta property="og:title" content={title ?? SITE_NAME} />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content={SITE_NAME} />

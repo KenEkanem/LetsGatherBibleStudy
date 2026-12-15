@@ -7,6 +7,7 @@ import { PAGE_STATE_HASH } from '../components/pageState.ts';
 import ThemeSwitch from '../components/ThemeSwitch.astro';
 import type { NavGroup } from '../components/icons.ts';
 import { unreadCount } from '../lib/messages.ts';
+import SiteIcon from '../components/SiteIcon.astro';
 import '../styles/global.css';
 
 // Listed before anything below waits on the database, while the security policy header can still change.
@@ -71,7 +72,7 @@ const groups: NavGroup[] = user
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>{title} | Admin | Let’s Gather Bible Study</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <SiteIcon />
     <Font cssVariable="--font-display" />
     <PageState />
   </head>
