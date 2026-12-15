@@ -1,128 +1,110 @@
 # Deployment
 
-The site is one Node.js web service plus a PostgreSQL database. Everything is in the database: studies, messages, settings, admin accounts and the uploaded Word and PDF documents. The web service keeps no files of its own, so it can run on a host without a disk.
+The site is one Node.js web service plus a PostgreSQL database. Everything is in the database: studies, messages, settings, admin accounts, the logo and the uploaded Word and PDF documents. The web service keeps no files of its own.
 
-The chosen setup is **Render** for the website and **Supabase** for the PostgreSQL database, both on their free plans.
+The chosen setup is **HCode** (managed app hosting from HostAfrica, Solo plan): the website and its PostgreSQL database both run there, next to each other. The domain is **letsgatherbiblestudy.com**. The content was first kept on Supabase and is copied over once (step 4).
 
-## Current status
+| Part | Limits to know (Solo) |
+| --- | --- |
+| Website | Always on, runs in South Africa, 512 MB of memory, half a CPU, one copy at a time. **Outgoing email ports are blocked**, so contact messages go to the admin inbox only. |
+| Database | PostgreSQL 16, 512 MB of memory, 5 GB of storage to start. Backed up daily between 02:00 and 04:00 (South African time); the **Backups** page shows how many days are kept. |
+| Together | The app and the database each count their 512 MB against the plan's 1 GB, so leave both at 512 MB. |
 
-Not deployed yet. These steps need the owner or her developer:
-
-1. Create a Supabase account and a Render account (both free, no card needed to start).
-2. Follow the steps below.
-3. Optionally, register a domain and provide SMTP details for email notifications.
-
-## Why Supabase for the database
-
-Render's own free PostgreSQL is deleted 30 days after it is created (unless upgraded to a paid plan) and has no backups, so it is only fit for trying things out. Supabase's free plan has no time limit. The site only uses Supabase as a PostgreSQL database; its other features (its own sign-in, file storage and so on) are not used. Check both providers' current terms before signing up, as free plans change.
-
-| Part | Plan | Limits to know |
-| --- | --- | --- |
-| Website on Render | Free web service | Sleeps after a period without visitors; the first visit afterwards takes a little while to wake it. Upgrade to a paid instance to keep it always on. |
-| Database on Supabase | Free | 500 MB of database per project (enough for hundreds of studies with their documents). The project is **paused after 7 days without any activity**; a paused project keeps its data but the site cannot reach it until it is restored from the Supabase dashboard. Any visit to the site counts as activity. Upgrading later keeps the same data. |
+Check HCode's current terms, as plans change.
 
 ## Environment variables
 
-See `.env.example` and `render.yaml`.
-
-| Variable | Required | Purpose |
+| Variable | Where | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes, in production | Supabase's **Session pooler** connection string, with the database password filled in. Without it the app keeps a local PGlite database in `DATA_DIR` (for development). |
-| `DATABASE_CA` | Yes, with Supabase | The text of Supabase's SSL certificate (the downloaded `.crt` file). The connection is encrypted and the server is checked against this certificate. It can be pasted with its line breaks, or on one line with `\n` between lines. |
-| `SITE_URL` | Yes, **at build time** | The public address, for example `https://letsgather-bible-study.onrender.com`. Sets canonical links and lets the app trust Render's HTTPS proxy, which form origin checks and per-visitor rate limits depend on. Change it and redeploy when a custom domain is added. |
-| `HOST`, `PORT` | Set by `render.yaml` and Render | Where the Node server listens. |
-| `NODE_VERSION` | Set by `render.yaml` | Node 24. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | No | Email each contact message to the addresses set under **Site details**. Port 465 uses TLS directly, and other ports use STARTTLS. |
-| `DATA_DIR` | No | Only for local development or self-hosting without `DATABASE_URL`: where the local database is kept. |
+| `SITE_URL` | **Build arguments** (and Environment variables) | `https://letsgatherbiblestudy.com`. Read when the site is built: sets canonical links, and only form posts from this address are accepted, so admin sign-in and the contact form only work on it. After changing it, run a full **Deploy** (not Restart or Apply settings, which reuse the last build). |
+| `DATABASE_URL` | Environment variables, **Secret** | The database's **Internal connection** address from HCode. Without it the app keeps a local PGlite database in `DATA_DIR` (for development). |
+| `DATABASE_CA` | Leave empty on HCode | Only for a database that needs its own certificate, such as Supabase. |
+| `HOST`, `PORT` | Set by the Dockerfile | Where the Node server listens (`0.0.0.0`, port 4321). |
+| `SMTP_*` | Leave empty on HCode | Email copies of contact messages. HCode blocks the email ports. |
+| `DOMAIN`, `DATA_DIR` | Leave empty on HCode | Only for self-hosting with Docker Compose. |
 
-No secrets are stored in the code. The only secrets are the database connection string, the admin password (typed at a prompt and stored as a hash) and the optional SMTP password.
+No secrets are stored in the code. The only secrets are the database address, the admin passwords (typed at a prompt and stored as a hash) and the optional SMTP password.
 
-## Deploying to Render with Supabase
+## Deploying to HCode
 
-### 1. Create the database on Supabase
+### 1. Create the project
 
-1. Sign up at supabase.com and create a project. Choose the region **Central EU (Frankfurt)**, next to the Render region in `render.yaml`. Set a strong database password and keep it somewhere safe.
-2. Open **Connect** at the top of the project, choose **Session pooler**, and copy the connection string. It looks like `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`. Put the database password in place of `[YOUR-PASSWORD]`. If the password contains characters such as `@`, `:` or `/`, choose a password without them, or they break the address.
-   - Use the **Session pooler**, not the **Direct connection**: on the free plan the direct address only works over IPv6, which Render does not offer.
-3. In **Project Settings**, **Database**, **SSL Configuration**, choose **Download certificate**. Its text is `DATABASE_CA`.
+In HCode, **Create a project** from the GitHub repository (install the HCode GitHub App when asked).
 
-The site creates its tables itself on first start, so nothing else needs doing in Supabase.
+- **Build settings:** App type **Web app**, Build mode **Dockerfile** (HCode finds `./Dockerfile`), Start command **empty**, port **4321**. The port cannot be changed after the first deploy.
+- **Details:** untick **Deploy immediately after setup** (the database comes first). Set the variables as in the table above: `SITE_URL` filled in, `DOMAIN`, `SMTP_PORT` and `SMTP_FROM` cleared, the rest empty.
+- **Optional settings, Build arguments:** `SITE_URL=https://letsgatherbiblestudy.com`. Without it the build stops with "Set the SITE_URL build argument". For an existing project this is under **Settings**, **Build configuration**, **Build args**.
 
-### 2. Create the website on Render
+### 2. Create the database
 
-1. Push this repository to GitHub (or GitLab).
-2. In Render, choose **New** then **Blueprint**, and select the repository. Render reads `render.yaml` and proposes one free web service.
-3. When asked for the secret values, set:
-   - `DATABASE_URL`: the Supabase session pooler connection string.
-   - `DATABASE_CA`: the whole text of the downloaded certificate, from `-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`.
-   - `SITE_URL`: `https://<service name>.onrender.com` (Render shows the address; change it later if you add a domain).
-   - SMTP values only if email notifications are wanted.
-4. Create the service. Render builds the site and starts it. The first deploy takes a few minutes.
+1. In the project, **Databases**, **Create database**: name `letsgather`, type **PostgreSQL**. Wait until it shows **Running**.
+2. Copy the **Internal connection** address (`postgres://...@db-...:5432/db_letsgather?sslmode=disable`) into the project's environment variable `DATABASE_URL`, marked **Secret**.
 
-### 3. Create Ermelinda's admin account and copy the content
+### 3. Deploy
 
-Render's free plan has no shell, so these run once from a computer with this repository and Node 24, pointed at the Supabase database:
+Click **Deploy**. The site builds, starts and creates its tables. `https://<HCode address>/healthz` then answers `{"status":"ok",...}`. Admin sign-in only works once the domain points at the site (step 6).
+
+### 4. Copy the content from Supabase (once)
+
+From a computer with this repository and Node 24:
+
+1. In HCode, **Databases**, switch **External access** on, **Create token** with a **1h** expiry, and copy the external address (`postgresql://...:dbt_...@db-letsgather.db.hcode.site:15432/db_letsgather?sslmode=require`).
+2. Run:
+
+   ```sh
+   SOURCE_DATABASE_URL='<Supabase session pooler address>' \
+   SOURCE_DATABASE_CA="$(cat prod-ca-2021.crt)" \
+   TARGET_DATABASE_URL='<HCode external address>' \
+   node scripts/copy-database.ts
+   ```
+
+   It copies users (with their passwords), studies, references, documents, messages, settings and the logo, keeping every id so study addresses stay the same, then prints the number of rows in each table. Supabase is only read. It refuses to copy into a database that already has content, and the copy is all or nothing.
+3. Switch **External access** off again.
+
+Keep the Supabase project until the live site has been checked, then it can be deleted.
+
+### 5. Admin accounts
+
+The accounts come across in step 4. To add an admin or reset a forgotten password later, use the same external access, from a computer with this repository:
 
 ```sh
-export DATABASE_URL='postgresql://...session pooler connection string...'
-export DATABASE_CA="$(cat prod-ca-2021.crt)"   # the downloaded certificate file
-
-# The existing studies, documents, messages and settings from the earlier version (data/site.db and data/uploads).
-node scripts/import-sqlite.ts data
-
-# Ermelinda's admin account. She types her own password at the prompt.
-npm run admin -- her-email@example.com "Ermelinda"
+export DATABASE_URL='<HCode external address>'
+npm run admin -- their-email@example.com "Their Name"   # the password is typed at the prompt
 ```
 
-The import keeps every study's address and refuses to run twice. If there is no earlier content, skip it.
+HCode's **Run command** cannot answer the password prompt, so this runs from a computer, not in HCode.
 
-### 4. Check it
+### 6. Connect the domain
 
-Run the smoke tests below against the `onrender.com` address, or `node scripts/smoke.ts https://<address>` for the automated ones.
+In HCode, add `letsgatherbiblestudy.com` and `www.letsgatherbiblestudy.com` to the project. At the domain's registrar, point `www` with a CNAME to `connect.hcode.site`, and the bare domain as HCode's **Root domains** page describes. HCode issues the HTTPS certificates. Then run the smoke tests below.
 
 ### Automatic deploys
 
-`.github/workflows/ci-deploy.yml` runs on GitHub Actions for every push and pull request:
+HCode deploys every push to `master` itself, through its GitHub App. `.github/workflows/ci-deploy.yml` runs on GitHub Actions for every push and pull request:
 
 1. **Check:** lint, type check, unit and integration tests, production build, then the end-to-end and accessibility tests in Chromium. If a browser test fails, its traces are kept for 7 days under the run's **Artifacts**.
-2. **Deploy:** only for a push to `master` (the branch Render serves), and only when every check passed. It asks Render to deploy that exact commit.
-3. **Smoke test:** it waits until `/healthz` on the live site reports the new commit, then runs `scripts/smoke.ts`: the database answers, the main pages load, the share picture and security headers are there, the admin area asks for sign-in and unknown pages return 404. A failed run shows in GitHub and is emailed to the repository owner.
+2. **Live check:** for a push to `master`, once the checks pass, it runs `scripts/smoke.ts` against the live site: the database answers, the main pages load, the share picture and security headers are there, the admin area asks for sign-in and unknown pages return 404. A Dockerfile build cannot tell which commit it is, so the check waits 10 minutes for HCode's deploy before testing. A failed run shows in GitHub and is emailed to the repository owner.
 
-Pull requests and other branches are checked but never deployed. The live branch is set in the workflow's `deploy` job.
+HCode deploys a push even if the checks fail, so run the tests before pushing to `master` (see `TESTING.md`), and use HCode's one-click rollback if a bad version goes live.
 
-**Setup, once:**
+**Setup, once:** in GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**, add `SITE_URL` = `https://letsgatherbiblestudy.com`. Until it is set, the live check is skipped.
 
-1. In Render, open the service, **Settings**:
-   - **Branch**: `master`, the same branch the workflow deploys.
-   - **Auto-Deploy**: set to **Off**. Otherwise Render deploys every push straight away, before the checks have run.
-   - **Deploy Hook**: copy the address. Treat it like a password: anyone with it can start a deploy.
-   - **Health Check Path**: once a deploy that includes `/healthz` is live (the address answers `{"status":"ok",...}`), set it to `/healthz`, so Render only switches to a new version once it can reach the database. Setting it before then makes Render treat the running site as broken.
-2. In GitHub, open the repository, **Settings**, **Secrets and variables**, **Actions**:
-   - **New repository secret** `RENDER_DEPLOY_HOOK_URL`: the Deploy Hook address.
-   - Optionally, under **Variables**, `SITE_URL`: the live address, if it is not `https://letsgatherbiblestudy.onrender.com`.
-
-To deploy again without a code change, open **Actions**, **Check and deploy**, **Run workflow** on `master`. The database schema is upgraded automatically on start; take a backup before a release that changes it.
-
-Any copy of the site can be checked by hand: `node scripts/smoke.ts https://letsgatherbiblestudy.onrender.com`.
-
-### Keeping the database awake
-
-Supabase pauses a free project after 7 days without activity. `.github/workflows/keep-alive.yml` opens `/healthz` every three days, which queries the database. If the site or database does not answer, the run fails and GitHub emails the repository owner. GitHub stops scheduled workflows in a repository with no activity for 60 days; re-enable it under **Actions** if that happens.
-
-### Adding a domain later
-
-Add the domain in the Render service settings and follow its DNS instructions, then set `SITE_URL` to the new address and redeploy.
+Any copy of the site can be checked by hand: `node scripts/smoke.ts https://letsgatherbiblestudy.com`.
 
 ## Backups
 
-- **Supabase's** free plan does not include backups that can be restored from its dashboard (paid plans do), so the copy below is the backup. Take one regularly, and always before an update.
+- **HCode** backs the database up daily. Restore from **Backups**, **View files & restore** (a restore replaces all current data; HCode takes a safety backup first). **Back up now** takes one on demand, for example before an update.
 - **A copy you keep:** from any computer with the repository, export everything to plain files:
 
   ```sh
-  DATABASE_URL='postgresql://...' DATABASE_CA="$(cat prod-ca-2021.crt)" npm run backup
+  DATABASE_URL='<HCode external address>' npm run backup
   ```
 
-  This writes `backups/<date>/` with each table as JSON and every uploaded document as its own file. Keep these copies somewhere safe, away from Render and Supabase.
+  This writes `backups/<date>/` with each table as JSON, every uploaded document as its own file and the logo. Keep these copies somewhere safe, away from HCode.
+
+## Render (alternative)
+
+`render.yaml` still describes the site as a Render web service with a Supabase database, for moving there later. Render's free plan sleeps without visitors, and Supabase's free plan pauses after 7 days without activity. The earlier Render deploy hook and Supabase keep-alive workflows are in the git history.
 
 ## Self-hosting with Docker (alternative)
 
@@ -141,14 +123,14 @@ Run these after every deployment, against the real address:
 2. `/lets-gather`, `/devotionals` and a published study load. A question link jumps to its answer, and the document downloads.
 3. `/search?q=Genesis 1` returns the Genesis study once it is published.
 4. Signing in at `/admin` works, and signing out returns to the sign-in page.
-5. A test message sent from `/contact` appears under **Messages**, and by email if SMTP is set. Delete it afterwards.
+5. A test message sent from `/contact` appears under **Messages** (and by email if SMTP is set, which it is not on HCode). Delete it afterwards.
 6. `/no-such-page` shows the custom "page not found" page.
 7. The response headers include `content-security-policy` and `x-frame-options: DENY`.
 
 ## Operational notes
 
-- Rate limits (5 failed sign-ins per 15 minutes, 5 contact messages per hour per visitor) are kept in memory. They reset when the app restarts or wakes from sleep, which suits a single small site.
-- Logs go to standard output. View them in the Render dashboard under **Logs** (or `docker compose logs app` when self-hosting). Messages and passwords are never logged.
-- The database connection uses a small pool (up to 5 connections), well within the Supabase pooler's free limits.
-- If the site shows errors after a quiet week, check whether the Supabase project was paused, and restore it from the Supabase dashboard.
-- Uploads are limited to 15 MB each (and 20 MB at the Caddy proxy when self-hosting). They are stored in the database, so they count towards Supabase's 500 MB.
+- Rate limits (5 failed sign-ins per 15 minutes, 5 contact messages per hour per visitor) are kept in memory. They reset when the app restarts, which suits a single small site; HCode runs one copy of the app.
+- Logs go to standard output. View them in the HCode dashboard (or `docker compose logs app` when self-hosting). Messages and passwords are never logged.
+- The database connection uses a small pool (up to 5 connections), well within the database's limit of 100.
+- If the site shows database errors, check the database's status under **Databases** in HCode, and whether the plan's storage is nearly full.
+- Uploads are limited to 15 MB each (and 20 MB at the Caddy proxy when self-hosting). They are stored in the database, so they count towards its storage (5 GB to start).

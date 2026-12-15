@@ -1,10 +1,11 @@
 # Build. The public address is needed at build time for canonical links and to trust the HTTPS proxy.
+# It defaults to the live domain; another copy of the site passes its own with the SITE_URL build argument.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-ARG SITE_URL
+ARG SITE_URL=https://letsgatherbiblestudy.com
 ENV SITE_URL=$SITE_URL
 RUN test -n "$SITE_URL" || (echo "Set the SITE_URL build argument, for example https://letsgatherbiblestudy.com" && exit 1)
 RUN npm run build && npm prune --omit=dev

@@ -7,7 +7,7 @@ import type { PGlite } from '@electric-sql/pglite';
 /**
  * The site's PostgreSQL database.
  *
- * - With DATABASE_URL set (on Render, pointing at Supabase), it connects through a connection pool.
+ * - With DATABASE_URL set (in production, pointing at Supabase), it connects through a connection pool.
  * - Without it (local development and tests), it runs PGlite: real PostgreSQL inside the Node process,
  *   stored in DATA_DIR/pglite, or in memory for tests.
  *

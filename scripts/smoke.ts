@@ -1,17 +1,18 @@
 /**
  * Checks a running copy of the site from the outside, as a visitor would.
  *
- *   node scripts/smoke.ts https://letsgatherbiblestudy.onrender.com
- *   node scripts/smoke.ts https://letsgatherbiblestudy.onrender.com <commit>
+ *   node scripts/smoke.ts https://letsgatherbiblestudy.example
+ *   node scripts/smoke.ts https://letsgatherbiblestudy.example <commit>
  *
  * With a commit, it first waits (up to 20 minutes) until /healthz reports that commit, so it can
- * follow a deploy that is still building. Exits with an error if any check fails. Only reads pages.
+ * follow a deploy that is still building. If the site never reports a commit (a host that builds without
+ * git), it waits 10 minutes and then checks whatever is live. Exits with an error if any check fails. Only reads pages.
  */
 export {};
 
 const [base, commit] = process.argv.slice(2);
 if (!base) {
-  console.error('Give the site address, for example: node scripts/smoke.ts https://example.onrender.com');
+  console.error('Give the site address, for example: node scripts/smoke.ts https://letsgatherbiblestudy.example');
   process.exit(2);
 }
 const site = base.replace(/\/+$/, '');
@@ -21,19 +22,25 @@ const get = (path: string, follow = false) =>
 
 async function waitForCommit(expected: string): Promise<void> {
   const deadline = Date.now() + 20 * 60_000;
+  const unknownDeadline = Date.now() + 10 * 60_000;
   let last = '';
+  let seenCommit = false;
   while (Date.now() < deadline) {
     try {
       const health = (await (await get('/healthz')).json()) as { commit?: string | null };
       if (health.commit === expected) return console.log(`Live on ${expected.slice(0, 7)}.`);
       if (health.commit !== last) console.log(`Still on ${health.commit?.slice(0, 7) ?? 'an unknown version'}, waiting for ${expected.slice(0, 7)}...`);
       last = health.commit ?? '';
+      if (health.commit) seenCommit = true;
+      if (!seenCommit && Date.now() > unknownDeadline) {
+        return console.log('The site does not report its version; checking what is live after 10 minutes.');
+      }
     } catch {
       // Waking from sleep or restarting: try again shortly.
     }
     await new Promise((resolve) => setTimeout(resolve, 15_000));
   }
-  throw new Error(`The site did not start running ${expected.slice(0, 7)} within 20 minutes. Check the deploy in Render.`);
+  throw new Error(`The site did not start running ${expected.slice(0, 7)} within 20 minutes. Check the deploy in the hosting dashboard.`);
 }
 
 const checks: [string, () => Promise<string | true>][] = [

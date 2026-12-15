@@ -1,9 +1,7 @@
-# Checks every push and pull request, and deploys the live branch to Render once everything passes.
+# Checks every push and pull request. HCode deploys each push to master itself (through its GitHub App);
+# after a push to master this waits for that version to go live and checks the live site.
 #
-# Setup (once), see DEPLOYMENT.md, "Automatic deploys":
-# - In Render, turn Auto-Deploy off, so nothing goes live before the checks pass.
-# - Copy the service's Deploy Hook (Render: Settings, Deploy Hook) into the GitHub secret RENDER_DEPLOY_HOOK_URL.
-# - Optionally set the GitHub variable SITE_URL to the live address (default below).
+# Setup (once), see DEPLOYMENT.md, "Automatic deploys": set the GitHub variable SITE_URL to the live address.
 name: Check and deploy
 
 on:
@@ -50,20 +48,20 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  deploy:
-    name: Deploy to Render and check the live site
+  live-check:
+    name: Check the live site after HCode deploys
     needs: check
-    # The branch Render serves. Change it here if the live site moves to another branch.
-    if: github.event_name != 'pull_request' && github.ref_name == 'master'
+    # The branch HCode deploys. Change it here if the live site moves to another branch.
+    if: github.event_name != 'pull_request' && github.ref_name == 'master' && vars.SITE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # One deploy at a time; a newer push waits for the current one instead of cutting it short.
+    # One check at a time; a newer push waits for the current one instead of cutting it short.
     concurrency:
-      group: deploy-live
+      group: live-check
       cancel-in-progress: false
     environment:
       name: production
-      url: ${{ vars.SITE_URL || 'https://letsgatherbiblestudy.onrender.com' }}
+      url: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,16 +69,5 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Ask Render to deploy this commit
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo "::error::The secret RENDER_DEPLOY_HOOK_URL is not set. See DEPLOYMENT.md, Automatic deploys."
-            exit 1
-          fi
-          curl --fail --silent --show-error --output /dev/null -X POST "${HOOK}&ref=${GITHUB_SHA}"
-          echo "Render is deploying ${GITHUB_SHA::7}."
-
       - name: Wait for the new version and check the live site
-        run: node scripts/smoke.ts "${{ vars.SITE_URL || 'https://letsgatherbiblestudy.onrender.com' }}" "$GITHUB_SHA"
+        run: node scripts/smoke.ts "${{ vars.SITE_URL }}" "$GITHUB_SHA"
